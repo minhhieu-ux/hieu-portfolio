@@ -5,7 +5,7 @@ import { play } from "@/lib/sound";
 import { ACCENT, GHOST, INK, drawCell, fitGrid } from "./brick-cells";
 import type { Game, GameApi } from "./game-shell";
 
-// Falling blocks, handheld brick-game style: a well 15 wide (phones 10,
+// Falling blocks, handheld brick-game style: a well 15 wide (phones 11,
 // tablets 12) filling the card, four-cell
 // pieces drop in; slide (← →), turn (Space, ↑ or a
 // tap), speed up (↓). Fill a row to clear it. Every 10 rows the drop gets
@@ -181,7 +181,7 @@ export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game
     },
 
     reset() {
-      COLS = isDesktop() ? 15 : W < 600 ? 10 : 12;
+      COLS = isDesktop() ? 15 : W < 600 ? 11 : 12;
       finger = null;
       ({ u, c, rows, x: fx, y: fy } = fitGrid(W, H, COLS));
       board = Array.from({ length: rows }, () => new Array(COLS).fill(0));
