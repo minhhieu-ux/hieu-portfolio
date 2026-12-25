@@ -119,7 +119,7 @@ export default function AboutPage() {
       {/* Phones and tablets: the card stays put, as tall as the screen
           between the bars, and its text scrolls inside it; at the end, the
           next swipe goes on to the game's cards */}
-      <Reveal className="max-lg:neu max-lg:snap-start max-lg:h-full max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:[scrollbar-width:none] relative flex min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] pt-[max(56px,calc(var(--u)*72))] max-lg:gap-[clamp(32px,5vw,52px)] max-lg:pt-5 pb-[max(16px,calc(var(--u)*24))]">
+      <Reveal className="max-lg:neu max-lg:snap-start max-lg:h-full max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:[scrollbar-width:none] relative flex min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] max-lg:px-4 pt-[max(56px,calc(var(--u)*72))] max-lg:gap-[clamp(32px,5vw,52px)] max-lg:pt-4 pb-[max(16px,calc(var(--u)*24))]">
         <div className="relative lg:min-h-[calc(var(--u)*400)]">
           <div
             data-rise
