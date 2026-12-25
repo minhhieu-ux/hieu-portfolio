@@ -74,6 +74,7 @@ type State = {
   watching: boolean;
   held: boolean; // a game is running: music silent, the disc stays on
   resumeTimer: number | null;
+  disarm?: (() => void) | null; // stops waiting to switch on by itself
 };
 const S: State = ((
   globalThis as typeof globalThis & { __music?: State }
@@ -396,6 +397,10 @@ export function holdMusic(hold: boolean) {
 /** The disc: the site's one sound switch. Turning it on mid-game plays the music too. */
 export function toggleMusic() {
   cancelResume();
+  S.disarm?.(); // the visitor has chosen: no switching on by itself
+  try {
+    localStorage.setItem(CHOICE, S.playing ? "off" : "on");
+  } catch {}
   if (S.playing) pauseMusic();
   else {
     S.held = false;
@@ -409,3 +414,39 @@ export function toggleMusic() {
 const legacy = globalThis as typeof globalThis & { __stopMusic?: () => void };
 legacy.__stopMusic?.();
 delete legacy.__stopMusic;
+
+const CHOICE = "sound"; // "off" once the visitor has switched it off
+const GESTURES = ["pointerup", "touchend", "click", "keydown"] as const;
+const SWITCH = '[aria-label="Sound and music"]';
+
+/** On by default, as far as the browser allows: straight away if it lets
+ *  pages start sound, otherwise from the visitor's first tap, click or key —
+ *  never before. A visitor who switched it off finds it off next time. */
+export function autoMusic() {
+  if (S.playing || S.disarm) return;
+  try {
+    if (localStorage.getItem(CHOICE) === "off") return;
+  } catch {}
+  const ctx = audioContext();
+  const start = () => {
+    if (!S.disarm || ctx.state !== "running") return;
+    S.disarm();
+    playMusic();
+  };
+  // Not every touch counts for the browser (a scroll doesn't): keep
+  // listening until one has really set the sound going.
+  const onGesture = (e: Event) => {
+    // The switch itself does its own turning on.
+    if (e.target instanceof Element && e.target.closest(SWITCH)) return;
+    void ctx.resume().then(start, () => {});
+  };
+  const opts = { capture: true, passive: true } as const;
+  GESTURES.forEach((g) => window.addEventListener(g, onGesture, opts));
+  ctx.addEventListener("statechange", start);
+  S.disarm = () => {
+    S.disarm = null;
+    GESTURES.forEach((g) => window.removeEventListener(g, onGesture, opts));
+    ctx.removeEventListener("statechange", start);
+  };
+  start();
+}

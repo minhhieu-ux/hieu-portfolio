@@ -4,8 +4,8 @@
 // A soft tick for clicks, and 8-bit blips for the pixel games.
 //
 // The record player (lib/music.ts) is the site's one sound switch: with it
-// off — as it is on load, since browsers block sound until the visitor
-// interacts — nothing here plays either. Music shares this audio context.
+// off — as it is until the browser lets the page start sound (usually the
+// visitor's first tap or key) — nothing here plays either. Music shares this audio context.
 
 export type Sound =
   | "hover"

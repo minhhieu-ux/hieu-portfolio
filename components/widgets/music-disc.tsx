@@ -16,8 +16,8 @@ import playIcon from "@/public/images/home/play.svg";
 // It is the site's one sound switch: on, the lo-fi loop plays (lib/music.ts)
 // and clicks and games make their sounds; off, the whole site is silent.
 // While on, the disc spins and the tick ring turns slowly; turning it off
-// lets them coast to a stop. Off on load: browsers don't let pages start
-// sound on their own.
+// lets them coast to a stop. On by default, from the moment
+// the browser allows sound (autoMusic).
 
 // Position it from outside (e.g. `absolute …`): it fills that box.
 export function MusicDisc({ className = "" }: { className?: string }) {
