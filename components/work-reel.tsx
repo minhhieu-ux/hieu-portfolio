@@ -1211,7 +1211,7 @@ export function WorkReel() {
           href={allProjects}
           data-enter
           onClick={(e) => leave(e, allProjects)}
-          className="group absolute right-[calc(var(--u)*20)] bottom-[calc(var(--u)*16)] z-[2] flex items-center gap-[calc(var(--u)*6)] narrow:inset-x-0 narrow:bottom-6 narrow:mx-auto narrow:w-fit narrow:h-11 narrow:justify-center narrow:rounded-full narrow:bg-white narrow:px-5 narrow:text-center narrow:text-[14px] font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-black outline-none focus-visible:text-accent"
+          className="group absolute right-[calc(var(--u)*20)] bottom-[calc(var(--u)*16)] z-[2] flex items-center gap-[calc(var(--u)*6)] narrow:inset-x-0 narrow:bottom-4 narrow:mx-auto narrow:w-fit narrow:h-11 narrow:justify-center narrow:rounded-full narrow:bg-white narrow:px-5 narrow:text-center narrow:text-[14px] font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-black outline-none focus-visible:text-accent"
         >
           <svg
             viewBox="0 0 24 24"
