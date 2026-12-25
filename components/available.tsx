@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { allProjects } from "@/lib/site";
 import { useWorkAside } from "@/lib/work-open";
 
-// "Available for freelance work": pinned to the top-right corner of the
+// "Available for freelance": pinned to the top-right corner of the
 // right-hand panel on every page but All projects. It lives in the layout, above whatever
 // the page puts in the panel, so it never moves or scrolls. Desktop only:
 // phones and tablets have it in their top bar.
@@ -25,7 +25,7 @@ export function Available() {
         )}
         <span className="relative size-1.5 rounded-full bg-accent" />
       </span>
-      Available for freelance work
+      Available for freelance
     </p>
   );
 }

@@ -18,7 +18,7 @@ import logo from "@/public/images/logo.svg";
 // matters comes first and what's touched gets the room. The page fills the
 // screen between two bars and is the only thing that scrolls (no page
 // scroll round a scrolling panel):
-//  - the top bar (56): the logo (back to Work), "Available", and two 44 buttons,
+//  - the top bar (56): the logo (back to Work), "Available for freelance", and two 44 buttons,
 //    sound (the same switch as the disc) and email; on tablets (from 640) the menu
 //    sits in it too, as three 44-tall tabs;
 //  - on phones, the menu is a tab bar at the foot instead (56 tall, a third
@@ -136,7 +136,11 @@ export function MobileTopBar() {
           <span className="absolute inset-0 rounded-full bg-accent motion-safe:animate-ping" />
           <span className="relative size-1.5 rounded-full bg-accent" />
         </span>
-        <span>Available</span>
+        <span>
+          Available
+          {/* No room beside the logo on the smallest phones */}
+          <span className="max-[359px]:hidden"> for freelance</span>
+        </span>
       </p>
 
       <SoundButton />
