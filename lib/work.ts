@@ -190,7 +190,7 @@ export const projects: Project[] = [
     cover: powershopCover,
     tint: "#c99f6e",
     client: "PowerShop Sivadon",
-    year: 2024, // from the file's name (09-24) and its footer
+    year: 2022,
     role: "Designer",
     services: ["Website", "UI design", "Responsive"],
     intro:
