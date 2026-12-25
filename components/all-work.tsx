@@ -367,7 +367,7 @@ export function AllWork() {
                     {/* The line: folded away at rest, opens on hover */}
                     <span className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr] [@media(hover:none)]:grid-rows-[1fr]">
                       <span className="min-h-0 overflow-hidden">
-                        <span className="flex items-center gap-2 pt-2 pb-[calc(var(--u)*16)] max-lg:flex-col max-lg:items-start max-lg:gap-0.5 max-lg:pb-3 font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.3] whitespace-nowrap text-ink opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-hover:delay-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100">
+                        <span className="flex items-center gap-2 pt-2 pb-[calc(var(--u)*16)] max-lg:flex-col max-lg:items-start max-lg:gap-0.5 max-lg:pb-3 font-ui text-[max(12px,calc(var(--u)*14))] sm:max-lg:text-[clamp(14px,1.75vw,18px)] leading-[1.3] whitespace-nowrap text-ink opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-hover:delay-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100">
                           <span className="flex min-w-0 flex-1 items-center gap-1 max-lg:w-full">
                             <span className="truncate font-medium">
                               {p.name}

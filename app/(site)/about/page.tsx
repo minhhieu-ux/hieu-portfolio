@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "About" };
 // every line flips up into place, top to bottom (components/reveal.tsx).
 
 const TEXT =
-  "font-ui text-[max(13px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[0.02em]";
+  "font-ui text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,2vw,20px)] leading-[1.2] font-medium tracking-[0.02em]";
 const LABEL = `${TEXT} w-[40%] shrink-0 text-black/40 lg:w-[calc(var(--u)*260)]`;
 const TRIM = "[text-box:trim-both_cap_alphabetic]";
 
@@ -119,7 +119,7 @@ export default function AboutPage() {
       {/* Phones and tablets: the card stays put, as tall as the screen
           between the bars, and its text scrolls inside it; at the end, the
           next swipe goes on to the game's cards */}
-      <Reveal className="max-lg:neu max-lg:snap-start max-lg:h-full max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:[scrollbar-width:none] relative flex min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] pt-[max(56px,calc(var(--u)*72))] max-lg:gap-8 max-lg:pt-5 pb-[max(16px,calc(var(--u)*24))]">
+      <Reveal className="max-lg:neu max-lg:snap-start max-lg:h-full max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:[scrollbar-width:none] relative flex min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] pt-[max(56px,calc(var(--u)*72))] max-lg:gap-[clamp(32px,5vw,52px)] max-lg:pt-5 pb-[max(16px,calc(var(--u)*24))]">
         <div className="relative lg:min-h-[calc(var(--u)*400)]">
           <div
             data-rise
@@ -141,7 +141,7 @@ export default function AboutPage() {
               below the portrait's top). Below lg the same, in the flow:
               pulled up by the height of its capitals, so the first line
               stands on the portrait's foot, 16 (tablets 24) to its right */}
-          <h1 className="m-0 font-ui text-[max(34px,calc(var(--u)*72))] max-lg:text-[clamp(32px,6.5vw,56px)] max-lg:leading-[1.05] max-lg:text-pretty leading-none font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic] max-lg:-mt-[0.7em] max-lg:indent-[calc(35%+16px)] sm:max-lg:indent-[calc(35%+24px)] lg:absolute lg:inset-x-0 lg:top-[calc(var(--u)*192)] lg:indent-[calc(var(--u)*260)]">
+          <h1 className="m-0 font-ui text-[max(34px,calc(var(--u)*72))] max-lg:text-[clamp(32px,6.5vw,68px)] max-lg:leading-[1.05] max-lg:text-pretty leading-none font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic] max-lg:-mt-[0.7em] max-lg:indent-[calc(35%+16px)] sm:max-lg:indent-[calc(35%+24px)] lg:absolute lg:inset-x-0 lg:top-[calc(var(--u)*192)] lg:indent-[calc(var(--u)*260)]">
             <Lines
               lines={[
                 "Hey, I'm Hiếu! I design fun apps,",
@@ -152,7 +152,7 @@ export default function AboutPage() {
           </h1>
         </div>
 
-        <div className="mt-auto flex flex-col gap-10 max-lg:mt-0 max-lg:gap-8 lg:flex-row lg:items-end lg:justify-between">
+        <div className="mt-auto flex flex-col gap-10 max-lg:mt-0 max-lg:gap-[clamp(32px,4.4vw,48px)] lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col gap-8 max-lg:contents lg:w-[calc(var(--u)*538)]">
             <Row label="Clients & collaborations" className="max-lg:order-5">
               {/* (text-pretty: with the plain wrap Chrome sets the
@@ -212,7 +212,7 @@ export default function AboutPage() {
           </div>
 
           <div className="flex flex-col justify-between gap-12 self-stretch max-lg:contents lg:w-[calc(var(--u)*500)]">
-            <p className="m-0 max-lg:order-1 max-lg:mb-8 font-ui text-[max(22px,calc(var(--u)*32))] max-lg:text-[clamp(22px,4.5vw,32px)] max-lg:text-balance leading-[1.1] font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]">
+            <p className="m-0 max-lg:order-1 max-lg:mb-8 font-ui text-[max(22px,calc(var(--u)*32))] max-lg:text-[clamp(22px,4vw,40px)] max-lg:text-balance leading-[1.1] font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]">
               <Lines
                 lines={[
                   "I start by listening, sketch",

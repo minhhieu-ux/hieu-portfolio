@@ -9,6 +9,7 @@
 
 export type Sound =
   | "hover"
+  | "scroll"
   | "click"
   | "open"
   | "close"
@@ -140,6 +141,11 @@ const SOUNDS: Record<Sound, () => void> = {
   click: () => {
     tone({ from: 660, to: 440, dur: 0.08, gain: 0.07 });
     tone({ from: 1320, dur: 0.04, gain: 0.03 });
+  },
+  // Work's strip under a finger: one detent of a wheel per project.
+  scroll: () => {
+    tone({ from: 1240, to: 620, dur: 0.045, gain: 0.07 });
+    noise(0.02, 0.05, 3200);
   },
   // A Work cover opening out to the panel (or the next project coming in):
   // a rising whoosh under a soft two-note lift.

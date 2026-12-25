@@ -459,13 +459,13 @@ export function WorkDetail({
           <div className="flex flex-1 flex-col justify-between gap-6 max-lg:gap-1">
             <p
               data-flip
-              className="text-[max(11px,calc(var(--u)*12))] font-medium text-black/40"
+              className="text-[max(11px,calc(var(--u)*12))] sm:max-lg:text-[clamp(13px,1.6vw,16px)] font-medium text-black/40"
             >
               Project overview
             </p>
             <p
               data-flip
-              className="max-w-[calc(var(--u)*498)] text-[max(17px,calc(var(--u)*20))] font-medium text-black max-lg:max-w-none"
+              className="max-w-[calc(var(--u)*498)] text-[max(17px,calc(var(--u)*20))] sm:max-lg:text-[clamp(20px,2.8vw,28px)] font-medium text-black max-lg:max-w-none"
             >
               {p.intro}
             </p>
@@ -484,13 +484,13 @@ export function WorkDetail({
                   >
                     <dt
                       data-flip
-                      className="text-[max(11px,calc(var(--u)*12))] font-medium text-black/40"
+                      className="text-[max(11px,calc(var(--u)*12))] sm:max-lg:text-[clamp(13px,1.6vw,16px)] font-medium text-black/40"
                     >
                       {k}
                     </dt>
                     <dd
                       data-flip
-                      className="text-[max(13px,calc(var(--u)*14))] text-black"
+                      className="text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,1.9vw,19px)] text-black"
                     >
                       {v}
                     </dd>

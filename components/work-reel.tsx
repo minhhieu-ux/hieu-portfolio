@@ -74,6 +74,7 @@ const ROW = 21; // Figma px per name: Sixrow Bold 16 cap height (11) + gap 10
 // active one 20 across, then 16 and 12 either side, 16 apart. They roll
 // along with the strip, growing as they near the middle.
 const TINTS = ["#0080ff", "#fe5e33", "#1ac51a", "#d1de23", "#fa54c5"]; // by project
+const TICK_GAP = 60; // ms between two scroll ticks
 const DOT_SIZE = [16, 12, 8, 0]; // Figma px at 0, 1, 2, 3 places out
 const DOT_AT = [0, 30, 56, 72]; // centre offset at 0, 1, 2, 3 places out (16 apart)
 const DOTS = 7; // drawn: three either side of the middle
@@ -818,7 +819,24 @@ export function WorkReel() {
         pos += shift;
         drawn = NaN;
       };
+      // Phones and tablets: a tick for each project that passes the middle
+      // while the visitor scrolls (not while the strip glides by itself);
+      // at most one every TICK_GAP, so a hard flick doesn't buzz.
+      let ticked = -1;
+      let tickedAt = 0;
+      const detent = () => {
+        const i = at(Math.round(target()));
+        if (i === ticked) return;
+        const first = ticked < 0;
+        ticked = i;
+        const now = performance.now();
+        if (first || gliding || open.i >= 0 || isDesktop()) return;
+        if (now - tickedAt < TICK_GAP) return;
+        tickedAt = now;
+        play("scroll");
+      };
       const onScroll = () => {
+        detent();
         window.clearTimeout(settle);
         // After the snap has finished (scrollend), or a pause where that
         // isn't supported.
