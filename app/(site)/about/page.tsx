@@ -123,7 +123,7 @@ export default function AboutPage() {
         <div className="relative lg:min-h-[calc(var(--u)*400)]">
           <div
             data-rise
-            className="relative h-[calc(var(--u)*242)] w-[calc(var(--u)*210)] overflow-clip rounded-shot [corner-shape:squircle] max-lg:aspect-[210/242] max-lg:h-auto max-lg:w-[35%]"
+            className="sheen-loop relative h-[calc(var(--u)*242)] w-[calc(var(--u)*210)] overflow-clip rounded-shot [corner-shape:squircle] max-lg:aspect-[210/242] max-lg:h-auto max-lg:w-[35%]"
           >
             {/* The frame (corners 8) stays put; this slides up inside it */}
             <div className="absolute inset-0 bg-[#ccc]">
