@@ -7,6 +7,7 @@ import { arriving } from "@/lib/leave";
 import { whenLoaded } from "@/lib/preload";
 import { Live, liveTimeline } from "@/components/live-shot";
 import { showreel, type Shot } from "@/lib/shots";
+import { isDesktop } from "@/lib/screen";
 
 // Playground showreel: Dribbble shots in three columns drifting slowly, alternate
 // columns in opposite directions, each column an endless loop.
@@ -46,7 +47,7 @@ const FLIP_FROM = [0.15, 0.72]; // share of the card: where the auto wipe starts
 const LIVE_EVERY = 7; // s between replays of a live dashboard
 
 const unit = () =>
-  window.innerWidth >= 1024
+  isDesktop()
     ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080)
     : 1;
 
@@ -65,8 +66,8 @@ function ShotCard({
     "@container absolute inset-0 overflow-clip rounded-card bg-[#e4e4e4]";
   // Ask for a bigger file once the card is opened.
   const sizes = open
-    ? "(min-width: 1024px) 50vw, 100vw"
-    : "(min-width: 1024px) 25vw, 50vw";
+    ? "(min-width: 1024px) and (orientation: landscape) 50vw, 100vw"
+    : "(min-width: 1024px) and (orientation: landscape) 25vw, 50vw";
   // Hover zoom: on a wrapper, so a live layer zooms with its shot.
   const zoom = open
     ? ""

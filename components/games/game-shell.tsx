@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { holdMusic } from "@/lib/music";
 import { play } from "@/lib/sound";
+import { isDesktop } from "@/lib/screen";
 
 // Shared frame for the sidebar mini-game (components/games/home-game.tsx).
 // Owns the canvas (DPR-aware, resized with the card), input (Space / ↑ / W
@@ -181,7 +182,7 @@ export function GameShell({
           set("over");
           // Phones and tablets: the final score stays a moment, then the
           // card goes back to its idle screen (a tap before that retries).
-          if (window.innerWidth < 1024)
+          if (!isDesktop())
             home = window.setTimeout(() => set("idle"), OVER_MS);
         },
       };
@@ -210,10 +211,9 @@ export function GameShell({
         if (!hud || top === undefined || !W) return;
         // Phones and tablets have no logo in the card: the score sits in line
         // with the reset button (14 from the top, 32 tall).
-        hud.style.top =
-          window.innerWidth >= 1024
-            ? `${(40 * (W / 480) + top) / 2}px`
-            : `${14 + 32 / 2}px`;
+        hud.style.top = isDesktop()
+          ? `${(40 * (W / 480) + top) / 2}px`
+          : `${14 + 32 / 2}px`;
       };
 
       // ── hint line ──────────────────────────────────────────
@@ -229,7 +229,7 @@ export function GameShell({
       const hintY = hint ? gsap.quickTo(hint, "y", ease) : null;
       let following = false;
       const unit = () =>
-        window.innerWidth >= 1024
+        isDesktop()
           ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080)
           : 1;
       const placeHint = (x: number, y: number, instant: boolean) => {

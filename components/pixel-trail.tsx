@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { isDesktop } from "@/lib/screen";
 
 // Cursor trail: an invisible grid of small cells covers the screen; as the
 // mouse moves, a few cells just behind it light up, hold for a beat, then
@@ -22,7 +23,7 @@ const COLORS = ["#fa5620", "#fa5620", "#fa5620", "#ff8a5c", "#ffb08f", "#1a1a1a"
 type Lit = { t: number; color: string };
 
 const unit = () =>
-  window.innerWidth >= 1024 ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080) : 1;
+  isDesktop() ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080) : 1;
 
 export function PixelTrail() {
   const ref = useRef<HTMLCanvasElement>(null);

@@ -360,7 +360,7 @@ export function AllWork() {
                         src={p.cover}
                         alt=""
                         fill
-                        sizes="(min-width: 1024px) 25vw, 100vw"
+                        sizes="(min-width: 1024px) and (orientation: landscape) 25vw, 100vw"
                         className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
                       />
                     </span>

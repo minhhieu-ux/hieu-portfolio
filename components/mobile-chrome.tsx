@@ -15,14 +15,14 @@ import { email, navItems } from "@/lib/site";
 import { useWorkAside, useWorkOpen, workOpen } from "@/lib/work-open";
 import logo from "@/public/images/logo.svg";
 
-// Phones and tablets (below 1024 wide), from the design review: what
+// Phones and tablets (all but the desktop shell: lib/screen.ts), from the design review: what
 // matters comes first and what's touched gets the room. The page fills the
 // screen between two bars and is the only thing that scrolls (no page
 // scroll round a scrolling panel):
 //  - the top bar (56): the logo (back to Work), "Available for freelance", and two 44 buttons,
-//    email and sound (the same switch as the disc); on tablets (from 640) the menu
-//    sits in it too, as three 44-tall tabs;
-//  - on phones, the menu is a tab bar at the foot instead (56 tall, a third
+//    email and sound (the same switch as the disc); on small screens held
+//    sideways the menu sits in it too, as three 44-tall tabs;
+//  - on phones and tablets held upright, the menu is a tab bar at the foot instead (56 tall, a third
 //    of the width each, clear of the home indicator), in the thumb's reach;
 //  - the sidebar's game, clock and disc move to the end of About
 //    (SideDeck, cards of their own), so they never push the work down.
@@ -153,10 +153,10 @@ export function MobileTopBar() {
         />
       </Link>
 
-      {/* Tablets: the menu, in the bar */}
+      {/* Held sideways: the menu, in the bar */}
       <nav
         aria-label="Main"
-        className="flex flex-1 justify-center gap-1 max-sm:hidden"
+        className="flex flex-1 justify-center gap-1 foot:hidden"
       >
         {tabs.map((t) => (
           <Link
@@ -175,7 +175,7 @@ export function MobileTopBar() {
       </nav>
 
       {/* Available */}
-      <p className="m-0 flex min-w-0 flex-1 items-center justify-end gap-2 font-ui text-[13px] leading-none whitespace-nowrap text-black sm:flex-none">
+      <p className="m-0 flex min-w-0 flex-none items-center justify-end gap-2 font-ui text-[13px] leading-none whitespace-nowrap text-black foot:flex-1">
         <span aria-hidden className="relative flex size-1.5 shrink-0">
           <span className="absolute inset-0 rounded-full bg-accent motion-safe:animate-ping" />
           <span className="relative size-1.5 rounded-full bg-accent" />
@@ -217,7 +217,7 @@ export function MobileTopBar() {
   );
 }
 
-/** Phones: the menu as a tab bar at the foot, in the thumb's reach. The page
+/** Phones and upright tablets: the menu as a tab bar at the foot, in the thumb's reach. The page
  *  you're on has the dot; pressed-in is only while a finger is on it. It
  *  folds away below the screen while a case study is open, which takes its
  *  room. */
@@ -232,7 +232,7 @@ export function MobileTabs() {
       inert={folded}
       data-folded={folded || undefined}
       aria-label="Main"
-      className="grid shrink-0 grid-cols-3 gap-2 pb-[env(safe-area-inset-bottom)] transition-[margin] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] data-folded:-mb-[calc(4rem+env(safe-area-inset-bottom))] motion-reduce:transition-none sm:hidden"
+      className="hidden shrink-0 grid-cols-3 gap-2 pb-[env(safe-area-inset-bottom)] transition-[margin] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] data-folded:-mb-[calc(4rem+env(safe-area-inset-bottom))] motion-reduce:transition-none foot:grid"
     >
       {tabs.map((t) => (
         <Link

@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { CREDITS, reel } from "@/lib/work";
 import { workOpen } from "@/lib/work-open";
+import { isDesktop } from "@/lib/screen";
 
 // A project's case study, over the Work reel once its cover has opened out
 // to the panel. It starts on that same cover, full panel, so the hand-over
@@ -347,7 +348,7 @@ export function WorkDetail({
       // its room — measure again once it has.
       let again = 0;
       const ro = new ResizeObserver(() => {
-        if (window.innerWidth >= 1024) return;
+        if (isDesktop()) return;
         window.clearTimeout(again);
         again = window.setTimeout(() => ScrollTrigger.refresh(), 120);
       });
@@ -427,7 +428,7 @@ export function WorkDetail({
             src={p.cover}
             alt=""
             fill
-            sizes="(min-width: 1024px) 75vw, 100vw"
+            sizes="(min-width: 1024px) and (orientation: landscape) 75vw, 100vw"
             className="object-cover"
           />
           <div className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black/40 to-transparent" />
@@ -522,7 +523,7 @@ export function WorkDetail({
                 src={img}
                 alt=""
                 fill
-                sizes="(min-width: 1024px) 75vw, 100vw"
+                sizes="(min-width: 1024px) and (orientation: landscape) 75vw, 100vw"
                 loading={k < 2 ? "eager" : "lazy"} // the first ones are there at once
                 className="object-cover"
               />

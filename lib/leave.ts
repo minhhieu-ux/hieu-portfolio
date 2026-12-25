@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
 import { gsap, MOTION_OK } from "@/lib/gsap";
+import { isDesktop } from "@/lib/screen";
 
 // Leaving a page: what's in the right-hand panel goes out first, in the
 // page's own way, then the next page comes (and plays its own entrance).
@@ -25,7 +26,7 @@ export const arriving = () => arrival;
 /** It's in: the next entrance is an ordinary one. */
 export const arrived = () => void (arrival = 0);
 
-const mobile = () => window.innerWidth < 1024;
+const mobile = () => !isDesktop();
 
 function leaveTween(from: string, dir: number, onDone: () => void) {
   const panel = document.querySelector("[data-site-panel]");

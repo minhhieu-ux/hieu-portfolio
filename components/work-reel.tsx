@@ -11,6 +11,7 @@ import { FEATURED, projects, reel } from "@/lib/work";
 import { workOpen } from "@/lib/work-open";
 import { allProjects } from "@/lib/site";
 import { play } from "@/lib/sound";
+import { isDesktop } from "@/lib/screen";
 
 // Work (Figma 36:1789): the projects as one vertical strip of covers down
 // the middle of the panel, their names listed on the left.
@@ -124,7 +125,7 @@ const FADE =
 const INSET = 0;
 
 const unit = () =>
-  window.innerWidth >= 1024
+  isDesktop()
     ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080)
     : 1;
 
@@ -252,7 +253,7 @@ export function WorkReel() {
         W = stage.clientWidth;
         H = stage.clientHeight;
         fit = Math.min(1, Math.max(0.2, (W - EDGE * 2) / (SIZES[0][0] * u)));
-        const small = window.innerWidth < 1024;
+        const small = !isDesktop();
         across = small;
         sizes = small ? SIZES_NARROW : SIZES;
         auto = small ? AUTO_SPEED_NARROW : AUTO_SPEED;
@@ -1059,7 +1060,7 @@ export function WorkReel() {
                         src={p.cover}
                         alt=""
                         fill
-                        sizes="(min-width: 1024px) 75vw, 100vw"
+                        sizes="(min-width: 1024px) and (orientation: landscape) 75vw, 100vw"
                         loading="eager" // ready before the glide brings them in (5 pictures, each twice)
                         fetchPriority={i === FEATURED ? "high" : undefined}
                         className="object-cover"

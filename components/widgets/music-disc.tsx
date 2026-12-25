@@ -79,7 +79,7 @@ export function MusicDisc({ className = "" }: { className?: string }) {
         data-ring
         src={ring}
         alt=""
-        sizes="(min-width: 1024px) 10vw, 45vw"
+        sizes="(min-width: 1024px) and (orientation: landscape) 10vw, 45vw"
         className={`pointer-events-none absolute top-[2%] left-[1.5%] h-[96%] w-[97%] max-w-none transition-opacity duration-500 ${
           playing ? "opacity-100" : "opacity-0"
         }`}
@@ -87,7 +87,7 @@ export function MusicDisc({ className = "" }: { className?: string }) {
 
       {/* Metal disc (100, centred) */}
       <span className="pointer-events-none absolute top-1/4 left-1/4 size-1/2 overflow-clip rounded-full bg-[#bab9b9]">
-        <Image data-disc src={disc} alt="" sizes="(min-width: 1024px) 6vw, 25vw" className="size-full" />
+        <Image data-disc src={disc} alt="" sizes="(min-width: 1024px) and (orientation: landscape) 6vw, 25vw" className="size-full" />
       </span>
 
       {/* Button (48, centred): play when paused, pause while playing */}

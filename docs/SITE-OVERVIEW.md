@@ -81,18 +81,18 @@ app/layout.tsx              font Instrument Sans + Sixrow, script đánh dấu .
 
 ## Scale & bo góc
 
-- **`--u` = 1px Figma.** Desktop (≥1024px): `min(100vw/1920, 100dvh/1080)` → cả khung co giãn đồng đều. Mobile/tablet: `1px`, các ô xếp dọc.
+- **`--u` = 1px Figma.** Desktop (từ 1024px khi màn ngang, từ 1280px với mọi hướng; điều kiện ở [lib/screen.ts](../lib/screen.ts)): `min(100vw/1920, 100dvh/1080)` → cả khung co giãn đồng đều. Mobile/tablet: `1px`, các ô xếp dọc.
 - Class spacing Tailwind đã quy về `--u`: `p-2` = 8, `h-17.75` = 71, `w-15.25` = 61 (Figma px ÷ 4). Kích thước khác: `h-[calc(289*var(--u))]`. **Không dùng `[..px]` cố định.**
 - Chữ có sàn tối thiểu (11px / 10px) để vẫn đọc được trên laptop nhỏ.
-- Bo góc **squircle kiểu iOS** (corner smoothing 60%): `corner-shape: squircle` + bán kính 16 × 1.6. Safari/Firefox chưa hỗ trợ → bo tròn 16 thường.
+- Bo góc **squircle kiểu iOS** (corner smoothing 60%): `corner-shape: squircle` + bán kính 16 × 1.6. Safari/Firefox chưa hỗ trợ → bo tròn 16 thường. Điện thoại và tablet dọc: 8 thay cho 16.
 
-## Điện thoại và tablet (dưới 1024px)
+## Điện thoại và tablet (dưới 1024px, và tablet dọc dưới 1280px)
 
 Làm theo đánh giá của hội đồng (art direction, mobile app design, UX): thông tin quan trọng thấy trước, vùng cần tương tác chiếm nhiều chỗ. Desktop (từ 1024px, gồm tablet ngang 1180×820) giữ nguyên.
 
 - **Khung kiểu app** ([components/mobile-chrome.tsx](../components/mobile-chrome.tsx)): cả màn hình là một khung cố định, trang không cuộn; chỉ nội dung trong panel cuộn (một vùng cuộn duy nhất).
-  - Thanh trên 56px (thẻ nổi như sidebar): logo (về Work), "● Available for freelance", nút email và ngoài cùng bên phải là nút âm thanh (bật/tắt nhạc, chung công tắc với đĩa nhạc; tắt là đường thẳng, bật thì uốn thành sóng chạy), mỗi nút 44px. Tablet (từ 640px): 3 tab WORK / ABOUT / PLAYGROUND nằm luôn trong thanh, cao 44px.
-  - Điện thoại: thanh tab dưới cùng, 3 nút 56px, chừa vùng home indicator. Trang đang xem chỉ thêm chấm cam; in chìm là lúc ngón tay đang nhấn. Mọi link và nút đều lún nhẹ khi nhấn ([components/mobile-press.tsx](../components/mobile-press.tsx)). Mở chi tiết dự án thì thanh tab trượt xuống dưới, chi tiết chiếm luôn chỗ đó.
+  - Thanh trên 56px (thẻ nổi như sidebar): logo (về Work), "● Available for freelance", nút email và ngoài cùng bên phải là nút âm thanh (bật/tắt nhạc, chung công tắc với đĩa nhạc; tắt là đường thẳng, bật thì uốn thành sóng chạy), mỗi nút 44px. Màn nhỏ cầm ngang (từ 640px): 3 tab WORK / ABOUT / PLAYGROUND nằm luôn trong thanh, cao 44px.
+  - Điện thoại và tablet dọc: thanh tab dưới cùng, 3 nút 56px, chừa vùng home indicator. Trang đang xem chỉ thêm chấm cam; in chìm là lúc ngón tay đang nhấn. Mọi link và nút đều lún nhẹ khi nhấn ([components/mobile-press.tsx](../components/mobile-press.tsx)). Mở chi tiết dự án thì thanh tab trượt xuống dưới, chi tiết chiếm luôn chỗ đó.
   - **Chuyển trang**: trang cũ trượt ra một bên, trang mới trượt vào từ bên kia, theo thứ tự menu ([lib/leave.ts](../lib/leave.ts), [components/panel.tsx](../components/panel.tsx)). Màn preload chỉ hiện ở lần tải đầu của mỗi lượt xem hoặc khi tải lại trang.
   - Sidebar desktop không hiển thị; nhãn Available trong panel chuyển lên thanh trên (không có giờ). Ở cuối trang About có 2 thẻ riêng: game, và đồng hồ + đĩa nhạc; cả hai cộng lại cao đúng một màn hình. Dưới 1024px chỉ có trò phá gạch. Chúng chỉ được dựng một lần, đúng chỗ theo bề rộng ([lib/use-desktop.ts](../lib/use-desktop.ts)).
 - **Work**: dải ảnh chiếm cả panel, mỗi màn 5 ảnh: 3 ảnh đầy đủ, ảnh trên cùng và dưới cùng chỉ ló khoảng 36px; tự chạy chậm hơn desktop (0,2 dự án/giây). Pill ở chính giữa, trên ảnh đang xem: tên dự án (Sixrow). Dải ô màu của từng dự án nằm ngang, căn giữa ở trên cùng (cách 8px), thu nhỏ 75%, trên nền kính mờ (trắng 10% + blur); chạm một ô để tới dự án đó. Góc dưới trái là bộ đếm "02/05" + năm, góc dưới phải là link "All project" có gạch chân; cả hai cách mép và đáy 16px.

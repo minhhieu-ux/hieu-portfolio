@@ -1,10 +1,30 @@
 @import "tailwindcss";
 
+/* `lg` is the desktop shell: from 1024 wide when wider than tall, or from
+   1280. `max-lg` is the rest: phones, and tablets held upright (lib/screen.ts
+   has the same condition for scripts). `foot` is where the menu is a tab bar
+   at the foot: phones, and any of those screens held upright. */
+@custom-variant lg {
+  @media (width >= 64rem) and (orientation: landscape), (width >= 80rem) {
+    @slot;
+  }
+}
+@custom-variant max-lg {
+  @media (width < 64rem), (width < 80rem) and (orientation: portrait) {
+    @slot;
+  }
+}
+@custom-variant foot {
+  @media (width < 40rem), (width < 80rem) and (orientation: portrait) {
+    @slot;
+  }
+}
+
 /* Work's reel (components/work-reel.tsx): "narrow" is a phone or a tablet,
    or a desktop panel too small for the names list and the intro beside the
    strip; "wide" is the rest. */
 @custom-variant narrow {
-  @media (width < 64rem) {
+  @media (width < 64rem), (width < 80rem) and (orientation: portrait) {
     @slot;
   }
   @container (width < 42rem) {
@@ -12,7 +32,7 @@
   }
 }
 @custom-variant wide {
-  @media (width >= 64rem) {
+  @media (width >= 64rem) and (orientation: landscape), (width >= 80rem) {
     @container (width >= 42rem) {
       @slot;
     }
@@ -35,24 +55,31 @@
 
   /* Corner radius in Figma px. Plain round corners by default; squircle
      below where supported. */
-  --r-card: 16;
+  --r-card: 8; /* phones and tablets; 16 on desktop, below */
   /* The one exception to the card corner: the small portrait on About. */
   --r-shot: 8;
 }
 
-@media (min-width: 64rem) {
+@media (width >= 64rem) and (orientation: landscape), (width >= 80rem) {
   :root {
     --u: min(100vw / 1920, 100dvh / 1080);
+    --r-card: 16;
   }
 }
 
 /* iOS-style continuous corners (Figma corner smoothing 60%). The smooth
-   curve starts 1.6× further from the corner, hence 16 × 1.6. Browsers
-   without corner-shape keep the plain 16px radius. */
+   curve starts 1.6× further from the corner, hence 16 × 1.6 (8 × 1.6
+   on phones and tablets). Browsers without corner-shape keep the plain
+   radius. */
 @supports (corner-shape: squircle) {
   :root {
-    --r-card: 25.6;
+    --r-card: 12.8;
     --r-shot: 12.8;
+  }
+  @media (width >= 64rem) and (orientation: landscape), (width >= 80rem) {
+    :root {
+      --r-card: 25.6;
+    }
   }
   .rounded-card,
   .rounded-shot {
@@ -68,9 +95,12 @@
   --color-ink-muted: var(--ink-muted);
   --color-accent: var(--accent);
 
-  --font-sans: var(--font-instrument), "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-mono: var(--font-instrument), "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-ui: var(--font-instrument), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-sans:
+    var(--font-instrument), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono:
+    var(--font-instrument), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-ui:
+    var(--font-instrument), "Helvetica Neue", Helvetica, Arial, sans-serif;
 
   /* p-2 = 8 Figma px, h-17.5 = 70 Figma px, … */
   --spacing: calc(var(--u) * 4);
@@ -212,8 +242,20 @@ body {
 /* Work's "All project" link (components/work-reel.tsx), on hover: the
    underline slides off to the right and runs in again from the left. */
 @keyframes underline-run {
-  0% { background-size: 100% 1px; background-position: 100% 100%; }
-  45% { background-size: 0 1px; background-position: 100% 100%; }
-  55% { background-size: 0 1px; background-position: 0 100%; }
-  100% { background-size: 100% 1px; background-position: 0 100%; }
+  0% {
+    background-size: 100% 1px;
+    background-position: 100% 100%;
+  }
+  45% {
+    background-size: 0 1px;
+    background-position: 100% 100%;
+  }
+  55% {
+    background-size: 0 1px;
+    background-position: 0 100%;
+  }
+  100% {
+    background-size: 100% 1px;
+    background-position: 0 100%;
+  }
 }

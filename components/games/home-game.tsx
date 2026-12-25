@@ -6,6 +6,7 @@ import { createBreakout } from "./breakout";
 import { GameShell, type Game, type GameApi, type Hero } from "./game-shell";
 import { createSnake } from "./snake";
 import { StartIdle } from "./start-idle";
+import { isDesktop } from "@/lib/screen";
 
 // The sidebar's game card, the same on every page: the mascot with a
 // "▶ Start game" pill below it (start-idle.tsx). Start
@@ -36,7 +37,7 @@ function buddyHero(): Hero {
     head: 0,
     box: (W, H) => {
       // As the idle drawing: --u on desktop, real pixels below it.
-      const u = window.innerWidth >= 1024 ? W / CARD_W : 1;
+      const u = isDesktop() ? W / CARD_W : 1;
       const cell = (WIDTH * u) / BUDDY.cols;
       return {
         x: W / 2 - (WIDTH * u) / 2,
@@ -51,7 +52,7 @@ function createRandomGame(api: GameApi): Game {
   let W = 0;
   let H = 0;
   // Phones and tablets: only the brick breaker, the one played by dragging.
-  const GAMES = window.matchMedia("(min-width: 1024px)").matches
+  const GAMES = isDesktop()
     ? ALL_GAMES
     : ALL_GAMES.filter((g) => g.id === "breakout");
   let pick = Math.floor(Math.random() * GAMES.length);

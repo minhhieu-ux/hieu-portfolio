@@ -132,7 +132,7 @@ export default function AboutPage() {
                 alt="Portrait of Ngo Minh Hieu"
                 fill
                 preload
-                sizes="(min-width: 1024px) 12vw, 35vw"
+                sizes="(min-width: 1024px) and (orientation: landscape) 12vw, 35vw"
                 className="object-cover"
               />
             </div>
