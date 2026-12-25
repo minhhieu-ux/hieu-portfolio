@@ -8,6 +8,7 @@ import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { arriving, useLeave } from "@/lib/leave";
 import { whenLoaded } from "@/lib/preload";
 import { FEATURED, projects, reel } from "@/lib/work";
+import { tie } from "@/lib/tie";
 import { workOpen } from "@/lib/work-open";
 import { allProjects } from "@/lib/site";
 import { play } from "@/lib/sound";
@@ -86,6 +87,7 @@ const TICK_GAP = 60; // ms between two scroll ticks
 const HOVER_AFTER = 250; // ms after one before a hover ticks again
 const DOT_SIZE = [16, 12, 8, 0]; // Figma px at 0, 1, 2, 3 places out
 const DOT_AT = [0, 30, 56, 72]; // centre offset at 0, 1, 2, 3 places out (16 apart)
+const DOT_AT_NARROW = [0, 26, 48, 64]; // phones and tablets: 12 apart
 const DOTS = 7; // drawn: three either side of the middle
 const lerpAt = (table: number[], d: number) => {
   const a = Math.min(Math.abs(d), table.length - 1);
@@ -320,7 +322,7 @@ export function WorkReel() {
         if (year) year.textContent = yearOf(i);
         if (intro && intro.dataset.for !== String(i % projects.length)) {
           intro.dataset.for = String(i % projects.length);
-          intro.textContent = reel[i].intro;
+          intro.textContent = tie(reel[i].intro);
           // The new text shows at once, coming into focus from a blur (it
           // never fades out or hides in between).
           if (!calm) {
@@ -468,7 +470,7 @@ export function WorkReel() {
           // Scaled from the largest (16), no layout; the radius is scaled
           // back so the corners stay 4 at every size.
           const sc = Math.max(lerpAt(DOT_SIZE, d) / DOT_SIZE[0], 0.001);
-          const y = Math.sign(d) * lerpAt(DOT_AT, d);
+          const y = Math.sign(d) * lerpAt(across ? DOT_AT_NARROW : DOT_AT, d);
           // Down the right edge; across the top on phones and tablets.
           const off = `calc(-50% + ${(y * u).toFixed(2)}px)`;
           const tr = `translate3d(${across ? `${off}, -50%` : `-50%, ${off}`}, 0) scale(${sc.toFixed(4)})`;
@@ -1193,21 +1195,21 @@ export function WorkReel() {
         {/* Minimap (Figma 62:3250): the projects' squares, 21 from the
             right edge. Click one to go there; the names
             list does this for keyboards and screen readers. Narrow panels:
-            across the top, centred, 8 down, on clear glass (covers pass under), at 75%: only a hint. */}
+            across the top, centred, 8 down, on clear glass (covers pass under), at 67.5%: only a hint. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 right-[calc(var(--u)*21)] z-[2] flex items-center narrow:inset-x-0 narrow:top-2 narrow:bottom-auto narrow:origin-top narrow:scale-75 narrow:justify-center"
+          className="pointer-events-none absolute inset-y-0 right-[calc(var(--u)*21)] z-[2] flex items-center narrow:inset-x-0 narrow:top-2 narrow:bottom-auto narrow:origin-top narrow:scale-[0.675] narrow:justify-center"
         >
           <div
             data-enter
             className="pointer-events-auto narrow:rounded-full narrow:bg-white/25 narrow:px-1"
           >
-            <div className="relative h-[calc(var(--u)*176)] w-5 narrow:h-9 narrow:w-36">
+            <div className="relative h-[calc(var(--u)*176)] w-5 narrow:h-9 narrow:w-32">
               {Array.from({ length: DOTS }, (_, j) => (
                 <span
                   key={j}
                   data-dot
-                  className="absolute top-1/2 left-1/2 size-4 cursor-pointer rounded-[calc(var(--u)*4)] [corner-shape:squircle] transition-[filter] duration-200 will-change-transform hover:brightness-110 narrow:before:absolute narrow:before:-inset-x-2 narrow:before:-inset-y-4"
+                  className="absolute top-1/2 left-1/2 size-4 cursor-pointer rounded-[calc(var(--u)*4)] [corner-shape:squircle] transition-[filter] duration-200 will-change-transform hover:brightness-110 narrow:before:absolute narrow:before:-inset-x-1.5 narrow:before:-inset-y-4"
                 />
               ))}
             </div>
@@ -1296,7 +1298,7 @@ export function WorkReel() {
           data-for={FEATURED % projects.length}
           className="pointer-events-none absolute top-1/2 left-[calc(50%+var(--u)*(210+112))] z-[2] m-0 line-clamp-4 w-[calc(var(--u)*261)] -translate-y-1/2 font-ui text-[max(14px,calc(var(--u)*16))] leading-[1.2] font-medium tracking-[-0.01em] text-black/60 narrow:hidden"
         >
-          {reel[FEATURED].intro}
+          {tie(reel[FEATURED].intro)}
         </p>
 
         {/* Narrow panels (phones, tablets) have no room for the list: the

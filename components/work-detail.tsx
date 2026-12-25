@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { CREDITS, kindOf, reel } from "@/lib/work";
+import { tie } from "@/lib/tie";
 import { workOpen } from "@/lib/work-open";
 import { isDesktop } from "@/lib/screen";
 import { AppMockup } from "@/components/app-mockup";
@@ -499,7 +500,7 @@ export function WorkDetail({
               data-flip
               className="max-w-[calc(var(--u)*498)] text-[max(17px,calc(var(--u)*20))] sm:max-lg:text-[clamp(20px,2.8vw,28px)] font-medium text-black max-lg:max-w-none"
             >
-              {p.intro}
+              {tie(p.intro)}
             </p>
           </div>
           <div className="flex flex-1 gap-[max(16px,calc(var(--u)*32))] lg:self-end">

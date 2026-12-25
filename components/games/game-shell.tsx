@@ -3,7 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { holdMusic } from "@/lib/music";
-import { GamePad } from "./game-pad";
+import { GamePad, PAD_H } from "./game-pad";
 import { play } from "@/lib/sound";
 import { isDesktop } from "@/lib/screen";
 
@@ -248,11 +248,16 @@ export function GameShell({
         isDesktop()
           ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080)
           : 1;
+      // Phones and tablets: the line stays above the controls.
+      const foot = () => (isDesktop() ? 0 : PAD_H);
       const placeHint = (x: number, y: number, instant: boolean) => {
         if (!hint || !hintX || !hintY) return;
         const pad = 8 * unit();
         const cx = Math.max(pad, Math.min(W - hint.offsetWidth - pad, x));
-        const cy = Math.max(pad, Math.min(H - hint.offsetHeight - pad, y));
+        const cy = Math.max(
+          pad,
+          Math.min(H - foot() - hint.offsetHeight - pad, y),
+        );
         if (instant) gsap.set(hint, { x: cx, y: cy });
         else {
           hintX(cx);
@@ -267,7 +272,7 @@ export function GameShell({
         const y =
           state === "over"
             ? (H - hint.offsetHeight) / 2
-            : H - 24 * unit() - hint.offsetHeight;
+            : H - foot() - 24 * unit() - hint.offsetHeight;
         placeHint((W - hint.offsetWidth) / 2, y, instant);
       };
       hintFollowRef.current = (x, y) => {
@@ -311,20 +316,38 @@ export function GameShell({
         sendSteer();
       };
 
+      // Phones and tablets: a game begins with its card brought to the
+      // middle of the page (Start can be pressed with it half scrolled off).
+      const centre = () => {
+        if (isDesktop()) return;
+        let page = wrap.parentElement;
+        while (page && !/auto|scroll/.test(getComputedStyle(page).overflowY))
+          page = page.parentElement;
+        if (!page) return;
+        const card = wrap.getBoundingClientRect();
+        const view = page.getBoundingClientRect();
+        const off = card.top + card.height / 2 - (view.top + view.height / 2);
+        if (Math.abs(off) > 1)
+          page.scrollBy({ top: off, behavior: calm ? "instant" : "smooth" });
+      };
+
       actionRef.current = (at) => {
         if (pausedNow) return pause(false); // a tap / space resumes
         if (state !== "running") {
           api.start();
           game.action();
+          centre();
           return;
         }
         game.action(at);
       };
-      // The reset button: the same game from the start, as a fresh run.
+      // The reset button: the same game from the start, as a fresh run; on
+      // phones and tablets, back to the idle screen.
       restartRef.current = () => {
         if (state === "idle") return;
         held.left = held.right = false;
         sendSteer();
+        if (!isDesktop()) return set("idle");
         api.start(true);
         game.action();
       };
@@ -486,11 +509,11 @@ export function GameShell({
 
       {status !== "idle" && (
         // Reset (top right, across from the blocks' next piece): the same
-        // game over from the start.
+        // game over from the start (phones: back to the idle screen).
         <button
           type="button"
           data-restart
-          aria-label="Restart game"
+          aria-label="Reset game"
           onClick={(e) => {
             e.currentTarget.blur(); // so Space goes back to the game
             restartRef.current();
