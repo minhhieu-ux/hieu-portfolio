@@ -3,10 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { HomeGame } from "@/components/games/home-game";
 import { Clock } from "@/components/widgets/clock";
 import { MusicDisc } from "@/components/widgets/music-disc";
+import { gsap, MOTION_OK } from "@/lib/gsap";
 import { useDesktop } from "@/lib/use-desktop";
 import { useLeave } from "@/lib/leave";
 import { isPlaying, onMusicChange, toggleMusic } from "@/lib/music";
@@ -49,10 +50,60 @@ function Dot() {
   );
 }
 
+// The sound button's line, in a 16 box: a sine a wave and a half long,
+// pinned flat at both ends, running to the left; `amp` 0 is a flat line.
+const WAVE_AMP = 3.4;
+const WAVE_SPEED = 5; // rad/s
+function wavePath(amp: number, phase: number) {
+  let d = "";
+  for (let i = 0; i <= 28; i++) {
+    const k = i / 28;
+    const y =
+      8 - amp * Math.sin(Math.PI * k) * Math.sin(k * 3 * Math.PI + phase);
+    d += `${i ? "L" : "M"}${(1 + 14 * k).toFixed(2)} ${y.toFixed(2)}`;
+  }
+  return d;
+}
+
 /** The site's sound, on and off: one switch with the disc at the end of
- *  About. Waves while it's on, a cross while it's off. */
+ *  About. A line that swells into a running wave while it's on and settles
+ *  flat when it's off (still, with reduced motion). */
 function SoundButton() {
   const on = useSyncExternalStore(onMusicChange, isPlaying, () => false);
+  const line = useRef<SVGPathElement>(null);
+  const wave = useRef({ amp: 0, phase: 0 });
+
+  useEffect(() => {
+    const w = wave.current;
+    const draw = () =>
+      line.current?.setAttribute("d", wavePath(w.amp, w.phase));
+    if (!window.matchMedia(MOTION_OK).matches) {
+      w.amp = on ? WAVE_AMP : 0;
+      draw();
+      return;
+    }
+    if (!on && w.amp === 0) return; // flat already
+    const run = (_: number, ms: number) => {
+      w.phase = (w.phase + (ms / 1000) * WAVE_SPEED) % (Math.PI * 2);
+      draw();
+    };
+    gsap.ticker.add(run);
+    const swell = gsap.to(w, {
+      amp: on ? WAVE_AMP : 0,
+      duration: on ? 0.6 : 0.5,
+      ease: "power2.out",
+      onComplete: () => {
+        if (on) return;
+        gsap.ticker.remove(run);
+        draw();
+      },
+    });
+    return () => {
+      swell.kill();
+      gsap.ticker.remove(run);
+    };
+  }, [on]);
+
   return (
     <button
       type="button"
@@ -61,23 +112,16 @@ function SoundButton() {
       aria-label="Sound and music"
       className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-black transition-colors active:bg-accent active:text-white"
     >
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        aria-hidden
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M3.5 9.5v5h3.7l5.3 4.3V5.2L7.2 9.5z" />
-        {on ? (
-          <path d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a7.9 7.9 0 0 1 0 11.2" />
-        ) : (
-          <path d="m16.3 9.5 5 5m0-5-5 5" />
-        )}
+      <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden>
+        <path
+          ref={line}
+          d="M1 8H15"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
     </button>
   );
