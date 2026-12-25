@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
+import { arrived, arriving } from "@/lib/leave";
 import { whenLoaded } from "@/lib/preload";
 
 // What one page shows in the right-hand panel. The panel's frame (the raised
@@ -37,6 +38,24 @@ export function Panel({
       });
 
       mm.add(MOTION_OK, () => {
+        // Phones and tablets: in from the side, as the last page went out
+        // the other (lib/leave.ts).
+        const dir = arriving();
+        if (dir) {
+          gsap.set(ref.current, { autoAlpha: 1 });
+          gsap.fromTo(
+            ref.current,
+            { xPercent: 100 * dir },
+            {
+              xPercent: 0,
+              duration: 0.55,
+              ease: "expo.out",
+              clearProps: "transform",
+              onComplete: arrived,
+            },
+          );
+          return;
+        }
         // A quick fade: each page plays its own entrance inside (after the
         // preloader, on the first load).
         const tween = gsap.fromTo(

@@ -81,8 +81,11 @@ function Row({
 }
 
 // The link look: on hover (or keyboard focus) an underline draws in from
-// the left; below lg the hit area is 44px tall.
-const UNDERLINE = `w-fit relative max-lg:py-[17px] max-lg:after:bottom-[13px] after:absolute after:inset-x-0 after:-bottom-[0.25em] after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-500 after:ease-[cubic-bezier(0.22,1,0.36,1)] after:content-[""] hover:after:scale-x-100 focus-visible:outline-none focus-visible:after:scale-x-100`;
+// the left; below lg the hit area is padded out for a finger (LINKS takes
+// the first and last one's padding back, so the text lines up with its label).
+const UNDERLINE = `w-fit relative max-lg:py-[7px] max-lg:after:bottom-[3px] after:absolute after:inset-x-0 after:-bottom-[0.25em] after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-500 after:ease-[cubic-bezier(0.22,1,0.36,1)] after:content-[""] hover:after:scale-x-100 focus-visible:outline-none focus-visible:after:scale-x-100`;
+
+const LINKS = "max-lg:-my-[7px]";
 
 // A value line: a link when it has somewhere to go; on hover its
 // underline draws in from the left.
@@ -109,8 +112,11 @@ function Item({ href, children }: { href?: string; children: string }) {
 
 export default function AboutPage() {
   return (
-    <Panel label="About" className="lg:overflow-y-hidden! lg:overscroll-none">
-      <Reveal className="relative flex min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] pt-[max(56px,calc(var(--u)*72))] max-lg:gap-8 max-lg:pt-5 pb-[max(16px,calc(var(--u)*24))]">
+    <Panel
+      label="About"
+      className="max-lg:-inset-2 max-lg:snap-y max-lg:snap-proximity max-lg:p-2 max-lg:[scroll-padding:8px] max-lg:[scrollbar-width:none] lg:overflow-y-hidden! lg:overscroll-none"
+    >
+      <Reveal className="max-lg:neu max-lg:snap-start relative flex min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] pt-[max(56px,calc(var(--u)*72))] max-lg:gap-8 max-lg:pt-5 pb-[max(16px,calc(var(--u)*24))]">
         <div className="relative lg:min-h-[calc(var(--u)*400)]">
           <div
             data-rise
@@ -130,12 +136,12 @@ export default function AboutPage() {
           </div>
           {/* Its first line beside the portrait's foot (264 down: 192
               below the portrait's top) */}
-          <h1 className="m-0 font-ui text-[max(34px,calc(var(--u)*72))] max-lg:text-[clamp(32px,6.5vw,56px)] leading-none font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic] max-lg:mt-6 lg:absolute lg:inset-x-0 lg:top-[calc(var(--u)*192)] lg:indent-[calc(var(--u)*260)]">
+          <h1 className="m-0 font-ui text-[max(34px,calc(var(--u)*72))] max-lg:text-[clamp(32px,6.5vw,56px)] max-lg:text-balance leading-none font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic] max-lg:mt-6 lg:absolute lg:inset-x-0 lg:top-[calc(var(--u)*192)] lg:indent-[calc(var(--u)*260)]">
             <Lines
               lines={[
                 "Hey, I'm Hiếu! I design fun apps,",
                 "websites and brands, and I have loved",
-                "doing it for 3+ years",
+                "doing it for 4+ years",
               ]}
             />
           </h1>
@@ -159,7 +165,9 @@ export default function AboutPage() {
               </p>
             </Row>
             <Row label="Experience" className="max-lg:order-4">
-              <ul className="m-0 flex list-none flex-col gap-3 p-0 max-lg:gap-0">
+              <ul
+                className={`m-0 flex list-none flex-col gap-3 p-0 max-lg:gap-0 ${LINKS}`}
+              >
                 {experience.map(([place, years, href]) => (
                   <li
                     data-flip
@@ -180,7 +188,7 @@ export default function AboutPage() {
               </ul>
             </Row>
             <Row label="Social media" className="max-lg:order-3">
-              <div className="flex flex-col gap-3 max-lg:gap-0">
+              <div className={`flex flex-col gap-3 max-lg:gap-0 ${LINKS}`}>
                 {socials.map((s) => (
                   <Item key={s.name} href={s.href}>
                     {s.name}
@@ -189,7 +197,7 @@ export default function AboutPage() {
               </div>
             </Row>
             <Row label="Contact" className="max-lg:order-2">
-              <div className="flex flex-col gap-3 max-lg:gap-0">
+              <div className={`flex flex-col gap-3 max-lg:gap-0 ${LINKS}`}>
                 <Item href={`mailto:${email}`}>{email}</Item>
                 <Item href={`tel:${phone.replace(/\s/g, "")}`}>{phone}</Item>
               </div>
@@ -197,7 +205,7 @@ export default function AboutPage() {
           </div>
 
           <div className="flex flex-col justify-between gap-12 self-stretch max-lg:contents lg:w-[calc(var(--u)*500)]">
-            <p className="m-0 max-lg:order-1 font-ui text-[max(22px,calc(var(--u)*32))] max-lg:text-[clamp(22px,4.5vw,32px)] leading-[1.1] font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]">
+            <p className="m-0 max-lg:order-1 font-ui text-[max(22px,calc(var(--u)*32))] max-lg:text-[clamp(22px,4.5vw,32px)] max-lg:text-balance leading-[1.1] font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]">
               <Lines
                 lines={[
                   "I start by listening, sketch",
@@ -217,10 +225,8 @@ export default function AboutPage() {
             </Row>
           </div>
         </div>
-        <div className="lg:hidden">
-          <SideDeck />
-        </div>
       </Reveal>
+      <SideDeck />
     </Panel>
   );
 }

@@ -12,7 +12,9 @@ const GIVE_UP = 8; // s: past this, count on to 100 whatever is still loading
 // loaded (the page, its fonts and pictures) but never faster than
 // MIN_TIME. At 100% the figure slides up out of sight, the cover lifts
 // away like a curtain, and the page's entrances start (lib/preload.ts).
-// Only with JS (without it the cover is never shown).
+// Only with JS (without it the cover is never shown), and only on the first
+// load of a visit or a reload: never when moving between pages, even if the
+// browser loads the next one anew (.seen, set in app/layout.tsx).
 export function Preloader() {
   const ref = useRef<HTMLDivElement>(null);
   const [gone, setGone] = useState(false);
@@ -23,6 +25,11 @@ export function Preloader() {
       const figure = cover?.querySelector<HTMLElement>("[data-figure]");
       if (!cover || !figure) return;
       const calm = !window.matchMedia(MOTION_OK).matches;
+      if (document.documentElement.classList.contains("seen")) {
+        markLoaded();
+        setGone(true);
+        return;
+      }
 
       // How much is really in: the page itself, its fonts, its pictures.
       let real = 0.15;
@@ -52,6 +59,9 @@ export function Preloader() {
         }
       };
       const leave = () => {
+        try {
+          sessionStorage.setItem("seen", "1");
+        } catch {} // storage blocked: it just plays again
         if (calm) {
           markLoaded();
           setGone(true);
@@ -84,7 +94,7 @@ export function Preloader() {
     <div
       ref={ref}
       aria-hidden
-      className="fixed inset-0 z-[200] hidden items-center justify-center bg-background in-[.js]:flex"
+      className="fixed inset-0 z-[200] hidden items-center justify-center bg-background in-[.js:not(.seen)]:flex"
     >
       <span className="block overflow-clip">
         <span

@@ -8,7 +8,9 @@ import { useWorkAside, useWorkFoot } from "@/lib/work-open";
 // content straight on the page's grey — on the Playground, All projects and while a Work
 // case study is open: there the pictures are the frame. The frame comes
 // back once the study's foot is in view: the foot fills the panel's edges,
-// so it reads as a card lined up with the sidebar's.
+// so it reads as a card lined up with the sidebar's. On phones and tablets
+// About is cards of its own (its words, the game, the dials), so there the
+// frame is only the space they scroll in.
 export function PanelFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const study = useWorkAside();
@@ -20,7 +22,8 @@ export function PanelFrame({ children }: { children: React.ReactNode }) {
       data-card
       data-site-panel
       data-bare={bare || undefined}
-      className="neu @container relative min-h-0 flex-1 overflow-clip transition-shadow duration-500 data-bare:shadow-none lg:flex-none"
+      data-cards={pathname === "/about" || undefined}
+      className="neu @container relative min-h-0 flex-1 overflow-clip transition-shadow duration-500 data-bare:shadow-none max-lg:data-cards:overflow-visible max-lg:data-cards:shadow-none lg:flex-none"
     >
       {children}
     </div>

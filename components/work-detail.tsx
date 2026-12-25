@@ -19,9 +19,9 @@ import { workOpen } from "@/lib/work-open";
 //   (scroll back up off the end and it empties); it never runs by itself. Clicking it goes straight on.
 // Back (or Esc) closes it and the cover shrinks back into the strip.
 
-// The study's cards: an 8 corner (Figma 57:2373), iOS squircle where the
-// browser has it (rounded-shot).
-const CARD_CORNER = "rounded-shot";
+// The study's cards: the site's one card corner (16, iOS squircle where the
+// browser has it).
+const CARD_CORNER = "rounded-card";
 const CARD = `${CARD_CORNER} relative size-full overflow-clip`;
 
 const FILL_PX = 2800; // px of wheel scrolling past the end to fill the ring (heavy: a deliberate push)
@@ -343,7 +343,19 @@ export function WorkDetail({
       scroller.addEventListener("scroll", onScroll, { passive: true });
       draw();
 
+      // Phones: the tab bar folds away under the study, which grows into
+      // its room — measure again once it has.
+      let again = 0;
+      const ro = new ResizeObserver(() => {
+        if (window.innerWidth >= 1024) return;
+        window.clearTimeout(again);
+        again = window.setTimeout(() => ScrollTrigger.refresh(), 120);
+      });
+      ro.observe(scroller);
+
       return () => {
+        ro.disconnect();
+        window.clearTimeout(again);
         mm.revert();
         workOpen.foot(false); // closed, or on to the next project's top
         gsap.killTweensOf(ring);

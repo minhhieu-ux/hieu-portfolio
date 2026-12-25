@@ -41,6 +41,13 @@ const OPEN_TIME = 0.9; // s, as Work's
 
 const MOTION = () => window.matchMedia(MOTION_OK).matches;
 
+const unit = (el: HTMLElement) =>
+  parseFloat(getComputedStyle(el).getPropertyValue("--u")) || 1;
+// The site's one card corner (globals.css), in CSS px.
+const corner = (el: HTMLElement) =>
+  (parseFloat(getComputedStyle(el).getPropertyValue("--r-card")) || 16) *
+  unit(el);
+
 export function AllWork() {
   const ref = useRef<HTMLDivElement>(null);
   const leave = useLeave();
@@ -84,8 +91,6 @@ export function AllWork() {
     host.appendChild(copy);
     return copy;
   };
-  const unit = (el: HTMLElement) =>
-    parseFloat(getComputedStyle(el).getPropertyValue("--u")) || 1;
 
   const openAt = (i: number, cover: HTMLElement) => {
     const host = document.querySelector<HTMLElement>("[data-site-panel]");
@@ -103,7 +108,7 @@ export function AllWork() {
       top: 0,
       width: host.clientWidth,
       height: host.clientHeight,
-      borderRadius: 12.8 * unit(host), // the study's cover (rounded-shot)
+      borderRadius: corner(host), // the study's cover (rounded-card)
       duration: MOTION() ? OPEN_TIME : 0,
       ease: "expo.inOut",
       onComplete: () => {
@@ -152,7 +157,7 @@ export function AllWork() {
       top: 0,
       width: host.clientWidth,
       height: host.clientHeight,
-      borderRadius: 12.8 * unit(host),
+      borderRadius: corner(host),
     });
     copy.style.zIndex = "11"; // over the study, which steps aside
     if (study) {

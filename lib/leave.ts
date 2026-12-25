@@ -11,9 +11,23 @@ import { gsap, MOTION_OK } from "@/lib/gsap";
 //  - Playground / All projects: the cards drop away.
 // Only what belongs to the page goes (its panel and an open case study);
 // the clock and the "Available" tag stay, as the frame does.
+//
+// Phones and tablets move sideways instead, as an app's tabs do: the page
+// slides off to one side and the next one slides in from the other, by
+// their order in the menu (components/panel.tsx brings it in).
 let leaving = false;
 
-function leaveTween(from: string, onDone: () => void) {
+const ORDER = ["/work", "/work/all", "/about", "/playground"];
+let arrival = 0; // the side the next page comes in from: 1 right, -1 left
+
+/** The side this page slides in from (0: it isn't sliding in). */
+export const arriving = () => arrival;
+/** It's in: the next entrance is an ordinary one. */
+export const arrived = () => void (arrival = 0);
+
+const mobile = () => window.innerWidth < 1024;
+
+function leaveTween(from: string, dir: number, onDone: () => void) {
   const panel = document.querySelector("[data-site-panel]");
   const targets = panel
     ? [...panel.children].filter(
@@ -24,6 +38,19 @@ function leaveTween(from: string, onDone: () => void) {
       )
     : [];
   if (!targets.length) return onDone();
+  if (dir) {
+    gsap.to(targets, {
+      xPercent: -100 * dir,
+      duration: 0.32,
+      ease: "power2.in",
+      overwrite: true,
+      onComplete: () => {
+        gsap.set(targets, { autoAlpha: 0 });
+        onDone();
+      },
+    });
+    return;
+  }
   const u =
     parseFloat(
       getComputedStyle(document.documentElement).getPropertyValue("--u"),
@@ -57,7 +84,11 @@ export function useLeave() {
     if (!window.matchMedia(MOTION_OK).matches) return router.push(href);
     leaving = true;
     router.prefetch(href);
-    leaveTween(from, () => {
+    const dir = mobile()
+      ? Math.sign(ORDER.indexOf(href) - ORDER.indexOf(from)) || 1
+      : 0;
+    leaveTween(from, dir, () => {
+      arrival = dir;
       router.push(href);
       // The new page takes over; let the next leave start once it's here.
       gsap.delayedCall(0.3, () => (leaving = false));

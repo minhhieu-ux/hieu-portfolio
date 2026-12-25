@@ -10,7 +10,7 @@ import { MusicDisc } from "@/components/widgets/music-disc";
 import { useDesktop } from "@/lib/use-desktop";
 import { useLeave } from "@/lib/leave";
 import { email, navItems } from "@/lib/site";
-import { workOpen } from "@/lib/work-open";
+import { useWorkAside, useWorkOpen, workOpen } from "@/lib/work-open";
 import logo from "@/public/images/logo.svg";
 
 // Phones and tablets (below 1024 wide), from the design review: what
@@ -23,7 +23,7 @@ import logo from "@/public/images/logo.svg";
 //  - on phones, the menu is a tab bar at the foot instead (56 tall, a third
 //    of the width each, clear of the home indicator), in the thumb's reach;
 //  - the sidebar's game, clock and disc move to the end of About
-//    (SideDeck), so they never push the work down.
+//    (SideDeck, cards of their own), so they never push the work down.
 // Same cards as the desktop: neumorphic, squircle, the pixel face, the
 // orange dot on the page you're on.
 
@@ -136,13 +136,22 @@ export function MobileTopBar() {
   );
 }
 
-/** Phones: the menu as a tab bar at the foot, in the thumb's reach. */
+/** Phones: the menu as a tab bar at the foot, in the thumb's reach. The page
+ *  you're on has the dot; pressed-in is only while a finger is on it. It
+ *  folds away below the screen while a case study is open, which takes its
+ *  room. */
 export function MobileTabs() {
   const tabs = useTabs();
+  // Once the cover has filled the panel (nothing else is moving), until it
+  // starts back.
+  const study = useWorkOpen() !== null;
+  const folded = useWorkAside() && study;
   return (
     <nav
+      inert={folded}
+      data-folded={folded || undefined}
       aria-label="Main"
-      className="grid shrink-0 grid-cols-3 gap-2 pb-[env(safe-area-inset-bottom)] sm:hidden"
+      className="grid shrink-0 grid-cols-3 gap-2 pb-[env(safe-area-inset-bottom)] transition-[margin] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] data-folded:-mb-[calc(4rem+env(safe-area-inset-bottom))] motion-reduce:transition-none sm:hidden"
     >
       {tabs.map((t) => (
         <Link
@@ -151,7 +160,7 @@ export function MobileTabs() {
           data-card
           aria-current={t.active ? "page" : undefined}
           onClick={t.onClick}
-          className="neu flex h-14 items-center justify-center font-pixel text-pixel font-medium tracking-[0.02em] text-black uppercase transition-shadow duration-300 active:shadow-neu-pressed aria-[current=page]:shadow-neu-pressed"
+          className="neu flex h-14 items-center justify-center font-pixel text-pixel font-medium tracking-[0.02em] text-black uppercase transition-shadow duration-150 data-press:shadow-neu-pressed"
         >
           <span className="relative">
             {t.active && <Dot />}
@@ -163,25 +172,29 @@ export function MobileTabs() {
   );
 }
 
-/** Phones and tablets: the sidebar's game, clock and disc, as cards at the
- *  end of About (two side by side on tablets). Mounted only there. */
+/** Phones and tablets: the sidebar's game, and its clock and disc — two
+ *  cards of their own after About's words, together as tall as the screen
+ *  between the bars, the game taking all the room the dials leave. Mounted
+ *  only there. */
 export function SideDeck() {
   const desktop = useDesktop();
   if (desktop) return null;
   return (
-    <div className="grid gap-2 sm:grid-cols-2 sm:items-start">
+    <div
+      data-deck
+      className="mt-2 flex h-full snap-start flex-col gap-2 lg:hidden"
+    >
       <section
         aria-label="Game"
-        className="neu relative aspect-[4/3] overflow-clip"
+        className="neu relative min-h-0 flex-1 overflow-clip"
       >
         <HomeGame />
       </section>
-      <section
-        aria-label="Clock and music"
-        className="neu relative aspect-[467/256] overflow-clip"
-      >
-        <Clock className="absolute top-[10.94%] left-[6%] aspect-square w-[42.83%]" />
-        <MusicDisc className="absolute top-[10.94%] left-[53.96%] aspect-square w-[42.83%]" />
+      <section aria-label="Clock and music" className="neu shrink-0">
+        <div className="relative mx-auto aspect-[467/256] w-full max-w-[467px]">
+          <Clock className="absolute top-[10.94%] left-[6%] aspect-square w-[42.83%]" />
+          <MusicDisc className="absolute top-[10.94%] left-[53.96%] aspect-square w-[42.83%]" />
+        </div>
       </section>
     </div>
   );

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { WorkDetail } from "@/components/work-detail";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
-import { useLeave } from "@/lib/leave";
+import { arriving, useLeave } from "@/lib/leave";
 import { whenLoaded } from "@/lib/preload";
 import { FEATURED, projects, reel } from "@/lib/work";
 import { workOpen } from "@/lib/work-open";
@@ -58,6 +58,15 @@ const SIZES: [number, number][] = [
   [279, 279 * SHAPE], // one away
   [153, 153 * SHAPE], // two or more away
 ];
+// Phones and tablets: five covers to a screen — the active one and one
+// either side whole, and only a hint of the next at the top and the foot.
+// Same shape; the scale is worked out from the panel's height (measure()).
+const SIZES_NARROW: [number, number][] = [
+  [380, 350],
+  [228, 228 * SHAPE],
+  [130, 130 * SHAPE],
+];
+const HINT = 36; // CSS px of the outermost covers in view
 const ZOOM = 0.15; // the active cover sits a little larger in its frame (Figma: 616×410 in a 373-wide frame)
 const ROW = 21; // Figma px per name: Sixrow Bold 16 cap height (11) + gap 10
 // Minimap at the right edge (Figma 52:2109): a column of rounded squares, one per project in its own colour — the
@@ -87,6 +96,7 @@ const BLUR_REST = 0; // Figma px at the ends when still (none: sharp at rest)
 const BLUR_PER_SPEED = 22; // Figma px of blur per project of lag
 const BLUR_FROM = 0.3; // clear inside this share of the half-height
 const AUTO_SPEED = 0.3; // projects a second, when it plays by itself
+const AUTO_SPEED_NARROW = 0.2; // the same, on phones and tablets
 const AUTO_RAMP = 1.6; // 1/s: how gently it gets going and comes to rest
 const SETTLE = 6; // 1/s: how firmly a glide comes to rest on the next project (a critically damped spring)
 const AUTO_REST = 3; // s without scrolling (or a click / key) before it glides again
@@ -119,7 +129,7 @@ const unit = () =>
     : 1;
 
 // Frame size (Figma px) at a distance d from the centre line, in projects.
-function sizeAt(d: number): [number, number] {
+function sizeAt(d: number, SIZES: [number, number][]): [number, number] {
   const a = Math.min(Math.abs(d), SIZES.length - 1);
   const i = Math.floor(a);
   const t = a - i;
@@ -183,7 +193,9 @@ export function WorkReel() {
       let BW = 0; // every frame's own size (the active cover's); scaled to its place
       let BH = 0;
       let fit = 1; // shrinks the strip when the panel is narrower than the active cover
-      let rIn = 0; // the study's picture cards' corner (8, as the shots')
+      let sizes = SIZES;
+      let auto = AUTO_SPEED;
+      let rIn = 0; // the study's picture cards' corner (16, as every card)
       let pos = MID * N + FEATURED; // place on the centre line, in projects (laps included), fractional while moving
       let drawn = NaN;
       let active = -1;
@@ -233,13 +245,23 @@ export function WorkReel() {
             0,
             parseFloat(
               getComputedStyle(document.documentElement).getPropertyValue(
-                "--r-shot",
+                "--r-card",
               ),
-            ) || 8,
+            ) || 16,
           ) * u;
         W = stage.clientWidth;
         H = stage.clientHeight;
         fit = Math.min(1, Math.max(0.2, (W - EDGE * 2) / (SIZES[0][0] * u)));
+        const small = window.innerWidth < 1024;
+        sizes = small ? SIZES_NARROW : SIZES;
+        auto = small ? AUTO_SPEED_NARROW : AUTO_SPEED;
+        if (small) {
+          const tall = sizes[0][1] + 2 * sizes[1][1]; // the three whole ones
+          fit = Math.min(
+            (W - EDGE * 2) / sizes[0][0],
+            Math.max(0.5, (H - HINT * 2) / tall),
+          );
+        }
         BW = SIZES[0][0] * u * fit;
         BH = BW * SHAPE;
         drawn = NaN;
@@ -300,7 +322,7 @@ export function WorkReel() {
         const hs: number[] = [];
         const ws: number[] = [];
         for (let m = lo; m <= hi; m++) {
-          const [w] = sizeAt(m - t);
+          const [w] = sizeAt(m - t, sizes);
           const ww = (w + (SIZES[0][0] - w) * same) * s;
           ws.push(ww);
           hs.push(ww * SHAPE); // same shape while the widths even out too
@@ -460,15 +482,14 @@ export function WorkReel() {
             // (no spring on to the next project, the snap stays off) and
             // goes again as soon as the mouse leaves.
             if (hovering) resuming = true;
-            else if (speed > AUTO_SPEED * 0.98) resuming = false;
+            else if (speed > auto * 0.98) resuming = false;
             const rate = hovering
               ? AUTO_PAUSE
               : resuming
                 ? AUTO_RESUME
                 : AUTO_RAMP;
             speed +=
-              ((hovering ? 0 : AUTO_SPEED) - speed) *
-              (1 - Math.exp(-rate * dt));
+              ((hovering ? 0 : auto) - speed) * (1 - Math.exp(-rate * dt));
             // Real scrolling, snap off while it glides.
             if (!gliding) {
               gliding = true;
@@ -947,6 +968,8 @@ export function WorkReel() {
             },
             0.35,
           );
+        // (sliding in, on a phone: the slide is the entrance)
+        if (arriving()) return void tl.progress(1);
         return whenLoaded(() => tl.play());
       });
 
@@ -1188,12 +1211,12 @@ export function WorkReel() {
           href={allProjects}
           data-enter
           onClick={(e) => leave(e, allProjects)}
-          className="group absolute right-[calc(var(--u)*20)] bottom-[calc(var(--u)*16)] z-[2] flex items-center gap-[calc(var(--u)*6)] narrow:top-3 narrow:right-3 narrow:bottom-auto narrow:h-11 narrow:gap-1.5 narrow:rounded-full narrow:bg-white narrow:px-4 narrow:text-[14px] font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-black outline-none focus-visible:text-accent"
+          className="group absolute right-[calc(var(--u)*20)] bottom-[calc(var(--u)*16)] z-[2] flex items-center gap-[calc(var(--u)*6)] narrow:top-3 narrow:right-3 narrow:bottom-auto narrow:h-11 narrow:justify-center narrow:rounded-full narrow:bg-white narrow:px-5 narrow:text-center narrow:text-[14px] font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-black outline-none focus-visible:text-accent"
         >
           <svg
             viewBox="0 0 24 24"
             aria-hidden
-            className="size-[max(20px,calc(var(--u)*24))]"
+            className="size-[max(20px,calc(var(--u)*24))] narrow:hidden"
           >
             <path
               d="M4 12h16M14 6l6 6-6 6"
@@ -1201,10 +1224,10 @@ export function WorkReel() {
               fill="none"
               stroke="currentColor"
               strokeWidth="1.5"
-              className="transition-[stroke-dashoffset] duration-500 ease-out [stroke-dasharray:1] [stroke-dashoffset:1] group-hover:[stroke-dashoffset:0] group-focus-visible:[stroke-dashoffset:0] narrow:[stroke-dashoffset:0]"
+              className="transition-[stroke-dashoffset] duration-500 ease-out [stroke-dasharray:1] [stroke-dashoffset:1] group-hover:[stroke-dashoffset:0] group-focus-visible:[stroke-dashoffset:0]"
             />
           </svg>
-          <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:100%_1px] bg-[position:0_100%] bg-no-repeat pb-[0.08em] group-hover:animate-[underline-run_0.7s_ease-in-out] group-focus-visible:animate-[underline-run_0.7s_ease-in-out]">
+          <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:100%_1px] bg-[position:0_100%] bg-no-repeat pb-[0.08em] narrow:bg-none narrow:pb-0 group-hover:animate-[underline-run_0.7s_ease-in-out] group-focus-visible:animate-[underline-run_0.7s_ease-in-out]">
             All project
           </span>
         </Link>
@@ -1223,8 +1246,8 @@ export function WorkReel() {
 
         {/* Narrow panels (phones, tablets) have no room for the list and
             the counter: the project in the middle, its number and year in
-            one pill at the foot */}
-        <p className="pointer-events-none absolute bottom-4 left-1/2 z-[2] flex h-11 max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-white/85 px-4 backdrop-blur-sm whitespace-nowrap text-black wide:hidden">
+            one pill, just clear of the hint of the last cover */}
+        <p className="pointer-events-none absolute bottom-12 left-1/2 z-[2] flex h-11 max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-white/85 px-4 backdrop-blur-sm whitespace-nowrap text-black wide:hidden">
           <span
             data-name
             className="truncate font-pixel text-pixel font-bold uppercase [text-box:trim-both_cap_alphabetic]"

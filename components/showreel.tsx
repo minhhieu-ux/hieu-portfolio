@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { arriving } from "@/lib/leave";
 import { whenLoaded } from "@/lib/preload";
 import { Live, liveTimeline } from "@/components/live-shot";
 import { showreel, type Shot } from "@/lib/shots";
@@ -772,8 +773,11 @@ export function Showreel() {
         // column rises up from below in turn, left to right, its cards one
         // after another, settling from a slight shrink.
         const inners = gsap.utils.toArray<HTMLElement>("[data-inner]", root);
-        gsap.set(inners, { autoAlpha: 0 });
+        // (sliding in, on a phone: the slide is the entrance)
+        const slide = arriving() !== 0;
+        gsap.set(inners, { autoAlpha: slide ? 1 : 0 });
         offEnter = whenLoaded(() => {
+          if (slide) return;
           const top = root.getBoundingClientRect().top;
           const at = (el: HTMLElement) => {
             const r = (el.parentElement ?? el).getBoundingClientRect();

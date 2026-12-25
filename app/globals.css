@@ -36,7 +36,7 @@
   /* Corner radius in Figma px. Plain round corners by default; squircle
      below where supported. */
   --r-card: 16;
-  /* Showreel cards on Home: a tighter corner. */
+  /* The one exception to the card corner: the small portrait on About. */
   --r-shot: 8;
 }
 
@@ -55,8 +55,7 @@
     --r-shot: 12.8;
   }
   .rounded-card,
-  .rounded-shot,
-  .neu {
+  .rounded-shot {
     corner-shape: squircle;
   }
 }
@@ -106,6 +105,7 @@
 @utility neu {
   background: var(--background);
   border-radius: var(--radius-card);
+  corner-shape: squircle; /* here, so variants (max-lg:neu) get it too */
   box-shadow: var(--shadow-neu);
 }
 
@@ -197,6 +197,8 @@ html,
 body {
   overflow: hidden;
   overscroll-behavior: none;
+  /* touch has its own press (components/mobile-press.tsx) */
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Sixrow, Work 36:1789: menu labels (Medium 16) and the project list

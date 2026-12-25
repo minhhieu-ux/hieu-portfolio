@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { PixelTrail } from "@/components/pixel-trail";
+import { MobilePress } from "@/components/mobile-press";
 import { Preloader } from "@/components/preloader";
 import { UiSounds } from "@/components/ui-sounds";
 import { siteName } from "@/lib/site";
@@ -41,12 +42,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* Marks JS as available before paint, so [data-reveal] content can
             start hidden and be revealed by GSAP without a flash. */}
-        <script>{`document.documentElement.classList.add('js')`}</script>
+        {/* "seen": the preloader has played in this tab and this isn't a
+            reload — a page loaded anew on the way round the site doesn't
+            play it again (components/preloader.tsx). */}
+        <script>{`document.documentElement.classList.add('js');try{if(sessionStorage.getItem('seen')&&performance.getEntriesByType('navigation')[0]?.type!=='reload')document.documentElement.classList.add('seen')}catch{}`}</script>
       </head>
       <body className="flex min-h-full flex-col">
         <Preloader />
         {children}
         <UiSounds />
+        <MobilePress />
         <PixelTrail />
       </body>
     </html>

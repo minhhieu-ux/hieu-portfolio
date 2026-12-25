@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
+import { arriving } from "@/lib/leave";
 import { whenLoaded } from "@/lib/preload";
 
 // A page's way in (About): the picture marked [data-rise] is revealed as
@@ -72,7 +73,8 @@ export function Reveal({
             },
             0.45,
           );
-        return whenLoaded(() => tl.play());
+        // (sliding in, on a phone: already under way, never an empty page)
+        return whenLoaded(() => tl.play(arriving() ? 0.45 : 0));
       });
       mm.add(`${MOTION_OK} and (hover: hover)`, () => {
         const root = ref.current;
