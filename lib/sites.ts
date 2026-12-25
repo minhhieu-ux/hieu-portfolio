@@ -204,7 +204,7 @@ export const powershopSite: Site = {
 };
 
 export const vuonuomSite: Site = {
-  name: "Vườn Ươm",
+  name: "Yesi Ventures",
   url: "vuonuom.com",
   base: "/images/work/vuon-uom/site",
   color: "#275fff",

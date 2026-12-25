@@ -124,7 +124,7 @@ export const projects: Project[] = [
     role: "Designer",
     services: ["Brand identity", "Logo", "Packaging", "Poster"],
     intro:
-      "An identity for Orée, a bakery, café and co-working space in Thanh Hóa. The O is an eye that looks around; big letters, the city's 36 and a handful of bright stickers carry it from tote bags to posters.",
+      "An identity for Orée, a bakery, café and co-working space in Thanh Hoa. The O is an eye that looks around; big letters, the city's 36 and a handful of bright stickers carry it from tote bags to posters.",
     gallery: [
       { play: "oree" },
       { img: oree02 },
@@ -249,7 +249,7 @@ export const projects: Project[] = [
     ],
   },
   {
-    name: "Vườn Ươm",
+    name: "Yesi Ventures",
     cover: vuonuomCover,
     tint: "#7a78f0",
     client: "Yesi Ventures",
@@ -257,7 +257,7 @@ export const projects: Project[] = [
     role: "Designer",
     services: ["Website", "UI design", "Responsive"],
     intro:
-      "A website for Vườn Ươm, an incubator for young blockchain founders by Yesi Ventures. Calm serif headlines and one bright blue take a startup from first idea to its programs, advisors and partners.",
+      "A website for Yesi Ventures, an incubator for young blockchain founders. Calm serif headlines and one bright blue take a startup from first idea to its programs, advisors and partners.",
     gallery: [
       { site: vuonuomSite },
       { img: vuonuom01 },
