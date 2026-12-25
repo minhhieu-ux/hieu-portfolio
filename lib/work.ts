@@ -11,10 +11,11 @@ import infilogis08 from "@/public/images/work/infilogis/08.webp";
 import infilogis09 from "@/public/images/work/infilogis/09.webp";
 import infilogis10 from "@/public/images/work/infilogis/10.webp";
 import infilogis11 from "@/public/images/work/infilogis/11.webp";
-import project02 from "@/public/images/work/project-02/cover.webp";
+import oreeCover from "@/public/images/work/oree/cover.webp";
+import project03 from "@/public/images/work/project-03/cover.webp";
 import tidiExpress from "@/public/images/work/tidi-express/cover.webp";
-import project04 from "@/public/images/work/project-04/cover.webp";
 import project05 from "@/public/images/work/project-05/cover.webp";
+import project06 from "@/public/images/work/project-06/cover.webp";
 import { infilogisSite, type Site } from "@/lib/sites";
 
 // Projects on the Work page, in list order. Pictures live in
@@ -57,6 +58,8 @@ const SOON = {
 } satisfies Partial<Project>;
 
 export const projects: Project[] = [
+  // The featured one: in focus when Work opens (FEATURED, below).
+  { ...SOON, name: "Orée", cover: oreeCover, tint: "#e8b41a" },
   {
     name: "InfiLogis",
     cover: infilogisCover,
@@ -82,8 +85,8 @@ export const projects: Project[] = [
       { img: infilogis11 },
     ],
   },
-  // Names still to come for 02, 04 and 05.
-  { ...SOON, name: "Project 02", cover: project02, tint: "#c99f6e" },
+  // Names still to come for 03, 05 and 06.
+  { ...SOON, name: "Project 03", cover: project03, tint: "#c99f6e" },
   {
     ...SOON,
     name: "Tidi Express",
@@ -91,8 +94,8 @@ export const projects: Project[] = [
     cover: tidiExpress,
     tint: "#ff2559",
   },
-  { ...SOON, name: "Project 04", cover: project04, tint: "#2b62a8" },
-  { ...SOON, name: "Project 05", cover: project05, tint: "#7a78f0" },
+  { ...SOON, name: "Project 05", cover: project05, tint: "#2b62a8" },
+  { ...SOON, name: "Project 06", cover: project06, tint: "#7a78f0" },
 ];
 
 /** What kind of work it was, in a word or two (or that it's on its way). */

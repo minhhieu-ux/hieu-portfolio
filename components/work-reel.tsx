@@ -1284,7 +1284,8 @@ export function WorkReel() {
         <p className="pointer-events-none absolute top-1/2 left-1/2 z-[2] flex h-11 max-w-[calc(100%-2rem)] -translate-1/2 items-center gap-3 rounded-full bg-white/85 px-4 backdrop-blur-sm whitespace-nowrap text-black wide:hidden">
           <span
             data-name
-            className="truncate font-pixel text-pixel font-bold uppercase [text-box:trim-both_cap_alphabetic]"
+            // (room above the caps, or truncating cuts Vietnamese accents off)
+            className="-my-2 truncate py-2 font-pixel text-pixel font-bold uppercase [text-box:trim-both_cap_alphabetic]"
           />
         </p>
 
