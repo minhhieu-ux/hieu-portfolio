@@ -6,6 +6,8 @@ import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { CREDITS, kindOf, reel } from "@/lib/work";
 import { workOpen } from "@/lib/work-open";
 import { isDesktop } from "@/lib/screen";
+import { AppMockup } from "@/components/app-mockup";
+import { OreePlay } from "@/components/oree-play";
 import { SiteMockup } from "@/components/site-mockup";
 
 // A project's case study, over the Work reel once its cover has opened out
@@ -390,7 +392,8 @@ export function WorkDetail({
       ["Client", p.client],
       ["Year", p.year ? String(p.year) : ""],
       ["Studio", p.studio],
-      ["Services", [p.role, p.services.join(", ")].filter(Boolean).join(" · ")],
+      // One to a line
+      ["Services", [p.role, ...p.services].filter(Boolean).join("\n")],
     ] as const
   ).filter(([, v]) => v);
   // The team: only the roles filled in, but always Art Direction and
@@ -467,14 +470,14 @@ export function WorkDetail({
 
       {/* The details (Figma 60:2706): a white card, 16 in, two halves 32
           apart — "Project overview" with the intro at its foot; the facts
-          and the team in two columns. Below lg they stack, the overview spaced
+          and the team in two columns, level at the top, the pair at the foot. Below lg they stack, the overview spaced
           as one more fact: 4 under its label, 16 to the next */}
       <section className="relative z-[1] bg-background pt-1">
         <div
           data-info
           className={`${CARD_CORNER} flex flex-col gap-4 bg-white p-[max(12px,calc(var(--u)*16))] font-ui leading-[1.2] tracking-[-0.01em] lg:min-h-[calc(var(--u)*237)] lg:flex-row lg:gap-[calc(var(--u)*32)]`}
         >
-          <div className="flex flex-1 flex-col justify-between gap-6 max-lg:gap-1">
+          <div className="flex flex-1 flex-col justify-between gap-[max(16px,calc(var(--u)*16))] max-lg:gap-1">
             <p
               data-flip
               className="text-[max(11px,calc(var(--u)*12))] sm:max-lg:text-[clamp(13px,1.6vw,16px)] font-medium text-black/40"
@@ -488,7 +491,7 @@ export function WorkDetail({
               {p.intro}
             </p>
           </div>
-          <div className="flex flex-1 gap-[max(16px,calc(var(--u)*32))]">
+          <div className="flex flex-1 gap-[max(16px,calc(var(--u)*32))] lg:self-end">
             {[details, credits].map((col, c) => (
               <dl
                 key={c}
@@ -508,7 +511,7 @@ export function WorkDetail({
                     </dt>
                     <dd
                       data-flip
-                      className="text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,1.9vw,19px)] text-black"
+                      className="text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,1.9vw,19px)] whitespace-pre-line text-black"
                     >
                       {v}
                     </dd>
@@ -533,7 +536,7 @@ export function WorkDetail({
         >
           <div
             data-pic={k}
-            className={`${CARD_CORNER} relative w-full overflow-clip bg-[#e4e4e4] ${"site" in pic ? "aspect-[16/10] max-lg:aspect-[3/4.6] sm:max-lg:aspect-[4/3]" : ""}`}
+            className={`${CARD_CORNER} relative w-full overflow-clip bg-[#e4e4e4] ${"img" in pic ? "" : "aspect-[16/10] max-lg:aspect-[3/4.6] sm:max-lg:aspect-[4/3]"}`}
             style={
               "img" in pic
                 ? { aspectRatio: `${pic.img.width} / ${pic.img.height}` }
@@ -543,6 +546,10 @@ export function WorkDetail({
             <div className="absolute inset-0">
               {"site" in pic ? (
                 <SiteMockup site={pic.site} />
+              ) : "app" in pic ? (
+                <AppMockup app={pic.app} />
+              ) : "play" in pic ? (
+                <OreePlay />
               ) : (
                 <Image
                   src={pic.img}

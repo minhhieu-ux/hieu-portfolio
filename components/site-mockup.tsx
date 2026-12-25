@@ -140,8 +140,8 @@ export function SiteMockup({ site }: { site: Site }) {
       ref={stage}
       role="group"
       aria-label={`${site.name} website, interactive`}
-      className="@container-size absolute inset-0"
-      style={{ background: site.color }}
+      className="@container-size absolute inset-0 bg-cover bg-center"
+      style={{ backgroundImage: near ? `url(${site.backdrop})` : undefined }}
     >
       <div className="absolute inset-0 flex flex-col items-center font-ui">
         <div className="flex min-h-0 w-full flex-1 items-center justify-center pt-[3cqh]">

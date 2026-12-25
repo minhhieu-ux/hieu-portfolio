@@ -15,8 +15,10 @@ export type Site = {
   name: string;
   url: string;
   base: string;
-  /** Behind the browser. */
+  /** Its own colour, on the menu's page in use. */
   color: string;
+  /** Behind the browser: the project's cover, blurred. */
+  backdrop: string;
   width: Record<View, number>;
   bar: Record<View, number>;
   pages: SitePage[];
@@ -36,6 +38,7 @@ export const infilogisSite: Site = {
   url: "infilogis.vn",
   base: "/images/work/infilogis/site",
   color: "#f04523",
+  backdrop: "/images/work/infilogis/blur.webp",
   width: { d: 1920, m: 750 },
   bar: { d: 89, m: 248 },
   pages: [
