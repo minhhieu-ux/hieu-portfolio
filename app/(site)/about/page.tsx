@@ -147,10 +147,12 @@ export default function AboutPage() {
           </h1>
         </div>
 
-        <div className="mt-auto flex flex-col gap-10 max-lg:mt-0 max-lg:gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="mt-auto flex flex-col gap-10 max-lg:mt-0 max-lg:gap-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col gap-8 max-lg:contents lg:w-[calc(var(--u)*538)]">
             <Row label="Clients & collaborations" className="max-lg:order-5">
-              <p className={`m-0 ${TRIM}`}>
+              {/* (text-pretty: with the plain wrap Chrome sets the
+                  trimmed first line 3px off from the rest) */}
+              <p className={`m-0 max-lg:text-pretty ${TRIM}`}>
                 <Lines
                   lines={[
                     "Tesla Education, Viettel, FPT,",
@@ -205,7 +207,7 @@ export default function AboutPage() {
           </div>
 
           <div className="flex flex-col justify-between gap-12 self-stretch max-lg:contents lg:w-[calc(var(--u)*500)]">
-            <p className="m-0 max-lg:order-1 max-lg:mb-10 font-ui text-[max(22px,calc(var(--u)*32))] max-lg:text-[clamp(22px,4.5vw,32px)] max-lg:text-balance leading-[1.1] font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]">
+            <p className="m-0 max-lg:order-1 max-lg:mb-8 font-ui text-[max(22px,calc(var(--u)*32))] max-lg:text-[clamp(22px,4.5vw,32px)] max-lg:text-balance leading-[1.1] font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]">
               <Lines
                 lines={[
                   "I start by listening, sketch",
