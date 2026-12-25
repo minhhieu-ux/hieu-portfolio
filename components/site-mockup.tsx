@@ -10,7 +10,8 @@ import type { Site, View } from "@/lib/sites";
 // - At rest the page drifts down by itself and lets the wheel and swipes
 //   through, so the case study scrolls on over it. Click (tap) the page and
 //   it's yours to scroll; leave it, press Esc or touch outside to let go.
-// - The header's own links work, and so do the page names below, any time.
+// - The header's own links work, and so do the page names below, any time. On
+//   a one-page site they go to its sections (site.jumps).
 // Sizes are in cq units: the card scales as one piece. Its shape follows the
 // panel: wide on desktop, portrait on phones (which start on mobile).
 
@@ -27,11 +28,26 @@ export function SiteMockup({ site }: { site: Site }) {
   const [seen, setSeen] = useState(false); // on screen: it drifts
   const [live, setLive] = useState(false); // the visitor is scrolling it
   const [menu, setMenu] = useState(false); // the mobile menu is open
+  const [part, setPart] = useState(site.jumps?.[0].id); // section in view
+  const sent = useRef(false); // just sent to a section: the drift waits
   const page = site.pages.find((p) => p.id === at) ?? site.pages[0];
+  const places = site.jumps ?? site.pages;
+  const here = site.jumps ? part : at;
+
+  // From the files' px to the window's.
+  const scale = () => (scroller.current?.clientWidth ?? 0) / site.width[view];
 
   const go = (id: string) => {
     setMenu(false);
-    if (id === at) scroller.current?.scrollTo({ top: 0, behavior: "smooth" });
+    const jump = site.jumps?.find((j) => j.id === id);
+    if (jump) {
+      sent.current = true;
+      scroller.current?.scrollTo({
+        top: jump[view] * scale(),
+        behavior: "smooth",
+      });
+    } else if (id === at)
+      scroller.current?.scrollTo({ top: 0, behavior: "smooth" });
     else setAt(id);
   };
 
@@ -83,6 +99,10 @@ export function SiteMockup({ site }: { site: Site }) {
     let top = el.scrollTop;
     const drift = (_t: number, delta: number) => {
       const now = performance.now();
+      if (sent.current) {
+        sent.current = false;
+        from = now + REST;
+      }
       if (now < from) {
         top = el.scrollTop;
         return;
@@ -128,12 +148,45 @@ export function SiteMockup({ site }: { site: Site }) {
     };
   }, [live]);
 
+  const onScroll = () => {
+    if (!site.jumps || !scroller.current) return;
+    const { scrollTop, clientHeight } = scroller.current;
+    const y = scrollTop + clientHeight / 3;
+    setPart(site.jumps.findLast((j) => j[view] * scale() <= y)?.id);
+  };
+
   const phone = view === "m";
   const w = site.width[view];
   const spot =
     "absolute inset-y-0 cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
   const pill =
     "cursor-pointer rounded-full whitespace-nowrap transition-colors duration-200 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+
+  // The site's header: its links, live
+  const header = (
+    <>
+      {site.links[view].map(([id, left, width]) => (
+        <button
+          key={`${id}-${left}`}
+          type="button"
+          aria-label={places.find((p) => p.id === id)?.label}
+          onClick={() => go(id)}
+          className={spot}
+          style={{ left: `${left}%`, width: `${width}%` }}
+        />
+      ))}
+      {phone && (
+        <button
+          type="button"
+          aria-label="Menu"
+          aria-expanded={menu}
+          onClick={() => setMenu(!menu)}
+          className={spot}
+          style={{ left: `${site.menu[0]}%`, width: `${site.menu[1]}%` }}
+        />
+      )}
+    </>
+  );
 
   return (
     <div
@@ -166,55 +219,44 @@ export function SiteMockup({ site }: { site: Site }) {
                 ))}
                 <span className="mx-auto truncate rounded-full bg-black/5 px-[max(12px,calc(var(--u)*24))] py-[max(2px,calc(var(--u)*4))] text-[max(9px,calc(var(--u)*12))] leading-[1.3] text-black/60">
                   {site.url}
-                  {at === site.pages[0].id ? "" : `/${at}`}
+                  {site.jumps || at === site.pages[0].id ? "" : `/${at}`}
                 </span>
                 <span className="w-[max(26px,calc(var(--u)*44))]" />
               </div>
             )}
             {near && (
               <>
-                {/* The site's header, its links live */}
-                <div className="relative z-[2] shrink-0">
-                  <Image
-                    src={`${site.base}/${at}-${view}-bar.webp`}
-                    alt=""
-                    width={w}
-                    height={site.bar[view]}
-                    unoptimized
-                    loading="eager"
-                    className="block h-auto w-full"
-                  />
-                  {site.links[view].map(([id, left, width]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-label={site.pages.find((p) => p.id === id)?.label}
-                      onClick={() => go(id)}
-                      className={spot}
-                      style={{ left: `${left}%`, width: `${width}%` }}
+                {!site.float && (
+                  <div className="relative z-[2] shrink-0">
+                    <Image
+                      src={`${site.base}/${at}-${view}-bar.webp`}
+                      alt=""
+                      width={w}
+                      height={site.bar[view]}
+                      unoptimized
+                      loading="eager"
+                      className="block h-auto w-full"
                     />
-                  ))}
-                  {phone && (
-                    <button
-                      type="button"
-                      aria-label="Menu"
-                      aria-expanded={menu}
-                      onClick={() => setMenu(!menu)}
-                      className={spot}
-                      style={{
-                        left: `${site.menu[0]}%`,
-                        width: `${site.menu[1]}%`,
-                      }}
-                    />
-                  )}
-                </div>
+                    {header}
+                  </div>
+                )}
                 <div className="relative min-h-0 flex-1">
                   <div
                     ref={scroller}
+                    onScroll={onScroll}
                     tabIndex={live ? 0 : -1}
                     aria-label={`${page.label} page`}
                     className={`absolute inset-0 overflow-x-hidden overscroll-contain outline-none [scrollbar-width:none] ${live ? "overflow-y-auto" : "overflow-y-hidden"}`}
                   >
+                    {/* Over the page, above the press that starts it */}
+                    {site.float && (
+                      <div
+                        className="absolute inset-x-0 top-0 z-[2]"
+                        style={{ aspectRatio: `${w}/${site.bar[view]}` }}
+                      >
+                        {header}
+                      </div>
+                    )}
                     {page[view].map((h, i) => (
                       <Image
                         key={`${at}-${view}-${i}`}
@@ -248,15 +290,15 @@ export function SiteMockup({ site }: { site: Site }) {
                     </button>
                   )}
                   {phone && menu && (
-                    <ul className="absolute inset-0 z-[1] flex flex-col bg-white px-[6%] pt-[3%]">
-                      {site.pages.map((p) => (
+                    <ul className="absolute inset-0 z-[3] flex flex-col bg-white px-[6%] pt-[3%]">
+                      {places.map((p) => (
                         <li key={p.id} className="border-b border-black/8">
                           <button
                             type="button"
                             onClick={() => go(p.id)}
                             className="w-full cursor-pointer py-[max(9px,1.6cqh)] text-left text-[max(14px,2.1cqh)] leading-[1.2] font-medium"
                             style={{
-                              color: p.id === at ? site.color : undefined,
+                              color: p.id === here ? site.color : undefined,
                             }}
                           >
                             {p.label}
@@ -273,13 +315,13 @@ export function SiteMockup({ site }: { site: Site }) {
         {/* The pages, and desktop / mobile */}
         <div className="flex w-full shrink-0 items-center justify-between gap-4 p-[max(12px,calc(var(--u)*16))] text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-white">
           <div className="flex min-w-0 touch-pan-x overflow-x-auto [scrollbar-width:none]">
-            {site.pages.map((p) => (
+            {places.map((p) => (
               <button
                 key={p.id}
                 type="button"
-                aria-current={p.id === at ? "page" : undefined}
+                aria-current={p.id === here ? "page" : undefined}
                 onClick={() => go(p.id)}
-                className={`${pill} px-[max(12px,calc(var(--u)*14))] py-[max(9px,calc(var(--u)*9))] ${p.id === at ? "bg-white text-black" : "hover:bg-white/15"}`}
+                className={`${pill} px-[max(12px,calc(var(--u)*14))] py-[max(9px,calc(var(--u)*9))] ${p.id === here ? "bg-white text-black" : "hover:bg-white/15"}`}
               >
                 {p.label}
               </button>

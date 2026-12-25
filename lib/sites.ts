@@ -20,10 +20,17 @@ export type Site = {
   /** Behind the browser: the project's cover, blurred. */
   backdrop: string;
   width: Record<View, number>;
+  /** The header's height, in the files' own px. */
   bar: Record<View, number>;
+  /** The header lies over the page's top and scrolls away with it: it's in
+   *  the tiles, there are no -bar files. */
+  float?: boolean;
   pages: SitePage[];
-  /** Where the header's links are, in % of its width: [page, left, width]. */
-  links: Record<View, [page: string, left: number, width: number][]>;
+  /** A one-page site's sections, in place of pages: where each starts, in the
+   *  tiles' px from the top. */
+  jumps?: { id: string; label: string; d: number; m: number }[];
+  /** Where the header's links are, in % of its width: [page or jump, left, width]. */
+  links: Record<View, [to: string, left: number, width: number][]>;
   /** The mobile header's menu button, in % of its width. */
   menu: [left: number, width: number];
 };
@@ -98,4 +105,161 @@ export const infilogisSite: Site = {
     m: [["home", 3, 48]],
   },
   menu: [86, 12],
+};
+
+export const teslaSite: Site = {
+  name: "Tesla Education",
+  url: "tesla.edu.vn",
+  base: "/images/work/tesla/site",
+  color: "#0a43c4",
+  backdrop: "/images/work/tesla/blur.webp",
+  width: { d: 1920, m: 786 },
+  bar: { d: 118, m: 236 },
+  float: true,
+  pages: [
+    {
+      id: "home",
+      label: "Home",
+      d: tiles(2400, 4, 2125),
+      m: tiles(3000, 7, 1149),
+    },
+    {
+      id: "about",
+      label: "About us",
+      d: tiles(2400, 3, 2342),
+      m: tiles(3000, 7, 526),
+    },
+    {
+      id: "admissions",
+      label: "Admissions",
+      d: tiles(2400, 3, 1664),
+      m: tiles(3000, 4, 2057),
+    },
+    {
+      id: "academics",
+      label: "Academics",
+      d: tiles(2400, 3, 1951),
+      m: tiles(3000, 5, 1823),
+    },
+    {
+      id: "life",
+      label: "Student life",
+      d: tiles(2400, 2, 1675),
+      m: tiles(3000, 4, 67),
+    },
+    {
+      id: "news",
+      label: "School news",
+      d: tiles(2400, 2, 266),
+      m: tiles(3000, 3, 488),
+    },
+  ],
+  links: {
+    d: [
+      ["home", 1.4, 7.4],
+      ["about", 31.4, 6.9],
+      ["admissions", 38.4, 7.2],
+      ["academics", 45.7, 7.2],
+      ["life", 53, 7.5],
+      ["news", 60.6, 8],
+    ],
+    m: [["home", 3, 18]],
+  },
+  menu: [84, 13],
+};
+
+export const powershopSite: Site = {
+  name: "PowerShop",
+  url: "PowerShop Sivadon",
+  base: "/images/work/powershop/site",
+  color: "#f58426",
+  backdrop: "/images/work/powershop/blur.webp",
+  width: { d: 1920, m: 747 },
+  bar: { d: 84, m: 214 },
+  pages: [
+    {
+      id: "home",
+      label: "Home",
+      d: tiles(2400, 5, 2332),
+      m: tiles(3000, 10, 2554),
+    },
+  ],
+  jumps: [
+    { id: "top", label: "Home", d: 0, m: 0 },
+    { id: "service", label: "Service", d: 2667, m: 4393 },
+    { id: "expertise", label: "Expertise", d: 6617, m: 14321 },
+    { id: "why", label: "Why us", d: 8518, m: 20416 },
+    { id: "project", label: "Project", d: 12909, m: 29206 },
+  ],
+  links: {
+    d: [
+      ["top", 1.4, 9.4],
+      ["service", 12.4, 5.4],
+      ["expertise", 19.6, 6.2],
+      ["project", 27.6, 5],
+    ],
+    m: [["top", 3, 34]],
+  },
+  menu: [87, 11],
+};
+
+export const vuonuomSite: Site = {
+  name: "Vườn Ươm",
+  url: "vuonuom.com",
+  base: "/images/work/vuon-uom/site",
+  color: "#275fff",
+  backdrop: "/images/work/vuon-uom/blur.webp",
+  width: { d: 1728, m: 786 },
+  bar: { d: 102, m: 150 },
+  pages: [
+    {
+      id: "home",
+      label: "Home",
+      d: tiles(2400, 3, 1467),
+      m: tiles(3000, 6, 2948),
+    },
+    {
+      id: "about",
+      label: "About",
+      d: tiles(2400, 1, 1695),
+      m: tiles(3000, 2, 667),
+    },
+    {
+      id: "advisory",
+      label: "Advisory",
+      d: tiles(2400, 3, 242),
+      m: tiles(3000, 4, 952),
+    },
+    {
+      id: "partners",
+      label: "Partners",
+      d: tiles(2400, 2, 263),
+      m: tiles(3000, 3, 1882),
+    },
+    {
+      id: "news",
+      label: "News",
+      d: tiles(2400, 2, 674),
+      m: tiles(3000, 4, 175),
+    },
+    {
+      id: "contact",
+      label: "Contact",
+      d: tiles(2400, 1, 1012),
+      m: tiles(3000, 2, 2290),
+    },
+  ],
+  links: {
+    d: [
+      ["home", 5.4, 8.6],
+      ["home", 35.8, 4.2],
+      ["about", 41.5, 4],
+      ["advisory", 47.2, 5],
+      ["partners", 54, 4.8],
+      ["news", 60.5, 3.8],
+      ["contact", 85.4, 9.2],
+    ],
+    m: [["home", 3, 34]],
+  },
+  menu: [87, 11],
 };

@@ -517,6 +517,32 @@ export function WorkDetail({
                     </dd>
                   </div>
                 ))}
+                {!c && p.demo && (
+                  <div className="flex flex-col gap-[max(3px,calc(var(--u)*4))]">
+                    <dt
+                      data-flip
+                      className="text-[max(11px,calc(var(--u)*12))] sm:max-lg:text-[clamp(13px,1.6vw,16px)] font-medium text-black/40"
+                    >
+                      Live demo
+                    </dt>
+                    {p.demo.map(([label, url]) => (
+                      <dd
+                        key={url}
+                        data-flip
+                        className="text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,1.9vw,19px)] text-black"
+                      >
+                        <a
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline decoration-black/25 underline-offset-[0.2em] transition-colors duration-200 hover:text-accent hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        >
+                          {label} ↗
+                        </a>
+                      </dd>
+                    ))}
+                  </div>
+                )}
               </dl>
             ))}
           </div>

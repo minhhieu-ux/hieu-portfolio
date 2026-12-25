@@ -88,7 +88,6 @@ export function OreePlay() {
     const held = { x: e.clientX, y: e.clientY };
     const clampX = gsap.utils.clamp(box.left - me.left, box.right - me.right);
     const clampY = gsap.utils.clamp(box.top - me.top, box.bottom - me.bottom);
-    el.setPointerCapture(e.pointerId);
     // The one held comes to the front
     el.parentElement
       ?.querySelectorAll<HTMLElement>("[data-sticker]")
@@ -100,14 +99,14 @@ export function OreePlay() {
         y: y + held.y + clampY(m.clientY - held.y),
       });
     const drop = () => {
-      el.removeEventListener("pointermove", move);
-      el.removeEventListener("pointerup", drop);
-      el.removeEventListener("pointercancel", drop);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", drop);
+      window.removeEventListener("pointercancel", drop);
       gsap.to(el, { scale: 1, duration: 0.6, ease: "elastic.out(1, 0.5)" });
     };
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", drop);
-    el.addEventListener("pointercancel", drop);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", drop);
+    window.addEventListener("pointercancel", drop);
   };
 
   return (
