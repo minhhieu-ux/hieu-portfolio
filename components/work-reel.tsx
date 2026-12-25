@@ -116,6 +116,11 @@ const Z_HOVER = "3"; // under the cursor: above every other cover
 const Z_OPEN = "4"; // opened out to the panel
 const LAPS = 5; // laps of the list in the scroll length; we stay in the middle one
 const MID = Math.floor(LAPS / 2);
+// Copies of the names in the list: enough to fill its height (390) above
+// and below the active one. Keep that height: the fade is drawn for it, and
+// a shorter list cuts into the active name.
+const COPIES = 5;
+const COPY_MID = Math.floor(COPIES / 2);
 
 // The names fade like the Figma overlay (36:1823), turned into a mask:
 // clear only on the centre line.
@@ -426,14 +431,14 @@ export function WorkReel() {
           const z = `scale(${(1 + ZOOM * Math.max(0, 1 - Math.abs(m)) * (1 - p)).toFixed(4)})`;
           if (zoom) zoom.style.transform = c.z = z;
         }
-        // The list holds three copies; the middle one is centred, so the
+        // The list holds five copies; the middle one is centred, so the
         // names above and below run on round the loop. Figma centres the
         // active name 4.5 px above the panel's midline.
         const kp = Math.floor(page.v);
         const tp = page.v - kp;
         const p = at(kp) + tp;
         if (track)
-          track.style.transform = `translate3d(0, ${(-((N + p + 0.5) * ROW + 4.5) * u).toFixed(2)}px, 0)`;
+          track.style.transform = `translate3d(0, ${(-((COPY_MID * N + p + 0.5) * ROW + 4.5) * u).toFixed(2)}px, 0)`;
         // The minimap's squares: the projects around the centre line.
         dots.forEach((el, j) => {
           const m = j - (DOTS - 1) / 2;
@@ -1097,22 +1102,17 @@ export function WorkReel() {
         {/* Names: Sixrow Bold 16, tracking 2%, 10 apart, 24 from the left edge */}
         <div
           data-list
-          className="absolute top-1/2 left-6 w-60 -translate-y-1/2 narrow:sr-only"
-          style={{
-            // Never so tall that a name shows twice as the list loops
-            height: `calc(var(--u) * ${Math.min(390, (reel.length - 1) * ROW)})`,
-            maskImage: FADE,
-            WebkitMaskImage: FADE,
-          }}
+          className="absolute top-1/2 left-6 h-97.5 w-60 -translate-y-1/2 narrow:sr-only"
+          style={{ maskImage: FADE, WebkitMaskImage: FADE }}
         >
           <ol
             data-track
             aria-label="Projects"
             className="absolute top-1/2 left-0"
           >
-            {[0, 1, 2].flatMap((copy) =>
+            {Array.from({ length: COPIES }, (_, copy) => copy).flatMap((copy) =>
               reel.map((p, i) =>
-                copy === 1 ? (
+                copy === COPY_MID ? (
                   <li key={i} className="flex h-5.25 items-center">
                     <button
                       type="button"
