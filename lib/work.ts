@@ -190,6 +190,7 @@ export const projects: Project[] = [
     cover: teslaCover,
     tint: "#f9a72b",
     client: "Tesla Education",
+    year: 2026,
     role: "Designer",
     services: ["Website", "UI design", "Responsive", "Webflow"],
     intro:
