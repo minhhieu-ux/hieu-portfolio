@@ -365,7 +365,7 @@ export const projects: Project[] = [
     ],
   },
   {
-    name: "EVA",
+    name: "EVA#2",
     cover: evaCover,
     tint: "#0b1fd0",
     client: "EVA — Exposed Virtual Anonymity",
@@ -373,7 +373,7 @@ export const projects: Project[] = [
     role: "Web designer & Framer builder",
     services: ["Website", "Framer", "Responsive"],
     intro:
-      "The website of EVA, Exposed Virtual Anonymity, an exhibition in Hanoi art directed by Gydient. I had one small part in it: designing the site around the show's artwork and building it in Framer, in English and Vietnamese.",
+      "The website of EVA#2, Exposed Virtual Anonymity, an exhibition in Hanoi art directed by Gydient. I had one small part in it: designing the site around the show's artwork and building it in Framer, in English and Vietnamese.",
     demo: [["Website", "https://eva-identity.com/"]],
     credits: {
       "Art Direction": "Gydient",
