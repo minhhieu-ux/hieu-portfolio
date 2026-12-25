@@ -3,16 +3,16 @@
 import { isDesktop } from "@/lib/screen";
 import { play } from "@/lib/sound";
 import { ACCENT, GHOST, INK, drawCell, fitGrid } from "./brick-cells";
+import { PAD_H } from "./game-pad";
 import type { Game, GameApi } from "./game-shell";
 
 // Falling blocks, handheld brick-game style: a well 15 wide (phones 11,
 // tablets 12) filling the card, four-cell
 // pieces drop in; slide (← →), turn (Space, ↑ or a
 // tap), speed up (↓). Fill a row to clear it. Every 10 rows the drop gets
-// faster. By touch: drag sideways to slide it, tap to turn, hold down to
-// speed up, flick down to drop. A 7-piece bag keeps the deal fair.
+// faster. Phones and tablets: buttons under the well (game-pad.tsx), no
+// gestures on the field. A 7-piece bag keeps the deal fair.
 
-const SWIPE = 250; // ms: a downward stroke this quick drops the piece
 const FLASH = 0.3; // s a full row blinks before it clears
 const ROW_POINTS = [0, 10, 30, 50, 80]; // × (level + 1)
 
@@ -58,9 +58,6 @@ export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game
   let score = 0;
   let clearing: number[] = [];
   let flash = 0;
-  // A finger on the card: where the piece was last carried to, and whether
-  // it has moved at all (if not, it was a tap).
-  let finger: { x: number; y: number; y0: number; at: number; moved: boolean } | null = null;
 
   const level = () => Math.floor(lines / 10);
   const dropEvery = () => (fast ? 0.035 : Math.max(0.08, 0.8 * 0.84 ** level()));
@@ -97,11 +94,8 @@ export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game
     }
     piece = p;
     fall = 0;
-    if (finger) {
-      // The finger that pushed the last one down has to pull again.
-      fast = false;
-      finger.y = Infinity;
-    }
+    // A thumb still on ↓ has to press again for the next piece.
+    if (!isDesktop()) fast = false;
   };
 
   const move = (dx: number) => {
@@ -176,13 +170,12 @@ export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game
   return {
     resize(w, h) {
       W = w;
-      H = h;
+      H = isDesktop() ? h : h - PAD_H; // room for the buttons
       ({ u, c, rows, x: fx, y: fy } = fitGrid(W, H, COLS, rows || undefined));
     },
 
     reset() {
       COLS = isDesktop() ? 15 : W < 600 ? 11 : 12;
-      finger = null;
       ({ u, c, rows, x: fx, y: fy } = fitGrid(W, H, COLS));
       board = Array.from({ length: rows }, () => new Array(COLS).fill(0));
       bag = [];
@@ -205,39 +198,6 @@ export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game
     },
 
     fieldTop: () => fy,
-
-    touch(phase, x, y) {
-      if (phase === "down") {
-        fresh = false;
-        finger = { x, y, y0: y, at: performance.now(), moved: false };
-        return true;
-      }
-      if (!finger) return false;
-      if (phase === "move") {
-        // One column for every cell's width the finger goes.
-        const step = Math.min(c, 40);
-        while (Math.abs(x - finger.x) >= step) {
-          const dir = Math.sign(x - finger.x);
-          if (move(dir)) play("hover");
-          finger.x += dir * step;
-          finger.y = y; // sideways: not a pull down
-          finger.moved = true;
-        }
-        if (!fast && y - finger.y > 28) {
-          fast = finger.moved = true;
-        } else if (fast && y < finger.y + 12) fast = false;
-        return true;
-      }
-      const f = finger;
-      finger = null;
-      fast = false;
-      if (phase === "cancel") return true;
-      if (y - f.y0 > 40 && y - f.y > 28 && performance.now() - f.at < SWIPE) {
-        while (piece && !clearing.length && fits(piece.shape, piece.x, piece.y + 1)) piece.y++;
-        if (piece && !clearing.length) lock();
-      } else if (!f.moved && Math.abs(y - f.y0) < 16) turn();
-      return true;
-    },
 
     key(code, down) {
       if (code === "ArrowDown" || code === "KeyS") {

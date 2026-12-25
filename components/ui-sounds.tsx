@@ -29,7 +29,9 @@ export function UiSounds() {
       current = target;
     };
     const onClick = (e: MouseEvent) => {
-      if ((e.target as Element | null)?.closest?.(TARGETS)) play("click");
+      const hit = (e.target as Element | null)?.closest?.(TARGETS);
+      // The game's buttons make the game's own sounds.
+      if (hit && !hit.matches("[data-quiet]")) play("click");
     };
     document.addEventListener("pointerover", onOver);
     document.addEventListener("click", onClick);

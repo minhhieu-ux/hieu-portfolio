@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { holdMusic } from "@/lib/music";
+import { GamePad } from "./game-pad";
 import { play } from "@/lib/sound";
 import { isDesktop } from "@/lib/screen";
 
@@ -60,13 +61,6 @@ export type Game = {
   /** Optional: any other key, down or up, while running. Return true to
    *  take it (it then does nothing else, and the page doesn't scroll). */
   key?: (code: string, down: boolean) => boolean;
-  /** Optional: a finger on the card while running (CSS px in the card).
-   *  Return true to take it: it then isn't an action (tap) or a pointer. */
-  touch?: (
-    phase: "down" | "move" | "up" | "cancel",
-    x: number,
-    y: number,
-  ) => boolean;
   /** Optional: where the play field starts (CSS px from the card's top);
    *  the score then sits midway between the logo and it. */
   fieldTop?: () => number;
@@ -110,9 +104,11 @@ export function GameShell({
   const hudPlaceRef = useRef<() => void>(() => {});
   const actionRef = useRef<(at?: { x: number; y: number }) => void>(() => {});
   const pointerRef = useRef<(x: number) => void>(() => {});
-  const touchRef = useRef<
-    (phase: "down" | "move" | "up" | "cancel", x: number, y: number) => boolean
-  >(() => false);
+  // Phones and tablets: the buttons under the field (game-pad.tsx).
+  const padRef = useRef<(code: string, down: boolean) => void>(() => {});
+  // …which are then the only way to play: a touch on the field does nothing
+  // mid-game (it still resumes a paused one, or retries a finished one).
+  const deafRef = useRef<() => boolean>(() => false);
   // The hint line follows the mouse; these move it (set up in useGSAP).
   const hintRef = useRef<HTMLParagraphElement>(null);
   const hintFollowRef = useRef<(x: number, y: number) => void>(() => {});
@@ -212,10 +208,16 @@ export function GameShell({
       };
 
       pointerRef.current = (x) => game.pointer?.(x);
-      touchRef.current = (phase, x, y) =>
-        state === "running" && !pausedNow
-          ? (game.touch?.(phase, x, y) ?? false)
-          : false;
+      deafRef.current = () => state === "running" && !pausedNow && !isDesktop();
+      padRef.current = (code, down) => {
+        if (state !== "running") return;
+        if (pausedNow) {
+          if (down) pause(false);
+          return;
+        }
+        if (code !== "Turn") game.key?.(code, down);
+        else if (down) game.action();
+      };
 
       // Score row: midway between the logo's bottom edge (16 + 24 in the
       // 480-wide card) and the top of the play field.
@@ -449,39 +451,25 @@ export function GameShell({
         status === "running" ? "touch-none" : "touch-manipulation"
       }`}
       onPointerMove={(e) => {
+        if (deafRef.current()) return;
         const r = e.currentTarget.getBoundingClientRect();
-        if (
-          e.pointerType !== "mouse" &&
-          touchRef.current("move", e.clientX - r.left, e.clientY - r.top)
-        )
-          return;
         pointerRef.current(e.clientX - r.left);
         if (e.pointerType === "mouse")
           hintFollowRef.current(e.clientX - r.left, e.clientY - r.top);
       }}
-      onPointerUp={(e) => {
-        if (e.pointerType === "mouse") return;
-        const r = e.currentTarget.getBoundingClientRect();
-        touchRef.current("up", e.clientX - r.left, e.clientY - r.top);
-      }}
-      onPointerCancel={() => touchRef.current("cancel", 0, 0)}
       onPointerLeave={() => hintHomeRef.current()}
       onClick={(e) => {
         if ((e.target as HTMLElement).closest("[data-start]"))
           actionRef.current();
       }}
       onPointerDown={(e) => {
+        if (deafRef.current()) return;
         pointerRef.current(
           e.clientX - e.currentTarget.getBoundingClientRect().left,
         );
         // Let links and buttons inside the card (logo, Start) work normally.
         if ((e.target as HTMLElement).closest("a, button")) return;
         const r = e.currentTarget.getBoundingClientRect();
-        if (
-          e.pointerType !== "mouse" &&
-          touchRef.current("down", e.clientX - r.left, e.clientY - r.top)
-        )
-          return;
         actionRef.current({ x: e.clientX - r.left, y: e.clientY - r.top });
       }}
       role="application"
@@ -520,6 +508,9 @@ export function GameShell({
             />
           </svg>
         </button>
+      )}
+      {status !== "idle" && (
+        <GamePad onKey={(code, down) => padRef.current(code, down)} />
       )}
       {status !== "idle" && (
         <div
