@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
 import { Panel } from "@/components/panel";
 import { WorkReel } from "@/components/work-reel";
-
-export const metadata: Metadata = { title: "Work" };
 
 // Work — Figma 36:1789: a strip of project covers, names on the left.
 // The panel is the scroller; it snaps once per project.

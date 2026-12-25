@@ -6,7 +6,8 @@ export const navItems = [
   { href: "/playground", label: "Playground", figmaNode: "1:9" },
 ] as const;
 
-export const siteName = "Ngo Minh Hieu";
+/** The browser tab's title, the same on every page. */
+export const siteTitle = "Hiếu - Digital Creative Designer";
 export const email = "hi@minhhieu.design";
 
 // "All project" on Work (bottom right): every project (Figma 69:3939).

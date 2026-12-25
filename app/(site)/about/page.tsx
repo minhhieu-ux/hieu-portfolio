@@ -1,12 +1,9 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import { Panel } from "@/components/panel";
 import { SideDeck } from "@/components/mobile-chrome";
 import { Reveal } from "@/components/reveal";
 import { email, phone, socials } from "@/lib/site";
 import portrait from "@/public/images/about/portrait.webp";
-
-export const metadata: Metadata = { title: "About" };
 
 // About — Figma 61:3010. Top left, 72 down and 24 in: the portrait (210×242,
 // corners 8, #ccc behind). The headline (Instrument Sans Medium 72, leading 1,

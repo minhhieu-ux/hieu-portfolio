@@ -4,7 +4,7 @@ import { PixelTrail } from "@/components/pixel-trail";
 import { MobilePress } from "@/components/mobile-press";
 import { Preloader } from "@/components/preloader";
 import { UiSounds } from "@/components/ui-sounds";
-import { siteName } from "@/lib/site";
+import { siteTitle } from "@/lib/site";
 import "./globals.css";
 
 // Instrument Sans (SIL Open Font License — free to embed): all of the
@@ -28,7 +28,7 @@ const sixrow = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: siteName, template: `%s · ${siteName}` },
+  title: siteTitle,
   description: "Portfolio of Ngo Minh Hieu.",
 };
 
