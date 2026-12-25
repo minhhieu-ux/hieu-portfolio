@@ -54,6 +54,10 @@ export type Game = {
   replay?: () => void;
   /** Advance by dt seconds and draw. Canvas is cleared and scaled already. */
   frame: (time: number, dt: number) => void;
+  /** Optional: advance by dt seconds and say whether the picture changed.
+   *  `frame` then only draws, and only when it did (a grid game stands still
+   *  most of the time: no need to repaint it 60 times a second). */
+  update?: (dt: number) => boolean;
   /** Optional: pointer x over the card (CSS px), for games steered by mouse or drag. */
   pointer?: (x: number) => void;
   /** Optional: held ← / → (A / D) keys, -1, 0 or 1. Only sent while running. */
@@ -136,6 +140,7 @@ export function GameShell({
 
       let state: GameStatus = "idle";
       let idleCleared = false;
+      let redraw = true; // something outside the game changed the picture
       let hi = 0;
       // One best score per game (a shell hosting several keys them by id).
       const key = () => (game?.id ? `${storageKey}-${game.id}` : storageKey);
@@ -153,6 +158,7 @@ export function GameShell({
       const set = (s: GameStatus) => {
         window.clearTimeout(home);
         state = s;
+        redraw = true;
         pause(false);
         setStatus(s);
         holdMusic(s === "running"); // background music off while playing
@@ -202,6 +208,7 @@ export function GameShell({
         H = wrap.clientHeight;
         canvas.width = Math.round(W * dpr);
         canvas.height = Math.round(H * dpr);
+        redraw = true; // (sizing a canvas empties it)
         game.resize(W, H);
         hudPlaceRef.current();
         if (!following) hintHome(true);
@@ -226,7 +233,7 @@ export function GameShell({
         const top = game.fieldTop?.();
         if (!hud || top === undefined || !W) return;
         // Phones and tablets have no logo in the card: the score sits in line
-        // with the reset button (14 from the top, 32 tall).
+        // with the next piece and Quit.
         hud.style.top = isDesktop()
           ? `${(40 * (W / 480) + top) / 2}px`
           : `${14 + 32 / 2}px`;
@@ -341,8 +348,8 @@ export function GameShell({
         }
         game.action(at);
       };
-      // The reset button: the same game from the start, as a fresh run; on
-      // phones and tablets, back to the idle screen.
+      // The reset button: the same game from the start, as a fresh run.
+      // Quit (phones and tablets): back to the idle screen.
       restartRef.current = () => {
         if (state === "idle") return;
         held.left = held.right = false;
@@ -363,15 +370,17 @@ export function GameShell({
           return;
         }
         idleCleared = false;
+        const dt =
+          state === "running" && !pausedNow
+            ? Math.min(deltaMs / 1000, 1 / 20)
+            : 0;
+        const changed = game.update?.(dt) ?? true;
+        if (!changed && !redraw) return;
+        redraw = false;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, W, H);
         ctx.imageSmoothingEnabled = false;
-        game.frame(
-          time,
-          state === "running" && !pausedNow
-            ? Math.min(deltaMs / 1000, 1 / 20)
-            : 0,
-        );
+        game.frame(time, dt);
       };
 
       const onKey = (e: KeyboardEvent) => {
@@ -508,22 +517,25 @@ export function GameShell({
       />
 
       {status !== "idle" && (
-        // Reset (top right, across from the blocks' next piece): the same
-        // game over from the start (phones: back to the idle screen).
+        // Top right, across from the blocks' next piece. Desktop: reset, the
+        // same game over from the start. Phones and tablets: "Quit", back to
+        // the idle screen (level with the score, 44 tall to tap, its end as
+        // far in as the next piece: 20 of 480).
         <button
           type="button"
           data-restart
-          aria-label="Reset game"
+          aria-label={isDesktop() ? "Reset game" : "Quit game"}
           onClick={(e) => {
             e.currentTarget.blur(); // so Space goes back to the game
             restartRef.current();
           }}
-          className="group absolute top-[calc(var(--u)*14)] right-[calc(var(--u)*14)] z-10 grid size-[max(28px,calc(var(--u)*32))] cursor-pointer place-items-center rounded-full text-ink transition-colors duration-200 outline-none hover:text-accent focus-visible:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+          className="group absolute top-[calc(var(--u)*14)] right-[calc(var(--u)*14)] z-10 grid size-[max(28px,calc(var(--u)*32))] max-lg:top-2 max-lg:right-[calc(4.17%-12px)] max-lg:h-11 max-lg:w-auto max-lg:px-3 cursor-pointer place-items-center rounded-full text-ink transition-colors duration-200 outline-none hover:text-accent focus-visible:text-accent focus-visible:outline-2 focus-visible:outline-accent"
         >
+          <span className="font-mono text-mono lg:hidden">Quit</span>
           <svg
             viewBox="0 0 16 16"
             aria-hidden
-            className="size-[max(14px,calc(var(--u)*16))] transition-transform duration-500 ease-out group-hover:-rotate-180"
+            className="max-lg:hidden size-[max(14px,calc(var(--u)*16))] transition-transform duration-500 ease-out group-hover:-rotate-180"
           >
             <path
               d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.2v2.9h2.9"

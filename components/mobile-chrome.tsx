@@ -52,17 +52,30 @@ function Dot() {
 
 // The sound button's line, in a 16 box: a sine a wave and a half long,
 // pinned flat at both ends, running to the left; `amp` 0 is a flat line.
+// On a small canvas: an SVG path rewritten every frame made the browser lay
+// the page out again each time, on every page, for as long as music played.
 const WAVE_AMP = 3.4;
 const WAVE_SPEED = 5; // rad/s
-function wavePath(amp: number, phase: number) {
-  let d = "";
+const WAVE_BOX = 18; // CSS px
+function drawWave(canvas: HTMLCanvasElement, amp: number, phase: number) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const px = Math.round(WAVE_BOX * Math.min(window.devicePixelRatio || 1, 3));
+  if (canvas.width !== px) canvas.width = canvas.height = px;
+  ctx.setTransform(px / 16, 0, 0, px / 16, 0, 0);
+  ctx.clearRect(0, 0, 16, 16);
+  ctx.strokeStyle = "#14161a";
+  ctx.lineWidth = 1.4;
+  ctx.lineCap = ctx.lineJoin = "round";
+  ctx.beginPath();
   for (let i = 0; i <= 28; i++) {
     const k = i / 28;
-    const y =
-      8 - amp * Math.sin(Math.PI * k) * Math.sin(k * 3 * Math.PI + phase);
-    d += `${i ? "L" : "M"}${(1 + 14 * k).toFixed(2)} ${y.toFixed(2)}`;
+    ctx.lineTo(
+      1 + 14 * k,
+      8 - amp * Math.sin(Math.PI * k) * Math.sin(k * 3 * Math.PI + phase),
+    );
   }
-  return d;
+  ctx.stroke();
 }
 
 /** The site's sound, on and off: one switch with the disc at the top of
@@ -70,19 +83,20 @@ function wavePath(amp: number, phase: number) {
  *  flat when it's off (still, with reduced motion). */
 function SoundButton() {
   const on = useSyncExternalStore(onMusicChange, isPlaying, () => false);
-  const line = useRef<SVGPathElement>(null);
+  const line = useRef<HTMLCanvasElement>(null);
   const wave = useRef({ amp: 0, phase: 0 });
 
   useEffect(() => {
     const w = wave.current;
-    const draw = () =>
-      line.current?.setAttribute("d", wavePath(w.amp, w.phase));
+    const draw = () => {
+      if (line.current) drawWave(line.current, w.amp, w.phase);
+    };
     if (!window.matchMedia(MOTION_OK).matches) {
       w.amp = on ? WAVE_AMP : 0;
       draw();
       return;
     }
-    if (!on && w.amp === 0) return; // flat already
+    if (!on && w.amp === 0) return draw(); // flat already
     const run = (_: number, ms: number) => {
       w.phase = (w.phase + (ms / 1000) * WAVE_SPEED) % (Math.PI * 2);
       draw();
@@ -110,19 +124,14 @@ function SoundButton() {
       onClick={toggleMusic}
       aria-pressed={on}
       aria-label="Sound and music"
-      className="-ml-1.5 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-black transition-colors active:bg-accent active:text-white"
+      className="group -ml-1.5 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white transition-colors active:bg-accent"
     >
-      <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden>
-        <path
-          ref={line}
-          d="M1 8H15"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      {/* (white while pressed) */}
+      <canvas
+        ref={line}
+        aria-hidden
+        className="size-4.5 group-active:brightness-0 group-active:invert"
+      />
     </button>
   );
 }

@@ -79,6 +79,7 @@ function createRandomGame(api: GameApi): Game {
     action: (at) => game.action(at),
     key: (code, down) => game.key?.(code, down) ?? false,
     frame: (time, dt) => game.frame(time, dt),
+    update: (dt) => game.update?.(dt) ?? true,
     pointer: (x) => game.pointer?.(x),
     fieldTop: () => game.fieldTop?.() ?? 0,
     steer: (dir) => game.steer?.(dir),

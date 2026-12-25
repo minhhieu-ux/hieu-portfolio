@@ -1217,7 +1217,8 @@ export function WorkReel() {
         </div>
 
         {/* Which project, of how many, and its year (Figma 68:3922):
-            "02" then, beside it, "/05" with the year right under it.
+            "02" then, beside it, "/05" with the year right under it, all in
+            the year's face and size.
             Between the names and the strip, on the centre line, 112 clear
             of the active cover (as the intro on the other side) at its
             Figma width (48). Held by its left edge: when the figures change
@@ -1234,11 +1235,11 @@ export function WorkReel() {
             <span className="flex items-start">
               <span
                 data-count
-                className="font-pixel text-[max(14px,calc(var(--u)*16))] leading-[1.4] font-bold tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]"
+                className="font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.4] tracking-[0.02em] tabular-nums text-black [text-box:trim-both_cap_alphabetic]"
               >
                 {String((FEATURED % projects.length) + 1).padStart(2, "0")}
               </span>
-              <span className="font-pixel text-[max(14px,calc(var(--u)*16))] leading-[1.4] font-bold tracking-[0.02em] text-black/30 [text-box:trim-both_cap_alphabetic]">
+              <span className="font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.4] tracking-[0.02em] tabular-nums text-black/30 [text-box:trim-both_cap_alphabetic]">
                 /{String(projects.length).padStart(2, "0")}
               </span>
             </span>

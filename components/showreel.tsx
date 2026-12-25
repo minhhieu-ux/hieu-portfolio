@@ -12,7 +12,7 @@ import { isDesktop } from "@/lib/screen";
 // Playground showreel: Dribbble shots in three columns drifting slowly, alternate
 // columns in opposite directions, each column an endless loop.
 // - Scroll (wheel / trackpad; drag on touch screens): neighbouring columns
-//   run opposite ways (the left one up, the next one down), each at its own
+//   run opposite ways (the left one up, the next one down), at the same
 //   speed. A finger always takes the column it's on along with it.
 // - Hover a column: it eases to a stop and the card zooms a touch. Each
 //   card shows its year. No hover tick here (it would be constant noise).
@@ -33,8 +33,8 @@ import { isDesktop } from "@/lib/screen";
 // Reduced motion: no drift, no auto flips; opening is instant.
 
 const GAP = 4; // px between cards, as on All projects (none round the edge: the cards run to the panel's sides)
-const DRIFT = [16, 22, 18]; // Figma px per second, per column
-const PARALLAX = [0.8, -1.3, 1.05]; // scroll speed of each column; below 0: the other way
+const DRIFT = 16; // Figma px per second, every column
+const SCROLL = 0.8; // scroll speed, the same for every column (every other one goes the other way)
 const WHEEL = 2.5; // px/s of push per px of wheel (moves about 1.1× the wheel distance)
 const RATIO = 3 / 4; // every shot is 4:3
 const FADE = 0; // share of the height kept clear at the top and bottom (no fade)
@@ -149,7 +149,6 @@ type Column = {
   off: number;
   speed: { m: number };
   dir: number;
-  drift: number;
   par: number;
 };
 // The open card and where everything else in its two columns goes.
@@ -299,8 +298,7 @@ export function Showreel() {
             off: c % 2 ? -0.5 : 0,
             speed: { m: calm ? 0 : 1 },
             dir: c % 2 ? 1 : -1,
-            drift: DRIFT[c % DRIFT.length],
-            par: calm ? 1 : PARALLAX[c % PARALLAX.length], // all together with reduced motion
+            par: calm ? 1 : c % 2 ? -SCROLL : SCROLL, // all together with reduced motion
           }));
         }
       };
@@ -370,7 +368,7 @@ export function Showreel() {
         });
       };
 
-      // Scroll: content moves up by `px` (times each column's parallax rate,
+      // Scroll: content moves up by `px` (times each column's rate,
       // which sends every other column down).
       // With a card open, its two columns are one, going up; the third goes
       // the other way.
@@ -403,7 +401,7 @@ export function Showreel() {
           // a tap); it drifts on a moment after it lets go.
           if (!O && !drag && performance.now() > heldUntil)
             for (const c of cols)
-              c.off += (c.drift * u * c.dir * c.speed.m * dt) / step;
+              c.off += (DRIFT * u * c.dir * c.speed.m * dt) / step;
           scrollBy(push * dt);
         }
         render();

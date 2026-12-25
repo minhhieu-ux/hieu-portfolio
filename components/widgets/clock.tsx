@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { onScreen } from "@/lib/on-screen";
 import dial from "@/public/images/home/dial.svg";
 
 // Working wall clock from the Home frame (19:1332, "Frame 14", 200×200).
@@ -77,9 +78,15 @@ export function Clock({ className = "" }: { className?: string }) {
     };
 
     update();
-    gsap.ticker.add(update);
-
     const el = ref.current;
+    // Only runs while it can be seen (it scrolls away on phones).
+    const off = el
+      ? onScreen(el, (seen) => {
+          gsap.ticker.remove(update);
+          if (seen) gsap.ticker.add(update);
+        })
+      : () => {};
+
     const enter = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       if (!smooth.matches || gsap.isTweening(sweep)) return;
@@ -92,6 +99,7 @@ export function Clock({ className = "" }: { className?: string }) {
     };
     el?.addEventListener("pointerenter", enter);
     return () => {
+      off();
       gsap.ticker.remove(update);
       el?.removeEventListener("pointerenter", enter);
     };

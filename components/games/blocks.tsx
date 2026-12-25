@@ -58,6 +58,8 @@ export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game
   let score = 0;
   let clearing: number[] = [];
   let flash = 0;
+  let stale = true; // the picture changed since it was last drawn
+  let blink = false;
 
   const level = () => Math.floor(lines / 10);
   const dropEvery = () => (fast ? 0.035 : Math.max(0.08, 0.8 * 0.84 ** level()));
@@ -93,6 +95,7 @@ export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game
       return;
     }
     piece = p;
+    stale = true;
     fall = 0;
     // A thumb still on ↓ has to press again for the next piece.
     if (!isDesktop()) fast = false;
@@ -101,6 +104,7 @@ export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game
   const move = (dx: number) => {
     if (!piece || clearing.length || !fits(piece.shape, piece.x + dx, piece.y)) return false;
     piece.x += dx;
+    stale = true;
     return true;
   };
 
@@ -112,6 +116,7 @@ export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game
       if (fits(r, piece.x + dx, piece.y)) {
         piece.shape = r;
         piece.x += dx;
+        stale = true;
         play("flap");
         return;
       }
@@ -120,6 +125,7 @@ export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game
 
   const lock = () => {
     if (!piece) return;
+    stale = true;
     const { shape, x: px, y: py } = piece;
     let above = false;
     shape.forEach((row, y) =>
@@ -148,6 +154,7 @@ export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game
     if (!piece) return;
     if (fits(piece.shape, piece.x, piece.y + 1)) {
       piece.y++;
+      stale = true;
       if (fast) setScore((score += 1)); // a point per row pushed down
     } else lock();
   };
@@ -217,9 +224,7 @@ export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game
       return false;
     },
 
-    frame(_time, dt) {
-      if (status() === "idle") return;
-
+    update(dt) {
       if (dt > 0) {
         if (clearing.length) {
           flash -= dt;
@@ -233,8 +238,17 @@ export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game
         }
       }
 
+      const lit = clearing.length > 0 && Math.floor(flash * 16) % 2 === 0;
+      const changed = stale || lit !== blink;
+      blink = lit;
+      stale = false;
+      return changed;
+    },
+
+    frame() {
+      if (status() === "idle") return;
+
       // Well: faint empty cells, the stack, the falling piece.
-      const blink = clearing.length > 0 && Math.floor(flash * 16) % 2 === 0;
       for (let y = 0; y < rows; y++) {
         const lit = clearing.includes(y);
         for (let x = 0; x < COLS; x++) {

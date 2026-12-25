@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
+import { onScreen } from "@/lib/on-screen";
 import { isPlaying, onMusicChange, toggleMusic } from "@/lib/music";
 import dial from "@/public/images/home/dial.svg";
 import disc from "@/public/images/home/disc.webp";
@@ -23,6 +24,7 @@ import playIcon from "@/public/images/home/play.svg";
 export function MusicDisc({ className = "" }: { className?: string }) {
   const ref = useRef<HTMLButtonElement>(null);
   const spin = useRef<gsap.core.Tween[]>([]);
+  const seen = useRef(true); // it only spins on screen
   const playing = useSyncExternalStore(onMusicChange, isPlaying, () => false);
 
   useGSAP(
@@ -34,7 +36,12 @@ export function MusicDisc({ className = "" }: { className?: string }) {
           gsap.to("[data-ring]", { rotation: -360, duration: 40, ease: "none", repeat: -1 }),
         ];
         spin.current.forEach((t) => t.timeScale(isPlaying() ? 1 : 0));
+        const off = onScreen(ref.current!, (now) => {
+          seen.current = now;
+          spin.current.forEach((t) => t.paused(!now || !isPlaying()));
+        });
         return () => {
+          off();
           spin.current = [];
         };
       });
@@ -45,7 +52,7 @@ export function MusicDisc({ className = "" }: { className?: string }) {
   // Spin up / coast down with the music.
   useEffect(() => {
     spin.current.forEach((t) => {
-      if (playing) t.play();
+      if (playing && seen.current) t.play();
       // overwrite: a quick off → on must not let the older coast-down win.
       gsap.to(t, {
         timeScale: playing ? 1 : 0,
