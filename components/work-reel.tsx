@@ -1,0 +1,1264 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { WorkDetail } from "@/components/work-detail";
+import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
+import { useLeave } from "@/lib/leave";
+import { whenLoaded } from "@/lib/preload";
+import { FEATURED, projects, reel } from "@/lib/work";
+import { workOpen } from "@/lib/work-open";
+import { allProjects } from "@/lib/site";
+import { play } from "@/lib/sound";
+
+// Work (Figma 36:1789): the projects as one vertical strip of covers down
+// the middle of the panel, their names listed on the left.
+// - Scrolling the panel runs through the projects, one snap point each. At
+//   rest the cover on the centre line is the active one, at full size
+//   380×350; its neighbours shrink to 279 and 153 wide, same shape. Frames touch,
+//   no gaps.
+// - While it scrolls, the strip turns into the face of a wheel: every cover
+//   takes the active one's width and the strip bends round a horizontal
+//   axle (real 3D, in perspective), so the ends roll away from you and
+//   narrow. The faster it goes, the more it bends; as it settles it flattens
+//   back into the straight strip above. The two ends also blur with speed.
+// - The list slides along so the active name sits on the centre line,
+//   crisp; the other names fade out above and below it.
+// - It plays by itself: the strip glides down, slowly and continuously
+//   (not a step at a time). A cover under the mouse pauses it where it is
+//   (no drift on to the next project); it plays on as soon as the mouse
+//   leaves. It eases to a stop while a cover is open, and waits a few
+//   seconds after you scroll, click or press a key. It scrolls the panel for real, with the snap off; when it stops
+//   or you take over, the snap comes back on and settles the nearest one.
+// - Click a cover: it comes to the middle and opens out to fill the whole
+//   panel, then becomes the project's case study (components/
+//   work-detail.tsx): scroll on for the details. Back or Esc puts it back.
+// - Hover a cover: the whole frame swells 5% and sways after the cursor
+//   (it leans and drifts towards it), lifted over its neighbours.
+// - Click a name to bring that project to the middle; tabbing through the
+//   names does the same.
+// The panel scrolls natively (wheel, trackpad, touch, keys); the strip
+// follows the scroll position with a little easing. It loops: after the
+// last project comes the first again, both ways. (The scroll length holds
+// several laps; once scrolling stops, it quietly moves back to the middle
+// lap, at the same project.) Opens on the first project. Reduced
+// motion: no easing, no intro, no autoplay.
+//
+// Render it as the only child of <Panel>: it uses the panel as its
+// scroller (a sticky stage, then a spacer that gives the scroll length).
+
+const STEP = 160; // Figma px of scrolling per project
+// Frame sizes in Figma px (× --u, so they scale with the viewport). The
+// active one is 380×350; every frame has its shape, so the covers inside
+// are all cropped alike — smaller frames are just smaller.
+const SHAPE = 350 / 380; // height / width
+const SIZES: [number, number][] = [
+  [380, 350], // active
+  [279, 279 * SHAPE], // one away
+  [153, 153 * SHAPE], // two or more away
+];
+const ZOOM = 0.15; // the active cover sits a little larger in its frame (Figma: 616×410 in a 373-wide frame)
+const ROW = 21; // Figma px per name: Sixrow Bold 16 cap height (11) + gap 10
+// Minimap at the right edge (Figma 52:2109): a column of rounded squares, one per project in its own colour — the
+// active one 20 across, then 16 and 12 either side, 16 apart. They roll
+// along with the strip, growing as they near the middle.
+const TINTS = ["#0080ff", "#fe5e33", "#1ac51a", "#d1de23", "#fa54c5"]; // by project
+const DOT_SIZE = [16, 12, 8, 0]; // Figma px at 0, 1, 2, 3 places out
+const DOT_AT = [0, 30, 56, 72]; // centre offset at 0, 1, 2, 3 places out (16 apart)
+const DOTS = 7; // drawn: three either side of the middle
+const lerpAt = (table: number[], d: number) => {
+  const a = Math.min(Math.abs(d), table.length - 1);
+  const i = Math.min(Math.floor(a), table.length - 2);
+  return table[i] + (table[i + 1] - table[i]) * (a - i);
+};
+const EASE = 9; // 1/s: how quickly the strip catches up with the scroll
+const EDGE = 16; // CSS px kept clear beside the active cover on narrow panels
+// The wheel at full speed: the panel's top and bottom edges show the
+// strip turned this far round, seen from this far away (× panel height).
+const WHEEL_EDGE = (68 * Math.PI) / 180;
+const WHEEL_VIEW = 0.75;
+const SPIN_FULL = 0.55; // projects of lag that count as full speed
+const SPIN_EASE = 10; // 1/s: how quickly the bend follows the speed
+// While scrolling, the covers towards the two ends blur, more the faster it
+// moves. (Each cover blurs itself: a backdrop-filter over 3D content breaks.)
+const BLUR_MAX = 14; // Figma px
+const BLUR_REST = 0; // Figma px at the ends when still (none: sharp at rest)
+const BLUR_PER_SPEED = 22; // Figma px of blur per project of lag
+const BLUR_FROM = 0.3; // clear inside this share of the half-height
+const AUTO_SPEED = 0.3; // projects a second, when it plays by itself
+const AUTO_RAMP = 1.6; // 1/s: how gently it gets going and comes to rest
+const SETTLE = 6; // 1/s: how firmly a glide comes to rest on the next project (a critically damped spring)
+const AUTO_REST = 3; // s without scrolling (or a click / key) before it glides again
+const AUTO_PAUSE = 14; // 1/s: how quickly it comes to a halt under the mouse (where it is)
+const AUTO_RESUME = 6; // 1/s: how quickly it gets back to speed once the mouse leaves
+const SWAY_ZOOM = 1.06; // hovered picture
+const SWAY_TILT = 5; // deg, at the frame's edge
+const SWAY_SHIFT = 9; // Figma px, at the frame's edge
+const PAGE_TIME = 0.55; // s for the names and the minimap to step to the next project
+const OPEN_TIME = 0.75; // s to open a cover out to the panel
+// Stacking order of the covers.
+const Z_CALM = "2"; // settling back after a hover
+const Z_HOVER = "3"; // under the cursor: above every other cover
+const Z_OPEN = "4"; // opened out to the panel
+const LAPS = 5; // laps of the list in the scroll length; we stay in the middle one
+const MID = Math.floor(LAPS / 2);
+
+// The names fade like the Figma overlay (36:1823), turned into a mask:
+// clear only on the centre line.
+const FADE =
+  "linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.4) 44.95%, #000 50%, rgb(0 0 0 / 0.38) 55.35%, rgb(0 0 0 / 0.4) 69.5%, transparent 100%)";
+
+// The study's pictures run edge to edge in the panel (no frame round
+// them): the open cover grows to the first one, the whole panel.
+const INSET = 0;
+
+const unit = () =>
+  window.innerWidth >= 1024
+    ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080)
+    : 1;
+
+// Frame size (Figma px) at a distance d from the centre line, in projects.
+function sizeAt(d: number): [number, number] {
+  const a = Math.min(Math.abs(d), SIZES.length - 1);
+  const i = Math.floor(a);
+  const t = a - i;
+  const [w0, h0] = SIZES[i];
+  const [w1, h1] = SIZES[Math.min(i + 1, SIZES.length - 1)];
+  return [w0 + (w1 - w0) * t, h0 + (h1 - h0) * t];
+}
+
+export function WorkReel() {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [detail, setDetail] = useState<number | null>(null);
+  const ctl = useRef({ close: () => {}, swap: (i: number) => void i });
+  const leave = useLeave();
+
+  // Tell the layout which study is open (the sidebar shows its details and
+  // the back button; "Available" steps aside), and how to close it.
+  useEffect(() => workOpen.set(detail), [detail]);
+  useEffect(() => {
+    const off = workOpen.onClose(() => ctl.current.close());
+    return () => {
+      off();
+      workOpen.set(null);
+    };
+  }, []);
+
+  useGSAP(
+    () => {
+      const stage = stageRef.current;
+      const scroller = stage?.parentElement;
+      if (!stage || !scroller) return;
+      const frames = gsap.utils.toArray<HTMLElement>("[data-frame]", stage);
+      const strip = stage.querySelector<HTMLElement>("[data-strip]");
+      let blurNow = 0; // Figma px at the ends, this frame
+      // A cover opened (or opening) has its corners rounded; back in the
+      // strip they're square again.
+      const unround = (i: number) => {
+        const sway = zooms[i]?.parentElement;
+        if (sway) sway.style.borderRadius = "";
+      };
+      const zooms = frames.map((f) =>
+        f.querySelector<HTMLElement>("[data-zoom]"),
+      );
+      const rows = gsap.utils.toArray<HTMLElement>("button[data-row]", stage); // the real list
+      const track = stage.querySelector<HTMLElement>("[data-track]");
+      const dots = gsap.utils.toArray<HTMLElement>("[data-dot]", stage);
+      const dotLast = dots.map(() => ({ t: "", s: "", c: "", r: "" }));
+      const count = stage.querySelector<HTMLElement>("[data-count]");
+      const name = stage.querySelector<HTMLElement>("[data-name]");
+      const year = stage.querySelector<HTMLElement>("[data-year]");
+      const meta = stage.querySelector<HTMLElement>("[data-meta]");
+      const intro = stage.querySelector<HTMLElement>("[data-intro]");
+      const calm = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      const N = frames.length;
+      if (N < 2) return;
+
+      let u = 1;
+      let W = 0;
+      let H = 0;
+      let BW = 0; // every frame's own size (the active cover's); scaled to its place
+      let BH = 0;
+      let fit = 1; // shrinks the strip when the panel is narrower than the active cover
+      let rIn = 0; // the study's picture cards' corner (8, as the shots')
+      let pos = MID * N + FEATURED; // place on the centre line, in projects (laps included), fractional while moving
+      let drawn = NaN;
+      let active = -1;
+      let spin = 0; // 0 = at rest (flat strip), 1 = full speed (full wheel)
+      let bentFull = 0; // the wheel's curvature at full speed, 1/px
+      // The names list and the minimap step project by project, like a
+      // carousel's pagination, not with the strip's every pixel.
+      const page = { v: MID * N + FEATURED, to: MID * N + FEATURED };
+      // Hover focus: how sharp each cover is kept (1 = the hovered one), and
+      // how much the others soften (0–1).
+      // Marked here, blurred by CSS (a filter transition on each cover's
+      // picture): no per-frame script, no re-render of the strip.
+      let focused = -1;
+      const focus = (i: number) => {
+        if (i === focused) return;
+        if (focused >= 0) delete frames[focused].dataset.hot;
+        focused = i;
+        if (i >= 0) {
+          frames[i].dataset.hot = "";
+          stage.dataset.hover = "";
+          play("hover"); // a soft tick for each cover you move onto
+        } else delete stage.dataset.hover;
+        setActive(shown());
+      };
+      // The project the counter, year and intro tell about: the hovered
+      // cover's while there is one, else the one on the centre line.
+      const shown = () => (focused >= 0 ? focused : at(Math.round(pos)));
+      const open = { i: -1, p: 0 }; // the cover opened out, and how far (0–1)
+      const layer = strip?.parentElement ?? null;
+      const last = frames.map(() => ({
+        t: "",
+        w: "",
+        h: "",
+        z: "",
+        o: "",
+        f: "",
+      }));
+
+      const stepPx = () => STEP * u;
+      const target = () => scroller.scrollTop / stepPx();
+      const at = (i: number) => ((i % N) + N) % N; // place → project
+
+      const measure = () => {
+        u = unit();
+        rIn =
+          Math.max(
+            0,
+            parseFloat(
+              getComputedStyle(document.documentElement).getPropertyValue(
+                "--r-shot",
+              ),
+            ) || 8,
+          ) * u;
+        W = stage.clientWidth;
+        H = stage.clientHeight;
+        fit = Math.min(1, Math.max(0.2, (W - EDGE * 2) / (SIZES[0][0] * u)));
+        BW = SIZES[0][0] * u * fit;
+        BH = BW * SHAPE;
+        drawn = NaN;
+        // Radius that puts the panel's edges at WHEEL_EDGE round the wheel,
+        // in perspective: R·sinA·P / (P + R(1 − cosA)) = H/2.
+        const P = WHEEL_VIEW * H;
+        const A = WHEEL_EDGE;
+        const R = (H * P) / 2 / (P * Math.sin(A) - (H / 2) * (1 - Math.cos(A)));
+        bentFull = R > 0 ? 1 / R : 0;
+        if (strip) strip.style.perspective = `${P.toFixed(1)}px`;
+      };
+
+      let introSwap: gsap.core.Tween | null = null;
+      const setActive = (i: number) => {
+        if (i === active) return;
+        active = i;
+        rows.forEach((r, j) => {
+          if (j === i) r.setAttribute("aria-current", "true");
+          else r.removeAttribute("aria-current");
+        });
+        if (name) name.textContent = reel[i].name;
+        if (year) year.textContent = `‘${reel[i].year}`;
+        if (intro && intro.dataset.for !== String(i % projects.length)) {
+          intro.dataset.for = String(i % projects.length);
+          intro.textContent = reel[i].intro;
+          // The new text shows at once, coming into focus from a blur (it
+          // never fades out or hides in between).
+          if (!calm) {
+            introSwap?.kill();
+            introSwap = gsap.fromTo(
+              intro,
+              { filter: `blur(${(6 * unit()).toFixed(2)}px)` },
+              { filter: "blur(0px)", duration: 0.4, ease: "power2.out" },
+            );
+          }
+        }
+        const nth = String((i % projects.length) + 1).padStart(2, "0");
+        if (count) count.textContent = nth;
+        if (meta)
+          meta.textContent = `${nth}/${String(projects.length).padStart(2, "0")} · ‘${reel[i].year}`;
+      };
+
+      let stripMoved = () => {}; // re-checks the hovered cover (set below)
+      const render = () => {
+        const key = pos + spin * 1e-3 + blurNow * 1e-6 + open.p * 1e-9 + open.i;
+        if (key === drawn) return;
+        drawn = key;
+        stripMoved();
+        const bend = spin * bentFull; // curvature, 1/px
+        const same = spin; // how far the widths have evened out
+        const s = u * fit;
+        // The places around the centre line, one per project: k (just above
+        // or on it) and up to N/2 either side, each drawn by its project.
+        const k = Math.floor(pos);
+        const t = pos - k;
+        const lo = -Math.floor((N - 1) / 2);
+        const hi = lo + N - 1;
+        const hs: number[] = [];
+        const ws: number[] = [];
+        for (let m = lo; m <= hi; m++) {
+          const [w] = sizeAt(m - t);
+          const ww = (w + (SIZES[0][0] - w) * same) * s;
+          ws.push(ww);
+          hs.push(ww * SHAPE); // same shape while the widths even out too
+        }
+        const ys: number[] = new Array(N);
+        const z0 = -lo; // index of m = 0
+        ys[z0] = H / 2 - (t * (hs[z0] + hs[z0 + 1])) / 2;
+        for (let j = z0 + 1; j < N; j++)
+          ys[j] = ys[j - 1] + (hs[j - 1] + hs[j]) / 2;
+        for (let j = z0 - 1; j >= 0; j--)
+          ys[j] = ys[j + 1] - (hs[j + 1] + hs[j]) / 2;
+
+        for (let j = 0; j < N; j++) {
+          const m = lo + j;
+          const i = at(k + m);
+          const el = frames[i];
+          const c = last[i];
+          // On the wheel: the strip's length wraps round the rim, each frame
+          // a flat chord of it, tipped to face out from the axle.
+          const y = ys[j] - H / 2;
+          const a = y * bend;
+          let tr: string;
+          let o = "";
+          // Every frame is the active cover's size, scaled about its centre
+          // to its place: a transform only, no layout or re-drawn picture.
+          const sc = `scale(${(ws[j] / BW).toFixed(4)})`;
+          const x = ((W - BW) / 2).toFixed(2);
+          if (bend < 1e-7) {
+            tr = `translate3d(${x}px, ${(ys[j] - BH / 2).toFixed(2)}px, 0) ${sc}`;
+          } else {
+            const yy = Math.sin(a) / bend;
+            const zz = -(1 - Math.cos(a)) / bend;
+            const half = (hs[j] * bend) / 2;
+            const chord = Math.sin(half) / half;
+            tr = `translate3d(${x}px, ${(H / 2 + yy - BH / 2).toFixed(2)}px, ${zz.toFixed(2)}px) rotateX(${((-a * 180) / Math.PI).toFixed(3)}deg) scaleY(${chord.toFixed(4)}) ${sc}`;
+            if (Math.abs(a) > 1.5) o = "hidden"; // round the back of the wheel
+          }
+          if (o !== c.o) el.style.visibility = c.o = o;
+          // Blur by how far out it sits (eased in past BLUR_FROM).
+          const out = gsap.utils.clamp(
+            0,
+            1,
+            (Math.abs(y) / (H / 2) - BLUR_FROM) / (1 - BLUR_FROM),
+          );
+          // The hovered cover stays sharp (even at the ends); the others
+          // soften while it's hovered.
+          const edge = blurNow * u * out * out;
+          const bl = Math.round(edge); // whole px: fewer re-blurs
+          const f = bl > 0 ? `blur(${bl}px)` : "";
+          if (f !== c.f) el.style.filter = c.f = f;
+          const w = `${BW.toFixed(2)}px`;
+          const h = `${BH.toFixed(2)}px`;
+          const z = `scale(${(1 + ZOOM * Math.max(0, 1 - Math.abs(m - t))).toFixed(4)})`;
+          if (tr !== c.t) el.style.transform = c.t = tr;
+          if (w !== c.w) el.style.width = c.w = w;
+          if (h !== c.h) el.style.height = c.h = h;
+          const zoom = zooms[i];
+          if (zoom && z !== c.z) zoom.style.transform = c.z = z;
+        }
+        // The open cover: from its place in the strip out to the study's
+        // first card (8 in from the panel's sides and top, rounded to match).
+        if (open.i >= 0) {
+          const j = (((open.i - (k + lo)) % N) + N) % N;
+          const el = frames[open.i];
+          const c = last[open.i];
+          const p = open.p;
+          const w0 = ws[j];
+          const h0 = hs[j];
+          const y0 =
+            H / 2 +
+            (ys[j] - H / 2) *
+              (bend < 1e-7
+                ? 1
+                : Math.sin((ys[j] - H / 2) * bend) /
+                  ((ys[j] - H / 2) * bend || 1)) -
+            h0 / 2;
+          const x0 = (W - w0) / 2;
+          const ins = INSET * u;
+          const x1 = ins;
+          const y1 = ins;
+          const w1 = W - ins * 2;
+          const h1 = H - ins;
+          const tr = `translate3d(${(x0 + (x1 - x0) * p).toFixed(2)}px, ${(y0 + (y1 - y0) * p).toFixed(2)}px, 0)`;
+          const w = `${(w0 + (w1 - w0) * p).toFixed(2)}px`;
+          const h = `${(h0 + (h1 - h0) * p).toFixed(2)}px`;
+          const sway = zooms[open.i]?.parentElement;
+          if (sway) sway.style.borderRadius = `${(rIn * p).toFixed(2)}px`;
+          el.style.transform = c.t = tr;
+          el.style.width = c.w = w;
+          el.style.height = c.h = h;
+          el.style.visibility = c.o = "";
+          el.style.filter = c.f = "";
+          el.style.zIndex = Z_OPEN;
+          const zoom = zooms[open.i];
+          const m = gsap.utils.wrap(-N / 2, N / 2, open.i - pos);
+          const z = `scale(${(1 + ZOOM * Math.max(0, 1 - Math.abs(m)) * (1 - p)).toFixed(4)})`;
+          if (zoom) zoom.style.transform = c.z = z;
+        }
+        // The list holds three copies; the middle one is centred, so the
+        // names above and below run on round the loop. Figma centres the
+        // active name 4.5 px above the panel's midline.
+        const kp = Math.floor(page.v);
+        const tp = page.v - kp;
+        const p = at(kp) + tp;
+        if (track)
+          track.style.transform = `translate3d(0, ${(-((N + p + 0.5) * ROW + 4.5) * u).toFixed(2)}px, 0)`;
+        // The minimap's squares: the projects around the centre line.
+        dots.forEach((el, j) => {
+          const m = j - (DOTS - 1) / 2;
+          const d = m - tp;
+          // Scaled from the largest (16), no layout; the radius is scaled
+          // back so the corners stay 4 at every size.
+          const sc = Math.max(lerpAt(DOT_SIZE, d) / DOT_SIZE[0], 0.001);
+          const y = Math.sign(d) * lerpAt(DOT_AT, d);
+          const tr = `translate3d(-50%, calc(-50% + ${(y * u).toFixed(2)}px), 0) scale(${sc.toFixed(4)})`;
+          const c = dotLast[j];
+          if (tr !== c.t) el.style.transform = c.t = tr;
+          const rad = `${((4 / sc) * u).toFixed(2)}px`;
+          if (rad !== c.s) el.style.borderRadius = c.s = rad;
+          const slot = at(kp + m);
+          const tint = TINTS[(slot % projects.length) % TINTS.length];
+          if (tint !== c.c) el.style.backgroundColor = c.c = tint;
+          const r = String(slot);
+          if (r !== c.r) el.dataset.row = c.r = r;
+        });
+        setActive(shown());
+      };
+
+      const tick = (_t: number, deltaMs: number) => {
+        // Glide by itself, unless held: speed eases in and out.
+        if (!calm) {
+          const dt = Math.min(deltaMs / 1000, 0.05);
+          const free =
+            open.i < 0 &&
+            !document.hidden &&
+            (performance.now() - touchedAt) / 1000 > AUTO_REST;
+          if (gliding && !free) {
+            // Coming to rest: a spring carries it on to the next project,
+            // so snap comes back on with nothing left to move (no jolt).
+            const step = stepPx();
+            const to = Math.ceil(virt / step - 0.02) * step;
+            let v = speed * step;
+            v += (SETTLE * SETTLE * (to - virt) - 2 * SETTLE * v) * dt;
+            const nv = Math.min(to, virt + Math.max(0, v) * dt);
+            pos += (nv - virt) / step;
+            virt = nv;
+            speed = Math.max(0, v) / step;
+            scroller.scrollTop = virt;
+            if (to - virt < 0.5) {
+              scroller.scrollTop = to;
+              speed = 0;
+              land();
+            }
+          } else if (!free || (hovering && !gliding)) speed = 0;
+          else {
+            // Gets going gently; under the mouse it halts where it is
+            // (no spring on to the next project, the snap stays off) and
+            // goes again as soon as the mouse leaves.
+            if (hovering) resuming = true;
+            else if (speed > AUTO_SPEED * 0.98) resuming = false;
+            const rate = hovering
+              ? AUTO_PAUSE
+              : resuming
+                ? AUTO_RESUME
+                : AUTO_RAMP;
+            speed +=
+              ((hovering ? 0 : AUTO_SPEED) - speed) *
+              (1 - Math.exp(-rate * dt));
+            // Real scrolling, snap off while it glides.
+            if (!gliding) {
+              gliding = true;
+              virt = scroller.scrollTop;
+              scroller.style.scrollSnapType = "none";
+            }
+            virt += speed * dt * stepPx();
+            scroller.scrollTop = virt;
+            pos += speed * dt; // the glide itself doesn't lag (no bend, no blur)
+            // Keep to the middle lap as it goes.
+            if (Math.floor(target() / N) > MID) {
+              virt -= N * stepPx();
+              scroller.scrollTop = virt;
+              pos -= N;
+              drawn = NaN;
+            }
+          }
+        }
+        const goal = target();
+        if (calm || open.p >= 1)
+          pos = goal; // under a full cover: no catch-up to draw
+        else {
+          const dt = Math.min(deltaMs / 1000, 0.05);
+          pos += (goal - pos) * (1 - Math.exp(-EASE * dt));
+          if (Math.abs(goal - pos) < 0.0005) pos = goal;
+        }
+        // The wheel bends with the speed, smoothed so it breathes.
+        if (calm) spin = 0;
+        else {
+          const want = gsap.utils.clamp(0, 1, Math.abs(goal - pos) / SPIN_FULL);
+          const dt = Math.min(deltaMs / 1000, 0.05);
+          spin +=
+            (want * want * (3 - 2 * want) - spin) *
+            (1 - Math.exp(-SPIN_EASE * dt));
+          if (spin < 0.001) spin = 0;
+        }
+        // Blur at the two ends, with the speed (how far the strip lags).
+        blurNow =
+          Math.round(
+            Math.max(
+              BLUR_REST,
+              calm
+                ? 0
+                : Math.min(BLUR_MAX, Math.abs(goal - pos) * BLUR_PER_SPEED),
+            ) * 2,
+          ) / 2;
+        // A new project on the centre line: the names and squares step to it.
+        const to = Math.round(pos);
+        if (to !== page.to) {
+          // Same lap as the strip (it recentres by whole laps).
+          const lap = Math.round((to - page.v) / N) * N;
+          page.v += lap;
+          page.to = to;
+          if (calm) page.v = to;
+          else
+            gsap.to(page, {
+              v: to,
+              duration: PAGE_TIME,
+              ease: "expo.out",
+              overwrite: true,
+              onUpdate: () => void (drawn = NaN),
+            });
+          drawn = NaN;
+        }
+        render();
+      };
+
+      // Autoplay holds while you're using it.
+      let touchedAt = performance.now(); // arriving counts: 3 s, then it glides
+      let hovering = false; // a cover under the mouse: the glide pauses
+      let resuming = false; // back from a hover pause: up to speed quickly
+      let speed = 0; // projects a second
+      let gliding = false;
+      let virt = 0; // scrollTop while gliding, unrounded
+      // Snap back on: the scroll settles on the nearest project.
+      const land = () => {
+        if (!gliding) return;
+        gliding = false;
+        scroller.style.scrollSnapType = "";
+      };
+      const touched = () => {
+        touchedAt = performance.now();
+        speed = 0;
+        resuming = false;
+        land();
+      };
+
+      // Hover sway: the hovered picture swells and leans after the cursor.
+      let swaying: HTMLElement | null = null;
+      // Stacking: the hovered frame above all the others, one settling
+      // back under it, the open cover above everything.
+      const calmDown = (el: HTMLElement | null) => {
+        if (!el) return;
+        const frame = el.parentElement;
+        if (frame?.style.zIndex === Z_HOVER) frame.style.zIndex = Z_CALM;
+        gsap.to(el, {
+          onComplete: () => {
+            if (frame?.style.zIndex === Z_CALM) frame.style.zIndex = "";
+          },
+          scale: 1,
+          x: 0,
+          y: 0,
+          rotationX: 0,
+          rotationY: 0,
+          duration: 0.8,
+          ease: "power3.out",
+          overwrite: "auto",
+        });
+      };
+      // The cover under the pointer is the hovered one (sharp, the others
+      // soft) — also when the strip moves under a still pointer.
+      const tag = stage.querySelector<HTMLElement>("[data-cursor]");
+      const tagX = tag
+        ? gsap.quickTo(tag, "x", { duration: 0.35, ease: "power3" })
+        : null;
+      const tagY = tag
+        ? gsap.quickTo(tag, "y", { duration: 0.35, ease: "power3" })
+        : null;
+      let tagOn = false;
+      const showTag = (on: boolean) => {
+        if (!tag || on === tagOn) return;
+        tagOn = on;
+        gsap.to(tag, {
+          autoAlpha: on ? 1 : 0,
+          scale: on ? 1 : 0.6,
+          duration: on ? 0.3 : 0.2,
+          ease: on ? "back.out(2)" : "power2.in",
+          overwrite: "auto",
+        });
+      };
+      // Just below and right of the pointer's tip.
+      const placeTag = (cx: number, cy: number, now = false) => {
+        if (!tag) return;
+        const r = stage.getBoundingClientRect();
+        const x = cx - r.left + 14 * Math.max(u, 0.75);
+        const y = cy - r.top + 18 * Math.max(u, 0.75);
+        if (now || !tagOn) gsap.set(tag, { x, y });
+        tagX?.(x);
+        tagY?.(y);
+      };
+      const aim = (frame: HTMLElement | null) => {
+        // The open cover fills the panel: it stays put.
+        const sway =
+          frame && Number(frame.dataset.frame) !== open.i
+            ? frame.querySelector<HTMLElement>("[data-sway]")
+            : null;
+        showTag(!!sway);
+        hovering = !!sway;
+        if (sway !== swaying) {
+          calmDown(swaying);
+          swaying = sway;
+          if (sway && frame) frame.style.zIndex = Z_HOVER;
+          focus(sway && frame ? Number(frame.dataset.frame) : -1);
+        }
+        return sway;
+      };
+      let pointer: [number, number] | null = null; // last mouse spot over the stage
+      let reaim = 0;
+      const onStripMove = () => {
+        if (!pointer || reaim) return;
+        reaim = requestAnimationFrame(() => {
+          reaim = 0;
+          if (!pointer) return;
+          const hit = document.elementFromPoint(pointer[0], pointer[1]);
+          aim(
+            hit && stage.contains(hit)
+              ? hit.closest<HTMLElement>("[data-frame]")
+              : null,
+          );
+        });
+      };
+      const onMove = (e: PointerEvent) => {
+        if (e.pointerType !== "mouse" || calm) return;
+        pointer = [e.clientX, e.clientY];
+        placeTag(e.clientX, e.clientY);
+        const frame = (e.target as Element).closest<HTMLElement>(
+          "[data-frame]",
+        );
+        const sway = aim(frame);
+        if (!frame || !sway) return;
+        const r = frame.getBoundingClientRect();
+        const nx = gsap.utils.clamp(
+          -1,
+          1,
+          ((e.clientX - r.left) / r.width) * 2 - 1,
+        );
+        const ny = gsap.utils.clamp(
+          -1,
+          1,
+          ((e.clientY - r.top) / r.height) * 2 - 1,
+        );
+        gsap.to(sway, {
+          scale: SWAY_ZOOM,
+          x: nx * SWAY_SHIFT * u,
+          y: ny * SWAY_SHIFT * u,
+          rotationY: nx * SWAY_TILT,
+          rotationX: -ny * SWAY_TILT,
+          transformPerspective: 900,
+          duration: 0.6,
+          ease: "power3.out",
+          overwrite: "auto",
+        });
+      };
+      const onOut = () => {
+        pointer = null;
+        hovering = false; // plays on straight away
+        showTag(false);
+        calmDown(swaying);
+        swaying = null;
+        focus(-1);
+      };
+
+      // Open a cover out to the whole panel, or put it back.
+      let leaving = false; // closing: the study is hidden, not yet gone
+      let openedAt = 0;
+      const setOpen = (i: number) => {
+        const was = open.i;
+        if (i === was) return;
+        gsap.killTweensOf(open);
+        if (i >= 0) {
+          if (was >= 0) {
+            // Another cover while one was on its way: start this one fresh
+            // (and drop a study still waiting to go).
+            frames[was].style.zIndex = "";
+            unround(was);
+            open.p = 0;
+            if (leaving) setDetail(null);
+          }
+          leaving = false;
+          openedAt = performance.now();
+          workOpen.aside(true);
+          play("open");
+          // The reel holds still under an open cover (it still moves by
+          // script): no wheel can drift it or close the study.
+          scroller.style.overflowY = "hidden";
+          open.i = i;
+          if (layer) layer.style.zIndex = "5";
+          gsap.to(open, {
+            p: 1,
+            duration: calm ? 0 : OPEN_TIME,
+            ease: "expo.inOut",
+            onUpdate: () => void (drawn = NaN),
+            onComplete: () => {
+              // Under the full cover, the strip moves round to it, so it
+              // closes back into the middle.
+              go(i);
+              setDetail(i); // the case study takes over
+            },
+          });
+        } else if (was >= 0) {
+          // The study steps aside at once, but unmounts (and the sidebar's
+          // game comes back) only once the cover is home: no React work
+          // during the shrink.
+          const study = stage.querySelector<HTMLElement>("[role=dialog]");
+          if (study) {
+            gsap.killTweensOf(study); // a fade-in mustn't bring it back
+            study.style.visibility = "hidden";
+          }
+          leaving = true;
+          workOpen.aside(false);
+          play("close");
+          gsap.to(open, {
+            p: 0,
+            duration: calm ? 0 : OPEN_TIME * 0.85,
+            ease: "expo.inOut",
+            onUpdate: () => void (drawn = NaN),
+            onComplete: () => {
+              frames[was].style.zIndex = "";
+              unround(was);
+              if (layer) layer.style.zIndex = "";
+              open.i = -1;
+              drawn = NaN;
+              leaving = false;
+              scroller.style.overflowY = "";
+              setDetail(null);
+              // Keys carry on from this project's name, not from nowhere.
+              if (document.activeElement === document.body)
+                rows[at(was)]?.focus({ preventScroll: true });
+            },
+          });
+        }
+      };
+      // From the case study: close, or move on to another project (its
+      // cover takes the open frame's place, under the study).
+      ctl.current = {
+        close: () => {
+          touched(); // closing is using it: no autoplay straight away
+          setOpen(-1);
+        },
+        swap: (i: number) => {
+          if (open.i < 0 || i === open.i || leaving) return;
+          frames[open.i].style.zIndex = "";
+          unround(open.i);
+          open.i = i;
+          play("open");
+          go(i);
+          drawn = NaN;
+          setDetail(i);
+        },
+      };
+      const onKey = (e: KeyboardEvent) => {
+        touched();
+        if (e.key === "Escape" && open.i >= 0) setOpen(-1);
+      };
+
+      // To project i, the shortest way round from where we are.
+      const go = (i: number) => {
+        const d = gsap.utils.wrap(-N / 2, N / 2, i - target());
+        scroller.scrollTo({
+          top: Math.round(target() + d) * stepPx(),
+          behavior: "instant",
+        });
+      };
+
+      // Back to the middle lap once scrolling stops (same project, same
+      // look), so the loop never runs out.
+      let settle = 0;
+      const recentre = () => {
+        if (gliding) return; // the glide keeps to the middle lap itself
+        const lap = Math.floor(target() / N);
+        if (lap === MID) return;
+        const shift = (MID - lap) * N;
+        scroller.scrollTop += shift * stepPx();
+        pos += shift;
+        drawn = NaN;
+      };
+      const onScroll = () => {
+        window.clearTimeout(settle);
+        // After the snap has finished (scrollend), or a pause where that
+        // isn't supported.
+        settle = window.setTimeout(recentre, hasEnd ? 600 : 180);
+      };
+      const hasEnd = "onscrollend" in window;
+      const onEnd = () => {
+        window.clearTimeout(settle);
+        recentre();
+      };
+      scroller.addEventListener("scrollend", onEnd);
+      scroller.addEventListener("scroll", onScroll, { passive: true });
+
+      // Wheel, touch and keys are the visitor's own scrolling.
+      const byUser = (e: Event) => {
+        // The study scrolls itself: its wheel and keys aren't the reel's
+        // (they'd close it as soon as it opened).
+        if ((e.target as Element | null)?.closest?.("[role=dialog]")) return;
+        touched();
+      };
+
+      // Click a cover: it opens out from where it is (again: back). A
+      // name: to the middle.
+      const onClick = (e: MouseEvent) => {
+        touched();
+        const target = e.target as Element;
+        const frame = target.closest<HTMLElement>("[data-frame]");
+        if (frame) {
+          const i = Number(frame.dataset.frame);
+          if (open.i === i) {
+            // A double click opens, not opens-and-closes.
+            if (performance.now() - openedAt < 500) return;
+            return setOpen(-1);
+          }
+          // Opening: the frame stops swaying and fills the panel, from
+          // wherever it sits in the strip.
+          calmDown(swaying);
+          swaying = null;
+          focus(-1);
+          showTag(false);
+          setOpen(i);
+          return;
+        }
+        const row = target.closest<HTMLElement>("[data-row]");
+        if (!row) return;
+        // Names that are buttons tick already (components/ui-sounds.tsx);
+        // the run-on names and the minimap's squares are spans.
+        if (!row.closest("button")) play("click");
+        const i = Number(row.dataset.row);
+        if (!Number.isFinite(i)) return;
+        if (open.i >= 0) setOpen(-1);
+        go(i);
+      };
+      // Tabbing through the names follows along.
+      const onFocus = (e: FocusEvent) => {
+        const row = (e.target as Element).closest<HTMLElement>("[data-row]");
+        if (row?.matches(":focus-visible")) go(Number(row.dataset.row));
+      };
+      stage.addEventListener("click", onClick);
+      stage.addEventListener("focusin", onFocus);
+      stage.addEventListener("pointermove", onMove);
+      stage.addEventListener("pointerleave", onOut);
+      stripMoved = onStripMove;
+      scroller.addEventListener("wheel", byUser, { passive: true });
+      scroller.addEventListener("touchstart", byUser, { passive: true });
+      window.addEventListener("keydown", onKey);
+      scroller.addEventListener("keydown", byUser);
+
+      // A resize changes the scroll length (it scales with --u): keep the
+      // same project in the middle.
+      const ro = new ResizeObserver(() => {
+        const keep = pos;
+        measure();
+        if (open.i >= 0) {
+          // Under an open cover: stay on it.
+          go(open.i);
+          pos = target();
+        } else scroller.scrollTop = keep * stepPx();
+        render();
+      });
+
+      // Sent here from All projects (/work?p=2): that project in the
+      // middle, and its case study opens straight away.
+      const asked = Number(new URLSearchParams(location.search).get("p"));
+      const start =
+        location.search.includes("p=") &&
+        Number.isInteger(asked) &&
+        asked >= 0 &&
+        asked < projects.length
+          ? asked
+          : -1;
+      if (start >= 0) {
+        pos = MID * N + start;
+        page.v = page.to = pos;
+      }
+      measure();
+      scroller.scrollTop = (start >= 0 ? pos : MID * N + FEATURED) * stepPx();
+      render();
+      ro.observe(stage);
+      gsap.ticker.add(tick);
+      // (After the preloader on a first load: the cover opens in view.)
+      let opening: gsap.core.Tween | null = null;
+      const offOpening =
+        start >= 0
+          ? whenLoaded(() => {
+              opening = gsap.delayedCall(calm ? 0 : 0.3, () => {
+                // Only now (a setup run twice must still see it).
+                window.history.replaceState(null, "", "/work");
+                touched();
+                setOpen(start);
+              });
+            })
+          : () => {};
+
+      const mm = gsap.matchMedia();
+      // The way in (after the preloader on a first load): the strip comes
+      // up out of a blur, as if from a distance, then the names slide in
+      // and what's round it (counter, intro, minimap, the corners) rises
+      // into place, one after another.
+      mm.add(MOTION_OK, () => {
+        const tl = gsap
+          .timeline({ paused: true })
+          .from(
+            "[data-strip]",
+            {
+              autoAlpha: 0,
+              yPercent: 14,
+              scale: 0.9,
+              filter: "blur(12px)",
+              duration: 1.4,
+              ease: "expo.out",
+              clearProps: "filter,scale",
+            },
+            0.05,
+          )
+          .from(
+            "[data-list]",
+            { autoAlpha: 0, x: -16 * u, duration: 1, ease: "expo.out" },
+            0.25,
+          )
+          .from(
+            "[data-enter]",
+            {
+              autoAlpha: 0,
+              y: 14 * u,
+              duration: 1,
+              ease: "expo.out",
+              stagger: 0.07,
+            },
+            0.35,
+          );
+        return whenLoaded(() => tl.play());
+      });
+
+      return () => {
+        mm.revert();
+        offOpening();
+        (opening as gsap.core.Tween | null)?.kill();
+        introSwap?.kill();
+        gsap.ticker.remove(tick);
+        ro.disconnect();
+        stage.removeEventListener("click", onClick);
+        stage.removeEventListener("focusin", onFocus);
+        stage.removeEventListener("pointermove", onMove);
+        stage.removeEventListener("pointerleave", onOut);
+        stripMoved = () => {};
+        cancelAnimationFrame(reaim);
+        scroller.removeEventListener("wheel", byUser);
+        scroller.removeEventListener("touchstart", byUser);
+        window.removeEventListener("keydown", onKey);
+        scroller.removeEventListener("keydown", byUser);
+        scroller.removeEventListener("scroll", onScroll);
+        scroller.removeEventListener("scrollend", onEnd);
+        window.clearTimeout(settle);
+        gsap.killTweensOf(open);
+        gsap.killTweensOf(page);
+        gsap.killTweensOf(zooms.map((z) => z?.parentElement)); // the sway
+        delete stage.dataset.hover;
+        frames.forEach((f) => delete f.dataset.hot);
+        scroller.style.overflowY = "";
+        // Hidden (another page) or gone: the next visit starts closed, with
+        // snap on and nothing stacked.
+        scroller.style.scrollSnapType = "";
+        if (layer) layer.style.zIndex = "";
+        frames.forEach((f, i) => {
+          f.style.zIndex = "";
+          unround(i);
+        });
+        setDetail(null);
+        workOpen.aside(false);
+      };
+    },
+    { scope: stageRef },
+  );
+
+  return (
+    <>
+      <div
+        ref={stageRef}
+        data-quiet-hover
+        className="sticky top-0 h-full overflow-clip"
+      >
+        {/* "View project" (Figma 61:3007): a white pill that follows the
+            pointer over a cover, beside the system cursor */}
+        <div
+          data-cursor
+          aria-hidden
+          className="pointer-events-none invisible absolute top-0 left-0 z-[6] flex h-[max(28px,calc(var(--u)*32))] items-center rounded-full bg-white px-[max(12px,calc(var(--u)*16))] font-ui text-[max(12px,calc(var(--u)*14))] leading-none font-medium tracking-[-0.01em] whitespace-nowrap text-black"
+        >
+          View project
+        </div>
+        {/* Covers, placed by script (flat at rest, a wheel while moving) */}
+        <div className="absolute inset-0">
+          <div
+            data-strip
+            className="absolute inset-0 [perspective-origin:50%_50%]"
+          >
+            {reel.map((p, i) => {
+              return (
+                <div
+                  key={i}
+                  data-frame={i}
+                  className="absolute top-0 left-0 cursor-pointer will-change-transform"
+                >
+                  <div
+                    data-sway
+                    className="absolute inset-0 overflow-clip bg-white [corner-shape:squircle]"
+                  >
+                    {/* While a cover is hovered, the others' pictures blur
+                        (6 Figma px) by CSS: [data-hover] on the stage,
+                        [data-hot] on the hovered frame */}
+                    <div
+                      data-zoom
+                      className="absolute inset-0 transition-[filter] duration-[450ms] ease-out [[data-hover]_[data-frame]:not([data-hot])_&]:[filter:blur(calc(var(--u)*6))]"
+                    >
+                      <Image
+                        src={p.cover}
+                        alt=""
+                        fill
+                        sizes="(min-width: 1024px) 75vw, 100vw"
+                        loading="eager" // ready before the glide brings them in (5 pictures, each twice)
+                        fetchPriority={i === FEATURED ? "high" : undefined}
+                        className="object-cover"
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Names: Sixrow Bold 16, tracking 2%, 10 apart, 24 from the left edge */}
+        <div
+          data-list
+          className="absolute top-1/2 left-6 h-97.5 w-60 -translate-y-1/2 narrow:sr-only"
+          style={{ maskImage: FADE, WebkitMaskImage: FADE }}
+        >
+          <ol
+            data-track
+            aria-label="Projects"
+            className="absolute top-1/2 left-0"
+          >
+            {[0, 1, 2].flatMap((copy) =>
+              reel.map((p, i) =>
+                copy === 1 ? (
+                  // The strip runs the projects round twice: the second round
+                  // is for show (and click), like the run-on copies.
+                  <li
+                    key={i}
+                    aria-hidden={i >= projects.length || undefined}
+                    className="flex h-5.25 items-center"
+                  >
+                    <button
+                      type="button"
+                      tabIndex={i >= projects.length ? -1 : undefined}
+                      data-row={i}
+                      className="cursor-pointer font-pixel text-pixel font-bold tracking-[0.02em] whitespace-nowrap text-black uppercase transition-colors duration-300 hover:text-accent focus-visible:text-accent focus-visible:underline focus-visible:decoration-2 focus-visible:underline-offset-4 focus-visible:outline-none"
+                    >
+                      <span className="block [text-box:trim-both_cap_alphabetic]">
+                        {p.name}
+                      </span>
+                    </button>
+                  </li>
+                ) : (
+                  // The loop's run-on above and below: for show (and click).
+                  <li
+                    key={`${copy}-${i}`}
+                    aria-hidden
+                    className="flex h-5.25 items-center"
+                  >
+                    <span
+                      data-row={i}
+                      className="block cursor-pointer font-pixel text-pixel font-bold tracking-[0.02em] whitespace-nowrap text-black uppercase transition-colors duration-300 [text-box:trim-both_cap_alphabetic] hover:text-accent"
+                    >
+                      {p.name}
+                    </span>
+                  </li>
+                ),
+              ),
+            )}
+          </ol>
+          {/* Soft blur towards the top and bottom (on top of the fade):
+              two steps a side, stronger further out, each fading in */}
+          {(["top", "bottom"] as const).map((side) => (
+            <span
+              key={side}
+              aria-hidden
+              className={`pointer-events-none absolute inset-x-0 h-[42%] ${side === "top" ? "top-0" : "bottom-0"}`}
+            >
+              <span
+                className="absolute inset-0 backdrop-blur-[calc(var(--u)*1.2)]"
+                style={{
+                  maskImage: `linear-gradient(to ${side}, transparent, #000 55%)`,
+                  WebkitMaskImage: `linear-gradient(to ${side}, transparent, #000 55%)`,
+                }}
+              />
+              <span
+                className="absolute inset-0 backdrop-blur-[calc(var(--u)*3)]"
+                style={{
+                  maskImage: `linear-gradient(to ${side}, transparent 40%, #000 90%)`,
+                  WebkitMaskImage: `linear-gradient(to ${side}, transparent 40%, #000 90%)`,
+                }}
+              />
+            </span>
+          ))}
+        </div>
+
+        {/* Minimap (Figma 62:3250): the projects' squares, 21 from the
+            right edge. Click one to go there; the names
+            list does this for keyboards and screen readers. */}
+        <div
+          aria-hidden
+          data-enter
+          className="absolute top-1/2 right-[calc(var(--u)*21)] flex -translate-y-1/2 items-center narrow:hidden"
+        >
+          <div className="relative h-[calc(var(--u)*176)] w-5">
+            {Array.from({ length: DOTS }, (_, j) => (
+              <span
+                key={j}
+                data-dot
+                className="absolute top-1/2 left-1/2 size-4 cursor-pointer rounded-[calc(var(--u)*4)] [corner-shape:squircle] transition-[filter] duration-200 will-change-transform hover:brightness-110"
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Which project, of how many, and its year (Figma 68:3922):
+            "02" then, beside it, "/05" with the year right under it.
+            Between the names and the strip, on the centre line, 112 clear
+            of the active cover (as the intro on the other side) at its
+            Figma width (48). Held by its left edge: when the figures change
+            width it only grows or shrinks to the right. */}
+        <div
+          data-enter
+          className="pointer-events-none absolute top-1/2 left-[calc(50%-var(--u)*(190+112+53))] z-[2] flex -translate-y-1/2 items-start whitespace-nowrap narrow:hidden"
+        >
+          <span
+            data-count
+            className="font-pixel text-[max(14px,calc(var(--u)*16))] leading-[1.4] font-bold tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]"
+          >
+            {String((FEATURED % projects.length) + 1).padStart(2, "0")}
+          </span>
+          <span className="flex flex-col items-start gap-[calc(var(--u)*4)]">
+            <span className="font-pixel text-[max(14px,calc(var(--u)*16))] leading-[1.4] font-bold tracking-[0.02em] text-black/30 [text-box:trim-both_cap_alphabetic]">
+              /{String(projects.length).padStart(2, "0")}
+            </span>
+            <span
+              data-year
+              className="font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.4] tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]"
+            >
+              ‘{reel[FEATURED].year}
+            </span>
+          </span>
+        </div>
+
+        {/* Bottom corners (Figma 68:3906, 68:3933), 20 in and 16 up,
+            Instrument Sans Medium 14: "Scroll down" (40%) on the left, the
+            link to all projects on the right — no arrow at rest; on hover
+            its underline runs again from the left and the arrow draws in
+            (and undraws when the mouse leaves). */}
+        <p
+          data-enter
+          className="pointer-events-none absolute bottom-[calc(var(--u)*16)] left-[calc(var(--u)*20)] z-[2] m-0 font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-black/40 narrow:hidden"
+        >
+          Scroll down
+        </p>
+        <Link
+          href={allProjects}
+          data-enter
+          onClick={(e) => leave(e, allProjects)}
+          className="group absolute right-[calc(var(--u)*20)] bottom-[calc(var(--u)*16)] z-[2] flex items-center gap-[calc(var(--u)*6)] narrow:top-3 narrow:right-3 narrow:bottom-auto narrow:h-11 narrow:gap-1.5 narrow:rounded-full narrow:bg-white narrow:px-4 narrow:text-[14px] font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-black outline-none focus-visible:text-accent"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden
+            className="size-[max(20px,calc(var(--u)*24))]"
+          >
+            <path
+              d="M4 12h16M14 6l6 6-6 6"
+              pathLength={1}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              className="transition-[stroke-dashoffset] duration-500 ease-out [stroke-dasharray:1] [stroke-dashoffset:1] group-hover:[stroke-dashoffset:0] group-focus-visible:[stroke-dashoffset:0] narrow:[stroke-dashoffset:0]"
+            />
+          </svg>
+          <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:100%_1px] bg-[position:0_100%] bg-no-repeat pb-[0.08em] group-hover:animate-[underline-run_0.7s_ease-in-out] group-focus-visible:animate-[underline-run_0.7s_ease-in-out]">
+            All project
+          </span>
+        </Link>
+
+        {/* The project's intro (Figma 62:3297): 112 clear of the
+            active cover (as the counter on the other side), 16, four lines at
+            most */}
+        <p
+          data-intro
+          data-enter
+          data-for={FEATURED % projects.length}
+          className="pointer-events-none absolute top-1/2 left-[calc(50%+var(--u)*(190+112))] z-[2] m-0 line-clamp-4 w-[calc(var(--u)*261)] -translate-y-1/2 font-ui text-[max(14px,calc(var(--u)*16))] leading-[1.2] font-medium tracking-[-0.01em] text-black/60 narrow:hidden"
+        >
+          {reel[FEATURED].intro}
+        </p>
+
+        {/* Narrow panels (phones, tablets) have no room for the list and
+            the counter: the project in the middle, its number and year in
+            one pill at the foot */}
+        <p className="pointer-events-none absolute bottom-4 left-1/2 z-[2] flex h-11 max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-white/85 px-4 backdrop-blur-sm whitespace-nowrap text-black wide:hidden">
+          <span
+            data-name
+            className="truncate font-pixel text-pixel font-bold uppercase [text-box:trim-both_cap_alphabetic]"
+          />
+          <span
+            data-meta
+            className="font-ui text-[13px] text-black/50 tabular-nums"
+          />
+        </p>
+
+        {detail !== null && (
+          <WorkDetail
+            index={detail}
+            onClose={() => ctl.current.close()}
+            onNext={(i) => ctl.current.swap(i)}
+          />
+        )}
+      </div>
+
+      {/* Scroll length, and one snap point per project */}
+      <div
+        aria-hidden
+        style={{
+          height: `calc(${LAPS * reel.length - 1} * ${STEP} * var(--u))`,
+        }}
+      />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0">
+        {Array.from({ length: LAPS * reel.length }, (_, i) => (
+          <div
+            key={i}
+            className="absolute inset-x-0 h-px snap-start"
+            style={{ top: `calc(${i} * ${STEP} * var(--u))` }}
+          />
+        ))}
+      </div>
+    </>
+  );
+}

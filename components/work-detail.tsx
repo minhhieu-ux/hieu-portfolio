@@ -1,0 +1,589 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useRef } from "react";
+import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { CREDITS, reel } from "@/lib/work";
+import { workOpen } from "@/lib/work-open";
+
+// A project's case study, over the Work reel once its cover has opened out
+// to the panel. It starts on that same cover, full panel, so the hand-over
+// is seamless; scroll down past the project's details through the
+// pictures, each in its own card, to the next project at the end.
+// - Each picture fades in (settling from a little larger) the first time
+//   it's seen — once per picture per project, never again on the way back
+//   up or on a later visit.
+// - At the foot, the next project: a ring, its percentage in the middle,
+//   fills as you keep scrolling past the end (as fast as you scroll); full,
+//   the next project opens. Stop short and it stays where it got to
+//   (scroll back up off the end and it empties); it never runs by itself. Clicking it goes straight on.
+// Back (or Esc) closes it and the cover shrinks back into the strip.
+
+// The study's cards: an 8 corner (Figma 57:2373), iOS squircle where the
+// browser has it (rounded-shot).
+const CARD_CORNER = "rounded-shot";
+const CARD = `${CARD_CORNER} relative size-full overflow-clip`;
+
+const FILL_PX = 2800; // px of wheel scrolling past the end to fill the ring (heavy: a deliberate push)
+const FILL_TOUCH_PX = 1000; // px of swiping past the end, on touch screens
+const ARRIVE = 300; // ms at the end before the wheel starts filling the ring
+const RING = 120; // Figma px across (60:2729)
+
+// Pictures already seen, per project (by name: both slots of the strip
+// count as one): they don't fade in again.
+const seen = new Map<string, Set<number>>();
+const MOTION_OK_NOW = () => window.matchMedia(MOTION_OK).matches;
+
+export function WorkDetail({
+  index,
+  onClose,
+  onNext,
+}: {
+  index: number;
+  onClose: () => void;
+  onNext: (i: number) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const shown = useRef(false); // a project has been shown here already
+  const leaveRef = useRef(() => onNext(next));
+  const p = reel[index]; // a slot of the strip
+  const next = (index + 1) % reel.length;
+
+  // Keys go to the study (its own scrolling, the foot's rush), not the
+  // reel behind it.
+  useEffect(() => {
+    ref.current?.focus({ preventScroll: true });
+  }, [index]);
+
+  useGSAP(
+    () => {
+      const scroller = ref.current;
+      if (!scroller) return;
+      // Next project: the new study comes in over its cover (already
+      // filling the panel underneath), not a hard cut from the foot. Opacity
+      // only: never hidden, so it keeps the focus and the wheel.
+      if (shown.current && MOTION_OK_NOW())
+        gsap.fromTo(
+          scroller,
+          { opacity: 0 },
+          { opacity: 1, duration: 0.5, ease: "power2.out" },
+        );
+      // The wheel that filled the last ring may still be running (a
+      // trackpad's momentum): it mustn't scroll the new project down. Held
+      // until the wheel goes quiet.
+      let quietAt = 0;
+      let hold = shown.current;
+      const holdUntil = performance.now() + 1000;
+      const onHold = (e: WheelEvent) => {
+        if (!hold) return;
+        const now = performance.now();
+        if ((quietAt && now - quietAt > 150) || now > holdUntil) {
+          hold = false;
+          return;
+        }
+        quietAt = now;
+        e.preventDefault();
+      };
+      scroller.addEventListener("wheel", onHold, { passive: false });
+      shown.current = true;
+      // A new project starts at its top, before any trigger is made: made
+      // further down, they'd all fire at once (and its pictures would count
+      // as seen without ever fading in).
+      // (instant: also stops a smooth scroll still running from before)
+      scroller.scrollTo({ top: 0, behavior: "instant" });
+      const mm = gsap.matchMedia();
+      const done = seen.get(p.name) ?? new Set<number>();
+      seen.set(p.name, done);
+
+      mm.add(MOTION_OK, () => {
+        // Pictures: the first time each card comes into view, it fades up
+        // into place (its picture settling from a slight zoom).
+        const pics = gsap.utils
+          .toArray<HTMLElement>("[data-pic]")
+          .filter((el) => !done.has(Number(el.dataset.pic)));
+        const rise = () => 80 * (scroller.clientHeight / 1064); // ~80 at 1080
+        if (pics.length) {
+          gsap.set(pics, { autoAlpha: 0, y: rise });
+          gsap.set(
+            pics.map((el) => el.firstElementChild),
+            { scale: 1.08 },
+          );
+        }
+        ScrollTrigger.batch(pics, {
+          scroller,
+          start: "top 92%", // once it's in view: the fade is seen
+          once: true,
+          onEnter: (batch) => {
+            batch.forEach((el) =>
+              done.add(Number((el as HTMLElement).dataset.pic)),
+            );
+            gsap.to(batch, {
+              autoAlpha: 1,
+              y: 0,
+              duration: 0.9,
+              ease: "power3.out",
+              stagger: 0.1,
+              overwrite: true,
+            });
+            gsap.to(
+              batch.map((el) => el.firstElementChild),
+              {
+                scale: 1,
+                duration: 1.2,
+                ease: "power3.out",
+                stagger: 0.1,
+                overwrite: true,
+              },
+            );
+          },
+        });
+        // The details card: the first time it comes into view, its lines
+        // flip up into place one after another.
+        const flips = gsap.utils.toArray<HTMLElement>("[data-flip]");
+        if (flips.length) {
+          gsap.set(flips, {
+            autoAlpha: 0,
+            y: 18,
+            rotationX: -75,
+            transformOrigin: "50% 100%",
+            transformPerspective: 500,
+          });
+          ScrollTrigger.create({
+            trigger: "[data-info]",
+            scroller,
+            start: "top 92%",
+            once: true,
+            onEnter: () =>
+              gsap.to(flips, {
+                autoAlpha: 1,
+                y: 0,
+                rotationX: 0,
+                duration: 0.8,
+                ease: "expo.out",
+                stagger: 0.04,
+                overwrite: true,
+              }),
+          });
+        }
+        gsap.from("[data-hero-text] > *", {
+          y: 24,
+          autoAlpha: 0,
+          duration: 0.8,
+          stagger: 0.08,
+          ease: "expo.out",
+          delay: 0.1,
+        });
+      });
+
+      // The foot's content comes up as the last picture slides off it, and
+      // fades back out as you scroll back up over it (tied to the scroll).
+      const footBody = gsap.utils.toArray<HTMLElement>("[data-foot] > div > *");
+      const foot = scroller.querySelector<HTMLElement>("[data-foot]");
+      // The foot in view (half of it clear of the last picture): the
+      // panel's frame shows round it.
+      if (foot)
+        ScrollTrigger.create({
+          scroller,
+          start: () =>
+            ScrollTrigger.maxScroll(scroller) - foot.offsetHeight * 0.5,
+          end: () => ScrollTrigger.maxScroll(scroller) + 1,
+          invalidateOnRefresh: true,
+          onToggle: (st) => workOpen.foot(st.isActive),
+        });
+      if (foot && footBody.length)
+        gsap.fromTo(
+          footBody,
+          { autoAlpha: 0 },
+          {
+            autoAlpha: 1,
+            // Stays faint while the last picture still covers it, and
+            // lights up as it comes clear (scrubbed: scrolling back up
+            // fades it again). The row sits mid-foot, so it starts once
+            // the picture's edge is down to about the row.
+            ease: "power1.in",
+            scrollTrigger: {
+              scroller,
+              start: () =>
+                ScrollTrigger.maxScroll(scroller) - foot.offsetHeight * 0.55,
+              end: () => ScrollTrigger.maxScroll(scroller),
+              scrub: true,
+              invalidateOnRefresh: true,
+            },
+          },
+        );
+
+      // The foot: a ring that fills as you scroll on past the end (as fast
+      // as you scroll), then the next project. It never runs by itself:
+      // stop short and it holds (scrolling back up empties it).
+      const arc = scroller.querySelector<SVGCircleElement>("[data-arc]");
+      const pct = scroller.querySelector<HTMLElement>("[data-pct]");
+      const ring = { v: 0 }; // shown
+      let want = 0; // where scrolling has taken it
+      let leaving = false;
+      const draw = () => {
+        if (arc) {
+          arc.style.strokeDashoffset = String(100 - ring.v * 100);
+          // At 0 the stroke's end still leaves a dot at 12 o'clock
+          arc.style.opacity = ring.v > 0.002 ? "1" : "0";
+        }
+        if (pct) pct.textContent = `${Math.round(ring.v * 100)}%`;
+      };
+      const leave = () => {
+        if (leaving) return;
+        leaving = true;
+        // The foot's content fades out first, then the next project.
+        if (!MOTION_OK_NOW() || !footBody.length) return onNext(next);
+        gsap.to(footBody, {
+          autoAlpha: 0,
+          y: -12,
+          duration: 0.35,
+          ease: "power2.in",
+          stagger: 0.04,
+          overwrite: true,
+          onComplete: () => onNext(next),
+        });
+      };
+      leaveRef.current = leave; // the ring's click goes the same way, once
+      const drain = () => {
+        if (leaving) return;
+        want = 0;
+        gsap.to(ring, {
+          v: 0,
+          duration: 0.8,
+          ease: "power2.inOut",
+          overwrite: true,
+          onUpdate: draw,
+        });
+      };
+      let full = false;
+      const pull = (by: number) => {
+        if (leaving || full) return;
+        want = gsap.utils.clamp(0, 1, want + by);
+        full = want >= 1;
+        if (full) {
+          // Full: finish the stroke and go, whatever scrolling still comes.
+          gsap.to(ring, {
+            v: 1,
+            duration: 0.2,
+            ease: "power2.out",
+            overwrite: true,
+            onUpdate: draw,
+            onComplete: leave,
+          });
+          return;
+        }
+        gsap.to(ring, {
+          v: want,
+          duration: 0.35,
+          ease: "power2.out",
+          overwrite: true,
+          onUpdate: draw,
+        });
+      };
+      const atEnd = () =>
+        scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+      // Arriving at the end on a flick, its momentum doesn't count: only
+      // scrolling once there.
+      let endSince = 0;
+      const onWheel = (e: WheelEvent) => {
+        // Full, on our way: the rest of this flick goes nowhere.
+        if (full || leaving) {
+          e.preventDefault();
+          return;
+        }
+        if (!atEnd()) {
+          endSince = 0;
+          return;
+        }
+        const px =
+          e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 800 : 1);
+        // Scrolling back up with the ring part-filled: it winds back first
+        // (the % counts down), and the page only moves once it's empty.
+        if (px < 0 && want > 0) {
+          e.preventDefault();
+          pull(px / FILL_PX);
+          return;
+        }
+        if (!endSince) endSince = e.timeStamp;
+        if (e.timeStamp - endSince < ARRIVE) return;
+        if (px > 0) pull(px / FILL_PX);
+      };
+      let touchY = 0;
+      const onTouchStart = (e: TouchEvent) => {
+        touchY = e.touches[0]?.clientY ?? 0;
+      };
+      const onTouchMove = (e: TouchEvent) => {
+        const y = e.touches[0]?.clientY ?? 0;
+        const by = touchY - y;
+        touchY = y;
+        if (!atEnd() || leaving || full) return;
+        if (by < 0 && want > 0) {
+          e.preventDefault(); // winds the ring back before the page moves
+          pull(by / FILL_TOUCH_PX);
+        } else if (by > 0) pull(by / FILL_TOUCH_PX);
+      };
+      const onKey = (e: KeyboardEvent) => {
+        if (!atEnd()) return;
+        if (want > 0 && ["ArrowUp", "PageUp"].includes(e.key)) {
+          e.preventDefault();
+          pull(e.key === "ArrowUp" ? -0.1 : -0.25);
+          return;
+        }
+        if (e.key === "ArrowDown") pull(0.1);
+        else if (["PageDown", " ", "End"].includes(e.key)) pull(0.25);
+      };
+      // Scrolled back up off the end: it empties.
+      const onScroll = () => {
+        if (want > 0 && !atEnd()) drain();
+      };
+      scroller.addEventListener("wheel", onWheel, { passive: false });
+      scroller.addEventListener("touchstart", onTouchStart, { passive: true });
+      scroller.addEventListener("touchmove", onTouchMove, { passive: false });
+      scroller.addEventListener("keydown", onKey);
+      scroller.addEventListener("scroll", onScroll, { passive: true });
+      draw();
+
+      return () => {
+        mm.revert();
+        workOpen.foot(false); // closed, or on to the next project's top
+        gsap.killTweensOf(ring);
+        scroller.removeEventListener("wheel", onWheel);
+        scroller.removeEventListener("touchstart", onTouchStart);
+        scroller.removeEventListener("touchmove", onTouchMove);
+        scroller.removeEventListener("keydown", onKey);
+        scroller.removeEventListener("scroll", onScroll);
+        scroller.removeEventListener("wheel", onHold);
+      };
+    },
+    { scope: ref, dependencies: [index], revertOnUpdate: true },
+  );
+
+  const details = (
+    [
+      ["Client", p.client],
+      ["Year", String(p.year)],
+      ["Studio", p.studio],
+      ["Services", [p.role, p.services.join(", ")].filter(Boolean).join(" · ")],
+    ] as const
+  ).filter(([, v]) => v);
+  // The team: only the roles filled in, but always Art Direction and
+  // Designer (Minh Hiếu himself until filled in).
+  const credits = CREDITS.filter(
+    (k) => p.credits?.[k] || k === "Art Direction" || k === "Designer",
+  ).map((k) => [k, p.credits?.[k] || "Minh Hiếu"] as const);
+
+  return (
+    // overscroll-none: no rubber-band at the top or the foot (macOS);
+    // past the end, scrolling only fills the ring.
+    <div
+      ref={ref}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${p.name} — case study`}
+      tabIndex={-1}
+      className="absolute inset-0 z-10 touch-pan-y overflow-x-hidden overflow-y-auto overscroll-none bg-background outline-none [scrollbar-width:none]"
+    >
+      {/* Back, pinned top left over the pictures (the sidebar stays as on
+          every page, so it's here at every width) */}
+      <div className="pointer-events-none sticky top-0 z-10 h-0">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Back to work"
+          className="pointer-events-auto absolute top-3 left-3 flex size-10 max-lg:size-12 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-[calc(var(--u)*10)] transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+            <path
+              d="M10 3.5 5.5 8l4.5 4.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.3" // Figma: white, 1.3; glass behind (#fff 10%, blur 20)
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+
+      {/* The cover, as it opened out. Every picture is a card running to
+          the panel's sides (no frame round them; the panel's own corners
+          clip the outer ones), 4 apart, on the panel's grey, above the
+          foot, which waits underneath, pinned to the bottom */}
+      <section className="relative z-[1] h-full bg-background">
+        <div className={CARD}>
+          <Image
+            src={p.cover}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 75vw, 100vw"
+            className="object-cover"
+          />
+          <div className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black/40 to-transparent" />
+          {/* Figma 60:2703: 16 in from the card's left and bottom */}
+          <div
+            data-hero-text
+            className="absolute inset-x-[max(12px,calc(var(--u)*16))] bottom-[max(12px,calc(var(--u)*16))] text-white"
+          >
+            <p className="font-ui text-[max(14px,calc(var(--u)*20))] leading-none tracking-[-0.01em]">
+              {p.year} · {p.services[0]}
+            </p>
+            <h2 className="mt-[max(6px,calc(var(--u)*8))] font-pixel text-[max(32px,calc(var(--u)*64))] leading-none font-bold tracking-[calc(var(--u)*-2)] uppercase">
+              {p.name}
+            </h2>
+          </div>
+        </div>
+      </section>
+
+      {/* The details (Figma 60:2706): a white card, 16 in, two halves 32
+          apart — "Project overview" with the intro at its foot; the facts
+          and the team in two columns */}
+      <section className="relative z-[1] bg-background pt-1">
+        <div
+          data-info
+          className={`${CARD_CORNER} flex flex-col gap-8 bg-white p-[max(12px,calc(var(--u)*16))] font-ui leading-[1.2] tracking-[-0.01em] lg:min-h-[calc(var(--u)*237)] lg:flex-row lg:gap-[calc(var(--u)*32)]`}
+        >
+          <div className="flex flex-1 flex-col justify-between gap-6">
+            <p
+              data-flip
+              className="text-[max(11px,calc(var(--u)*12))] font-medium text-black/40"
+            >
+              Project overview
+            </p>
+            <p
+              data-flip
+              className="max-w-[calc(var(--u)*498)] text-[max(17px,calc(var(--u)*20))] font-medium text-black max-lg:max-w-none"
+            >
+              {p.intro}
+            </p>
+          </div>
+          <div className="flex flex-1 gap-[max(16px,calc(var(--u)*32))]">
+            {[details, credits].map((col, c) => (
+              <dl
+                key={c}
+                // The team's column is 30% of this half; the facts take the rest.
+                className={`flex flex-col gap-[max(12px,calc(var(--u)*16))] ${c ? "w-[30%] shrink-0" : "min-w-0 flex-1"}`}
+              >
+                {col.map(([k, v]) => (
+                  <div
+                    key={k}
+                    className="flex flex-col gap-[max(3px,calc(var(--u)*4))]"
+                  >
+                    <dt
+                      data-flip
+                      className="text-[max(11px,calc(var(--u)*12))] font-medium text-black/40"
+                    >
+                      {k}
+                    </dt>
+                    <dd
+                      data-flip
+                      className="text-[max(13px,calc(var(--u)*14))] text-black"
+                    >
+                      {v}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* The pictures: each a panel high (direct children, so h-full is the
+          panel's height), its card 4 below the last one; the grey around
+          the cards is solid, so the foot underneath doesn't show through */}
+      {p.gallery.map(({ img }, k) => (
+        // Keyed by project: the next project gets fresh nodes, never the
+        // last one's (whose fade, reverted, would leave them hidden).
+        <section
+          key={`${index}-${k}`}
+          className="relative z-[1] h-full bg-background pt-1"
+        >
+          <div data-pic={k} className={`${CARD} bg-[#e4e4e4]`}>
+            <div className="absolute inset-0">
+              <Image
+                src={img}
+                alt=""
+                fill
+                sizes="(min-width: 1024px) 75vw, 100vw"
+                loading={k < 2 ? "eager" : "lazy"} // the first ones are there at once
+                className="object-cover"
+              />
+            </div>
+          </div>
+        </section>
+      ))}
+
+      {/* The foot: the next project, and the ring. 60% of the panel high,
+          pinned to the bottom under the pictures: the last one slides up off
+          it, revealing it */}
+      <section
+        data-foot
+        className="sticky bottom-0 z-0 h-[60%] bg-background pt-1"
+      >
+        {/* Figma 60:2726 (but 60% of the panel high), edge to edge in the
+            panel: once it's in view the panel's own frame shows round it
+            (components/panel-frame.tsx), so it lines up with the sidebar's
+            cards: one row — "Next project", the ring (120,
+            its percentage Sixrow 32), the project's name — 32 apart */}
+        <div className="flex size-full items-center justify-center gap-[max(16px,calc(var(--u)*32))] px-4">
+          <p className="flex-1 text-right font-ui text-[max(12px,calc(var(--u)*14))] leading-none tracking-[-0.01em] text-black/40">
+            Next project
+          </p>
+          <button
+            type="button"
+            onClick={() => leaveRef.current()}
+            aria-label={`Next project: ${reel[next].name}`}
+            className="group relative grid cursor-pointer place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+            style={{
+              width: `max(88px, calc(${RING} * var(--u)))`,
+              height: `max(88px, calc(${RING} * var(--u)))`,
+            }}
+          >
+            <svg
+              viewBox="0 0 100 100"
+              className="absolute inset-0 size-full"
+              aria-hidden
+            >
+              <circle
+                cx="50"
+                cy="50"
+                r="49"
+                fill="none"
+                stroke="#000"
+                strokeOpacity="0.1"
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+              />
+              <circle
+                data-arc
+                cx="50"
+                cy="50"
+                r="49"
+                fill="none"
+                stroke="var(--accent)"
+                // In the 100 box (1 px at 120 across). No non-scaling
+                // stroke here: with it, Chrome measures the dashes on screen
+                // and the arc starts in the wrong place.
+                strokeWidth="0.85"
+                pathLength={100}
+                strokeDasharray="100"
+                strokeDashoffset="100"
+                transform="rotate(-90 50 50)" // from 12 o'clock, clockwise
+              />
+            </svg>
+            <span
+              data-pct
+              aria-hidden
+              className="font-pixel text-[max(22px,calc(var(--u)*32))] leading-none font-medium tracking-[0.02em] text-accent tabular-nums"
+            >
+              0%
+            </span>
+          </button>
+          <p className="flex-1 font-pixel text-[max(14px,calc(var(--u)*16))] leading-none font-bold tracking-[0.02em] text-black uppercase">
+            {reel[next].name}
+          </p>
+        </div>
+      </section>
+    </div>
+  );
+}

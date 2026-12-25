@@ -1,0 +1,188 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { HomeGame } from "@/components/games/home-game";
+import { useHanoiTime } from "@/components/local-time";
+import { Clock } from "@/components/widgets/clock";
+import { MusicDisc } from "@/components/widgets/music-disc";
+import { useDesktop } from "@/lib/use-desktop";
+import { useLeave } from "@/lib/leave";
+import { email, navItems } from "@/lib/site";
+import { workOpen } from "@/lib/work-open";
+import logo from "@/public/images/logo.svg";
+
+// Phones and tablets (below 1024 wide), from the design review: what
+// matters comes first and what's touched gets the room. The page fills the
+// screen between two bars and is the only thing that scrolls (no page
+// scroll round a scrolling panel):
+//  - the top bar (56): the logo (back to Work), "Available" with the time in
+//    Hanoi, and the email as a 44 button; on tablets (from 640) the menu
+//    sits in it too, as three 44-tall tabs;
+//  - on phones, the menu is a tab bar at the foot instead (56 tall, a third
+//    of the width each, clear of the home indicator), in the thumb's reach;
+//  - the sidebar's game, clock and disc move to the end of About
+//    (SideDeck), so they never push the work down.
+// Same cards as the desktop: neumorphic, squircle, the pixel face, the
+// orange dot on the page you're on.
+
+function useTabs() {
+  const pathname = usePathname();
+  const leave = useLeave();
+  return navItems.map(({ href, label }) => ({
+    href,
+    label,
+    active: pathname === href || pathname.startsWith(`${href}/`),
+    onClick: (e: React.MouseEvent<HTMLAnchorElement>) =>
+      pathname === href ? workOpen.close() : leave(e, href),
+  }));
+}
+
+function Dot() {
+  return (
+    <span
+      aria-hidden
+      className="absolute top-1/2 right-full mr-1.5 size-1.5 -translate-y-1/2 rounded-full bg-accent"
+    />
+  );
+}
+
+export function MobileTopBar() {
+  const tabs = useTabs();
+  const pathname = usePathname();
+  const leave = useLeave();
+  const now = useHanoiTime();
+  return (
+    <header
+      data-card
+      className="neu flex h-14 shrink-0 items-center gap-3 pr-1.5 pl-4 lg:hidden"
+    >
+      <Link
+        href="/work"
+        aria-label="Hiếu — work"
+        onClick={(e) =>
+          pathname === "/work" ? workOpen.close() : leave(e, "/work")
+        }
+        className="-ml-2 flex h-11 shrink-0 items-center px-2"
+      >
+        <Image
+          src={logo}
+          alt=""
+          width={61}
+          height={24}
+          className="h-5 w-auto"
+        />
+      </Link>
+
+      {/* Tablets: the menu, in the bar */}
+      <nav
+        aria-label="Main"
+        className="flex flex-1 justify-center gap-1 max-sm:hidden"
+      >
+        {tabs.map((t) => (
+          <Link
+            key={t.href}
+            href={t.href}
+            aria-current={t.active ? "page" : undefined}
+            onClick={t.onClick}
+            className="flex h-11 items-center rounded-full px-4 font-pixel text-pixel font-medium tracking-[0.02em] text-black uppercase transition-colors active:bg-black/5"
+          >
+            <span className="relative">
+              {t.active && <Dot />}
+              {t.label}
+            </span>
+          </Link>
+        ))}
+      </nav>
+
+      {/* Available, and the time in Hanoi */}
+      <p className="m-0 flex min-w-0 flex-1 items-center justify-end gap-2 font-ui text-[13px] leading-none whitespace-nowrap text-black sm:flex-none">
+        <span aria-hidden className="relative flex size-1.5 shrink-0">
+          <span className="absolute inset-0 rounded-full bg-accent motion-safe:animate-ping" />
+          <span className="relative size-1.5 rounded-full bg-accent" />
+        </span>
+        <span>Available</span>
+        <span className="text-black/40">·</span>
+        <time className="text-black/50 tabular-nums">{now.slice(0, 5)}</time>
+      </p>
+
+      <a
+        href={`mailto:${email}`}
+        aria-label={`Email ${email}`}
+        className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-black transition-colors active:bg-accent active:text-white"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+          <rect
+            x="3"
+            y="5.5"
+            width="18"
+            height="13"
+            rx="2.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+          />
+          <path
+            d="m4 7.5 8 6 8-6"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </a>
+    </header>
+  );
+}
+
+/** Phones: the menu as a tab bar at the foot, in the thumb's reach. */
+export function MobileTabs() {
+  const tabs = useTabs();
+  return (
+    <nav
+      aria-label="Main"
+      className="grid shrink-0 grid-cols-3 gap-2 pb-[env(safe-area-inset-bottom)] sm:hidden"
+    >
+      {tabs.map((t) => (
+        <Link
+          key={t.href}
+          href={t.href}
+          data-card
+          aria-current={t.active ? "page" : undefined}
+          onClick={t.onClick}
+          className="neu flex h-14 items-center justify-center font-pixel text-pixel font-medium tracking-[0.02em] text-black uppercase transition-shadow duration-300 active:shadow-neu-pressed aria-[current=page]:shadow-neu-pressed"
+        >
+          <span className="relative">
+            {t.active && <Dot />}
+            {t.label}
+          </span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Phones and tablets: the sidebar's game, clock and disc, as cards at the
+ *  end of About (two side by side on tablets). Mounted only there. */
+export function SideDeck() {
+  const desktop = useDesktop();
+  if (desktop) return null;
+  return (
+    <div className="grid gap-2 sm:grid-cols-2 sm:items-start">
+      <section
+        aria-label="Game"
+        className="neu relative aspect-[4/3] overflow-clip"
+      >
+        <HomeGame />
+      </section>
+      <section
+        aria-label="Clock and music"
+        className="neu relative aspect-[467/256] overflow-clip"
+      >
+        <Clock className="absolute top-[10.94%] left-[6%] aspect-square w-[42.83%]" />
+        <MusicDisc className="absolute top-[10.94%] left-[53.96%] aspect-square w-[42.83%]" />
+      </section>
+    </div>
+  );
+}
