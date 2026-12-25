@@ -1148,27 +1148,28 @@ export function WorkReel() {
             Between the names and the strip, on the centre line, 112 clear
             of the active cover (as the intro on the other side) at its
             Figma width (48). Held by its left edge: when the figures change
-            width it only grows or shrinks to the right. */}
+            width only "/05" shifts; the year stands on its own line, at a
+            fixed place (the width of "02"). */}
         <div
           data-enter
-          className="pointer-events-none absolute top-1/2 left-[calc(50%-var(--u)*(190+112+53))] z-[2] flex -translate-y-1/2 items-start whitespace-nowrap narrow:hidden"
+          className="pointer-events-none absolute top-1/2 left-[calc(50%-var(--u)*(190+112+53))] z-[2] flex -translate-y-1/2 flex-col items-start gap-[calc(var(--u)*4)] whitespace-nowrap narrow:hidden"
         >
-          <span
-            data-count
-            className="font-pixel text-[max(14px,calc(var(--u)*16))] leading-[1.4] font-bold tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]"
-          >
-            {String((FEATURED % projects.length) + 1).padStart(2, "0")}
-          </span>
-          <span className="flex flex-col items-start gap-[calc(var(--u)*4)]">
+          <span className="flex items-start">
+            <span
+              data-count
+              className="font-pixel text-[max(14px,calc(var(--u)*16))] leading-[1.4] font-bold tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]"
+            >
+              {String((FEATURED % projects.length) + 1).padStart(2, "0")}
+            </span>
             <span className="font-pixel text-[max(14px,calc(var(--u)*16))] leading-[1.4] font-bold tracking-[0.02em] text-black/30 [text-box:trim-both_cap_alphabetic]">
               /{String(projects.length).padStart(2, "0")}
             </span>
-            <span
-              data-year
-              className="font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.4] tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]"
-            >
-              ‘{reel[FEATURED].year}
-            </span>
+          </span>
+          <span
+            data-year
+            className="ml-[max(13.3px,calc(var(--u)*15.2))] font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.4] tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]"
+          >
+            ‘{reel[FEATURED].year}
           </span>
         </div>
 
