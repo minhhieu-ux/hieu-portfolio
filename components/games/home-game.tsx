@@ -11,7 +11,8 @@ import { isDesktop } from "@/lib/screen";
 // The sidebar's game card, the same on every page: the mascot with a
 // "▶ Start game" pill below it (start-idle.tsx). Start
 // (or Space / tap) opens one of the three site games — falling blocks, snake,
-// brick breaker — picked at random, never the same one twice in a row. The
+// brick breaker — picked at random, never the same one twice in a row (phones
+// and tablets: always the falling blocks). The
 // mascot is the hero of the brick breaker (the grid games have none).
 
 const ALL_GAMES = [
@@ -51,10 +52,10 @@ function buddyHero(): Hero {
 function createRandomGame(api: GameApi): Game {
   let W = 0;
   let H = 0;
-  // Phones and tablets: only the brick breaker, the one played by dragging.
+  // Phones and tablets: only the falling blocks.
   const GAMES = isDesktop()
     ? ALL_GAMES
-    : ALL_GAMES.filter((g) => g.id === "breakout");
+    : ALL_GAMES.filter((g) => g.id === "blocks");
   let pick = Math.floor(Math.random() * GAMES.length);
   let game = GAMES[pick].create(api);
   return {
@@ -79,6 +80,7 @@ function createRandomGame(api: GameApi): Game {
     key: (code, down) => game.key?.(code, down) ?? false,
     frame: (time, dt) => game.frame(time, dt),
     pointer: (x) => game.pointer?.(x),
+    touch: (phase, x, y) => game.touch?.(phase, x, y) ?? false,
     fieldTop: () => game.fieldTop?.() ?? 0,
     steer: (dir) => game.steer?.(dir),
   };
@@ -87,7 +89,7 @@ function createRandomGame(api: GameApi): Game {
 export function HomeGame() {
   return (
     <GameShell
-      label="Mini game: falling blocks, snake or brick breaker, at random. Press Start, Space or tap to play."
+      label="Mini game. Press Start, Space or tap to play."
       storageKey="home-hi"
       idleHint=""
       overHint="Game over · space to retry"

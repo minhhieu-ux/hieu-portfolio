@@ -60,15 +60,26 @@ export function WorkDetail({
     () => {
       const scroller = ref.current;
       if (!scroller) return;
-      // Next project: the new study comes in over its cover (already
-      // filling the panel underneath), not a hard cut from the foot. Opacity
+      // The study starts out see-through and fades in over its cover, which
+      // already fills the panel underneath — but only once its own copy of
+      // the picture is ready to paint, or the panel would flash. Opacity
       // only: never hidden, so it keeps the focus and the wheel.
-      if (shown.current && MOTION_OK_NOW())
-        gsap.fromTo(
-          scroller,
-          { opacity: 0 },
-          { opacity: 1, duration: 0.5, ease: "power2.out" },
-        );
+      let gone = false;
+      if (MOTION_OK_NOW()) {
+        gsap.set(scroller, { opacity: 0 });
+        const cover =
+          scroller.querySelector<HTMLImageElement>("[data-study-cover]");
+        const ready = cover?.decode().catch(() => {});
+        const late = new Promise((r) => window.setTimeout(r, 600));
+        void Promise.race([ready, late]).then(() => {
+          if (!gone)
+            gsap.to(scroller, {
+              opacity: 1,
+              duration: 0.4,
+              ease: "power1.out",
+            });
+        });
+      } else gsap.set(scroller, { opacity: 1 });
       // The wheel that filled the last ring may still be running (a
       // trackpad's momentum): it mustn't scroll the new project down. Held
       // until the wheel goes quiet.
@@ -355,6 +366,8 @@ export function WorkDetail({
       ro.observe(scroller);
 
       return () => {
+        gone = true;
+        gsap.killTweensOf(scroller);
         ro.disconnect();
         window.clearTimeout(again);
         mm.revert();
@@ -394,6 +407,7 @@ export function WorkDetail({
       aria-modal="true"
       aria-label={`${p.name} — case study`}
       tabIndex={-1}
+      style={{ opacity: 0 }} // until its cover can paint (above)
       className="absolute inset-0 z-10 touch-pan-y overflow-x-hidden overflow-y-auto overscroll-none bg-background outline-none [scrollbar-width:none]"
     >
       {/* Back, pinned top left over the pictures (the sidebar stays as on
@@ -425,9 +439,12 @@ export function WorkDetail({
       <section className="relative z-[1] h-full bg-background">
         <div className={CARD}>
           <Image
+            data-study-cover
             src={p.cover}
             alt=""
             fill
+            loading="eager"
+            decoding="sync"
             sizes="(min-width: 1024px) and (orientation: landscape) 75vw, 100vw"
             className="object-cover"
           />

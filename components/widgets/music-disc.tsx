@@ -63,6 +63,7 @@ export function MusicDisc({ className = "" }: { className?: string }) {
     <button
       ref={ref}
       type="button"
+      data-still
       onClick={toggleMusic}
       aria-pressed={playing}
       aria-label="Sound and music"

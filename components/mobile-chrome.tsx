@@ -254,24 +254,21 @@ export function MobileTabs() {
 }
 
 /** Phones and tablets: the sidebar's game, and its clock and disc — two
- *  cards of their own after About's words, together as tall as the screen
- *  between the bars, the game taking all the room the dials leave. Mounted
- *  only there. */
+ *  cards of their own after About's words. The game alone is as tall as the
+ *  screen between the bars; the dials come on the next swipe. Mounted only
+ *  there. */
 export function SideDeck() {
   const desktop = useDesktop();
   if (desktop) return null;
   return (
-    <div
-      data-deck
-      className="mt-2 flex h-full snap-start flex-col gap-2 lg:hidden"
-    >
+    <div data-deck className="contents lg:hidden">
       <section
         aria-label="Game"
-        className="neu relative min-h-0 flex-1 overflow-clip"
+        className="neu relative mt-2 h-full snap-start overflow-clip"
       >
         <HomeGame />
       </section>
-      <section aria-label="Clock and music" className="neu shrink-0">
+      <section aria-label="Clock and music" className="neu mt-2 snap-end">
         <div className="relative mx-auto aspect-[467/256] w-full max-w-[467px]">
           <Clock className="absolute top-[10.94%] left-[6%] aspect-square w-[42.83%]" />
           <MusicDisc className="absolute top-[10.94%] left-[53.96%] aspect-square w-[42.83%]" />

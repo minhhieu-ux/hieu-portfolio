@@ -7,9 +7,10 @@ import { useEffect } from "react";
 // shows too). Marked [data-press] meanwhile, so raised cards can go
 // pressed-in (components/mobile-chrome.tsx). A press that turns into a
 // scroll lets go. The `scale` property, not a transform: it never fights
-// GSAP. Covers and shots that open out from their place are left alone.
+// GSAP. Covers and shots that open out from their place are left alone, and so is
+// the music dial ([data-still]): it stays its size.
 const TARGETS = "a[href], button";
-const SKIP = "[data-card-link], [data-card-open], [data-shot]";
+const SKIP = "[data-card-link], [data-card-open], [data-shot], [data-still]";
 const HOLD = 130; // ms
 
 export function MobilePress() {

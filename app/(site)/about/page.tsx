@@ -12,8 +12,8 @@ export const metadata: Metadata = { title: "About" };
 // corners 8, #ccc behind). The headline (Instrument Sans Medium 72, leading 1,
 // tracking 2%) starts 264 down, its first line indented 260 so it sits
 // beside the portrait's foot. At the bottom, 24 in from the sides and the
-// foot: on the left, rows of label (260 wide, 40% black) and value, 32
-// apart, 538 wide; on the right (500 wide), the statement (32, leading 1.1)
+// foot: on the left, rows of label (40% black; the column as wide as the
+// longest) and, 16 on, its value, 32 apart, 538 wide; on the right (500 wide), the statement (32, leading 1.1)
 // on top and Capabilities at the bottom. Every text Medium, tracking 2%.
 // Narrow panels stack it all (and scroll): the statement first, then
 // Contact, Social media, Experience, Clients, Capabilities, the links 44
@@ -23,7 +23,9 @@ export const metadata: Metadata = { title: "About" };
 
 const TEXT =
   "font-ui text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,2vw,20px)] leading-[1.2] font-medium tracking-[0.02em]";
-const LABEL = `${TEXT} w-[40%] shrink-0 text-black/40 lg:w-[calc(var(--u)*260)]`;
+const LABEL = `${TEXT} grid shrink-0 whitespace-nowrap text-black/40`;
+// The labels' column is as wide as the longest one, its values 16 on.
+const LONGEST = "Clients & collaborations";
 const TRIM = "[text-box:trim-both_cap_alphabetic]";
 
 // The line breaks are the design's (Figma): on wide panels each line is a
@@ -71,9 +73,14 @@ function Row({
   className?: string;
 }) {
   return (
-    <div className={`flex items-start ${className}`}>
-      <p data-flip className={`m-0 ${LABEL} ${TRIM}`}>
-        {label}
+    <div
+      className={`flex items-start gap-[max(16px,calc(var(--u)*16))] ${className}`}
+    >
+      <p data-flip className={`m-0 ${LABEL}`}>
+        <span className={`[grid-area:1/1] ${TRIM}`}>{label}</span>
+        <span aria-hidden className={`invisible [grid-area:1/1] ${TRIM}`}>
+          {LONGEST}
+        </span>
       </p>
       <div className={`min-w-0 flex-1 ${TEXT} text-black`}>{children}</div>
     </div>
