@@ -120,21 +120,6 @@ import arctos15 from "@/public/images/work/arctos/15.webp";
 import arctos16 from "@/public/images/work/arctos/16.webp";
 import arctos17 from "@/public/images/work/arctos/17.webp";
 import arctos18 from "@/public/images/work/arctos/18.webp";
-import vietsonCover from "@/public/images/work/viet-son/cover.webp";
-import vietson01 from "@/public/images/work/viet-son/01.webp";
-import vietson03 from "@/public/images/work/viet-son/03.webp";
-import vietson04 from "@/public/images/work/viet-son/04.webp";
-import vietson05 from "@/public/images/work/viet-son/05.webp";
-import vietson06 from "@/public/images/work/viet-son/06.webp";
-import vietson07 from "@/public/images/work/viet-son/07.webp";
-import vietson08 from "@/public/images/work/viet-son/08.webp";
-import vietson09 from "@/public/images/work/viet-son/09.webp";
-import vietson10 from "@/public/images/work/viet-son/10.webp";
-import vietson11 from "@/public/images/work/viet-son/11.webp";
-import vietson13 from "@/public/images/work/viet-son/13.webp";
-import vietson14 from "@/public/images/work/viet-son/14.webp";
-import vietson15 from "@/public/images/work/viet-son/15.webp";
-import vietson16 from "@/public/images/work/viet-son/16.webp";
 import evaCover from "@/public/images/work/eva/cover.webp";
 import eva01 from "@/public/images/work/eva/01.webp";
 import eva02 from "@/public/images/work/eva/02.webp";
@@ -167,7 +152,6 @@ import {
   lamluuSite,
   powershopSite,
   teslaSite,
-  vietsonSite,
   vuonuomSite,
   type Site,
 } from "@/lib/sites";
@@ -378,35 +362,6 @@ export const projects: Project[] = [
       { img: powershop13 },
       { img: powershop14 },
       { img: powershop07 },
-    ],
-  },
-  {
-    name: "Viet Son",
-    cover: vietsonCover,
-    tint: "#0d66b5",
-    client: "Viet Son",
-    year: 2026,
-    role: "Designer",
-    services: ["Website", "UI design", "Motion"],
-    intro:
-      "A website for Viet Son, an EPC contractor and steel structure maker since 2004. A crane sets a beam in place as you scroll, blocks of steel build every heading, and the four panes of the logo open onto the factory floor, the projects and the people behind them.",
-    demo: [["Website", "https://vietson-web.vercel.app/en/"]],
-    gallery: [
-      { site: vietsonSite },
-      { img: vietson01 },
-      { img: vietson09 },
-      { img: vietson03 },
-      { img: vietson05 },
-      { img: vietson04 },
-      { img: vietson07 },
-      { img: vietson06 },
-      { img: vietson13 },
-      { img: vietson10 },
-      { img: vietson14 },
-      { img: vietson08 },
-      { img: vietson15 },
-      { img: vietson11 },
-      { img: vietson16 },
     ],
   },
   {

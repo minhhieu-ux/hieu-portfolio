@@ -338,34 +338,6 @@ export const arctosSite: Site = {
   menu: [86, 11],
 };
 
-export const vietsonSite: Site = {
-  name: "Viet Son",
-  url: "vietson.vn",
-  base: "/images/work/viet-son/site",
-  color: "#0d66b5",
-  backdrop: "/images/work/viet-son/blur.webp",
-  width: { d: 1860, m: 786 },
-  bar: { d: 100, m: 120 },
-  float: true,
-  desktopOnly: true,
-  pages: [
-    {
-      id: "home",
-      label: "Home",
-      d: tiles(2400, 6, 720),
-      m: [],
-    },
-    {
-      id: "about",
-      label: "About",
-      d: tiles(2400, 4, 1200),
-      m: [],
-    },
-  ],
-  links: { d: [["home", 0, 34]], m: [] },
-  rail: { width: 60, top: 150, bottom: 618 },
-};
-
 export const lamluuSite: Site = {
   name: "Lam Luu",
   url: "lamsaving.com",
