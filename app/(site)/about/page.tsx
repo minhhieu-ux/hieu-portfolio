@@ -23,9 +23,12 @@ export const metadata: Metadata = { title: "About" };
 
 const TEXT =
   "font-ui text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,2vw,20px)] leading-[1.2] font-medium tracking-[0.02em]";
-const LABEL = `${TEXT} grid shrink-0 whitespace-nowrap text-black/40`;
-// The labels' column is as wide as the longest one, its values 16 on.
-const LONGEST = "Clients & collaborations";
+const LABEL = `${TEXT} grid shrink-0 text-black/40`;
+// Labels on the left: on desktop their values start under the "H" of "Hey"
+// (LEAD in, and its side bearing); a label too long for that breaks before
+// its "&". Below lg the column is as wide as the longest one, broken there.
+const LONGEST = "&\u00a0collaborations";
+const LEAD = "lg:w-[calc(var(--u)*264-max(16px,var(--u)*16))]";
 const TRIM = "[text-box:trim-both_cap_alphabetic]";
 
 // The line breaks are the design's (Figma): on wide panels each line is a
@@ -67,18 +70,24 @@ function Row({
   label,
   children,
   className = "",
+  lead = LEAD,
 }: {
-  label: string;
+  label: React.ReactNode;
   children: React.ReactNode;
   className?: string;
+  /** Its label's width on desktop. */
+  lead?: string;
 }) {
   return (
     <div
       className={`flex items-start gap-[max(16px,calc(var(--u)*16))] ${className}`}
     >
-      <p data-flip className={`m-0 ${LABEL}`}>
+      <p data-flip className={`m-0 ${LABEL} ${lead}`}>
         <span className={`[grid-area:1/1] ${TRIM}`}>{label}</span>
-        <span aria-hidden className={`invisible [grid-area:1/1] ${TRIM}`}>
+        <span
+          aria-hidden
+          className={`invisible [grid-area:1/1] lg:hidden ${TRIM}`}
+        >
           {LONGEST}
         </span>
       </p>
@@ -161,7 +170,15 @@ export default function AboutPage() {
 
         <div className="mt-auto flex flex-col gap-10 max-lg:mt-0 max-lg:gap-[clamp(32px,4.4vw,48px)] lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col gap-8 max-lg:contents lg:w-[calc(var(--u)*538)]">
-            <Row label="Clients & collaborations" className="max-lg:order-5">
+            <Row
+              label={
+                <>
+                  Clients <br className="lg:hidden" />
+                  {LONGEST}
+                </>
+              }
+              className="max-lg:order-5"
+            >
               {/* (text-pretty: with the plain wrap Chrome sets the
                   trimmed first line 3px off from the rest) */}
               <p className={`m-0 leading-[1.32] max-lg:text-pretty ${TRIM}`}>
@@ -228,10 +245,10 @@ export default function AboutPage() {
                 ]}
               />
             </p>
-            <Row label="Capabilities" className="max-lg:order-6">
-              <ul className={`m-0 list-none p-0 ${TRIM}`}>
+            <Row label="Capabilities" className="max-lg:order-6" lead="">
+              <ul className="m-0 flex list-none flex-col gap-[max(16px,calc(var(--u)*16))] p-0">
                 {capabilities.map((c) => (
-                  <li data-flip key={c}>
+                  <li data-flip key={c} className={TRIM}>
                     {c}
                   </li>
                 ))}

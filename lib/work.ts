@@ -3,7 +3,6 @@ import infilogisCover from "@/public/images/work/infilogis/cover.webp";
 import infilogis01 from "@/public/images/work/infilogis/01.webp";
 import infilogis02 from "@/public/images/work/infilogis/02.webp";
 import infilogis03 from "@/public/images/work/infilogis/03.webp";
-import infilogis04 from "@/public/images/work/infilogis/04.webp";
 import infilogis05 from "@/public/images/work/infilogis/05.webp";
 import infilogis06 from "@/public/images/work/infilogis/06.webp";
 import infilogis07 from "@/public/images/work/infilogis/07.webp";
@@ -21,7 +20,6 @@ import infilogis18 from "@/public/images/work/infilogis/18.webp";
 import oreeCover from "@/public/images/work/oree/cover.webp";
 import oree01 from "@/public/images/work/oree/01.webp";
 import oree02 from "@/public/images/work/oree/02.webp";
-import oree03 from "@/public/images/work/oree/03.webp";
 import oree04 from "@/public/images/work/oree/04.webp";
 import oree05 from "@/public/images/work/oree/05.webp";
 import oree06 from "@/public/images/work/oree/06.webp";
@@ -102,7 +100,6 @@ import tidi08 from "@/public/images/work/tidi-express/08.webp";
 import tidi09 from "@/public/images/work/tidi-express/09.webp";
 import tidi10 from "@/public/images/work/tidi-express/10.webp";
 import tidi11 from "@/public/images/work/tidi-express/11.webp";
-import tidi12 from "@/public/images/work/tidi-express/12.webp";
 import tidi13 from "@/public/images/work/tidi-express/13.webp";
 import arctosCover from "@/public/images/work/arctos/cover.webp";
 import arctos01 from "@/public/images/work/arctos/01.webp";
@@ -138,6 +135,16 @@ import vietson13 from "@/public/images/work/viet-son/13.webp";
 import vietson14 from "@/public/images/work/viet-son/14.webp";
 import vietson15 from "@/public/images/work/viet-son/15.webp";
 import vietson16 from "@/public/images/work/viet-son/16.webp";
+import evaCover from "@/public/images/work/eva/cover.webp";
+import eva01 from "@/public/images/work/eva/01.webp";
+import eva02 from "@/public/images/work/eva/02.webp";
+import eva03 from "@/public/images/work/eva/03.webp";
+import eva04 from "@/public/images/work/eva/04.webp";
+import eva05 from "@/public/images/work/eva/05.webp";
+import eva06 from "@/public/images/work/eva/06.webp";
+import eva07 from "@/public/images/work/eva/07.webp";
+import eva08 from "@/public/images/work/eva/08.webp";
+import eva09 from "@/public/images/work/eva/09.webp";
 import lamluuCover from "@/public/images/work/lam-luu/cover.webp";
 import lamluu01 from "@/public/images/work/lam-luu/01.webp";
 import lamluu02 from "@/public/images/work/lam-luu/02.webp";
@@ -156,6 +163,7 @@ import { ctvtlApp, tidiApp, type App } from "@/lib/apps";
 import {
   arctosSite,
   infilogisSite,
+  evaSite,
   lamluuSite,
   powershopSite,
   teslaSite,
@@ -230,7 +238,6 @@ export const projects: Project[] = [
       { img: oree08 },
       { img: oree04 },
       { img: oree09 },
-      { img: oree03 },
       { img: oree11 },
       { img: oree05 },
       { img: oree10 },
@@ -329,7 +336,6 @@ export const projects: Project[] = [
       { img: infilogis02 },
       { img: infilogis01 },
       { img: infilogis12 },
-      { img: infilogis04 },
       { img: infilogis03 },
       { img: infilogis13 },
       { img: infilogis05 },
@@ -404,6 +410,37 @@ export const projects: Project[] = [
     ],
   },
   {
+    name: "EVA",
+    cover: evaCover,
+    tint: "#0b1fd0",
+    client: "EVA — Exposed Virtual Anonymity",
+    year: 2026,
+    role: "Web designer & Framer builder",
+    services: ["Website", "Framer", "Responsive"],
+    intro:
+      "The website of EVA, Exposed Virtual Anonymity, an exhibition in Hanoi art directed by Gydient. I had one small part in it: designing the site around the show's artwork and building it in Framer, in English and Vietnamese.",
+    demo: [["Website", "https://eva-identity.com/"]],
+    credits: {
+      "Art Direction": "Gydient",
+      Designer: "Gydient & Minh Hiếu",
+      Developer: "Minh Hiếu",
+      Others:
+        "Written and directed by Gydient and Thao Dan Nguyen Phan. Presented by Core Design. Co-organized by Zeit Media.",
+    },
+    gallery: [
+      { site: evaSite },
+      { img: eva01 },
+      { img: eva04 },
+      { img: eva02 },
+      { img: eva03 },
+      { img: eva05 },
+      { img: eva06 },
+      { img: eva08 },
+      { img: eva07 },
+      { img: eva09 },
+    ],
+  },
+  {
     name: "Lam Luu",
     cover: lamluuCover,
     tint: "#3a4150",
@@ -452,7 +489,6 @@ export const projects: Project[] = [
       { img: tidi11 },
       { img: tidi04 },
       { img: tidi05 },
-      { img: tidi12 },
       { img: tidi06 },
       { img: tidi13 },
       { img: tidi08 },

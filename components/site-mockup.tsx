@@ -156,6 +156,9 @@ export function SiteMockup({ site }: { site: Site }) {
   };
 
   const phone = view === "m";
+  const rail = phone ? undefined : site.rail;
+  const railWidth =
+    rail && `${(rail.width / (site.width.d + rail.width)) * 100}%`;
   const w = site.width[view];
   const spot =
     "absolute inset-y-0 cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
@@ -175,7 +178,7 @@ export function SiteMockup({ site }: { site: Site }) {
           style={{ left: `${left}%`, width: `${width}%` }}
         />
       ))}
-      {phone && (
+      {phone && site.menu && (
         <button
           type="button"
           aria-label="Menu"
@@ -246,6 +249,7 @@ export function SiteMockup({ site }: { site: Site }) {
                     onScroll={onScroll}
                     tabIndex={live ? 0 : -1}
                     aria-label={`${page.label} page`}
+                    style={{ right: railWidth }}
                     className={`absolute inset-0 overflow-x-hidden overscroll-contain outline-none [scrollbar-width:none] ${live ? "overflow-y-auto" : "overflow-y-hidden"}`}
                   >
                     {/* Over the page, above the press that starts it */}
@@ -272,6 +276,25 @@ export function SiteMockup({ site }: { site: Site }) {
                       />
                     ))}
                   </div>
+                  {rail && (
+                    <div
+                      aria-hidden
+                      className="absolute inset-y-0 right-0 flex flex-col justify-between overflow-clip bg-white"
+                      style={{ width: railWidth }}
+                    >
+                      {(["top", "bottom"] as const).map((end) => (
+                        <Image
+                          key={end}
+                          src={`${site.base}/rail-${end}.webp`}
+                          alt=""
+                          width={rail.width}
+                          height={rail[end]}
+                          unoptimized
+                          className="block h-auto w-full shrink-0"
+                        />
+                      ))}
+                    </div>
+                  )}
                   {/* At rest: one press makes the page yours */}
                   {!live && !menu && (
                     <button

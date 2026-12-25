@@ -33,8 +33,12 @@ export type Site = {
   jumps?: { id: string; label: string; d: number; m: number }[];
   /** Where the header's links are, in % of its width: [page or jump, left, width]. */
   links: Record<View, [to: string, left: number, width: number][]>;
-  /** The mobile header's menu button, in % of its width. */
-  menu: [left: number, width: number];
+  /** The mobile header's menu button, in % of its width (if it has one). */
+  menu?: [left: number, width: number];
+  /** A menu down the window's right side, on desktop: it stays put, once,
+   *  while the page (width.d without it) scrolls. rail-top.webp and
+   *  rail-bottom.webp, white in between; the sizes in the files' own px. */
+  rail?: { width: number; top: number; bottom: number };
 };
 
 const tiles = (size: number, full: number, last: number) => [
@@ -340,7 +344,7 @@ export const vietsonSite: Site = {
   base: "/images/work/viet-son/site",
   color: "#0d66b5",
   backdrop: "/images/work/viet-son/blur.webp",
-  width: { d: 1920, m: 786 },
+  width: { d: 1860, m: 786 },
   bar: { d: 100, m: 120 },
   float: true,
   desktopOnly: true,
@@ -348,18 +352,18 @@ export const vietsonSite: Site = {
     {
       id: "home",
       label: "Home",
-      d: tiles(2400, 5, 2040),
+      d: tiles(2400, 6, 720),
       m: [],
     },
     {
       id: "about",
       label: "About",
-      d: tiles(2400, 4, 120),
+      d: tiles(2400, 4, 1200),
       m: [],
     },
   ],
   links: { d: [["home", 0, 34]], m: [] },
-  menu: [85, 15],
+  rail: { width: 60, top: 150, bottom: 618 },
 };
 
 export const lamluuSite: Site = {
@@ -406,4 +410,41 @@ export const lamluuSite: Site = {
     m: [["home", 2, 32]],
   },
   menu: [50, 48],
+};
+
+export const evaSite: Site = {
+  name: "EVA",
+  url: "eva-identity.com",
+  base: "/images/work/eva/site",
+  color: "#0b1fd0",
+  backdrop: "/images/work/eva/blur.webp",
+  width: { d: 1920, m: 786 },
+  bar: { d: 110, m: 160 },
+  float: true,
+  pages: [
+    {
+      id: "home",
+      label: "English",
+      d: tiles(2400, 3, 1185),
+      m: tiles(3000, 4, 174),
+    },
+    {
+      id: "vie",
+      label: "Vietnamese",
+      d: tiles(2400, 3, 1268),
+      m: tiles(3000, 4, 444),
+    },
+  ],
+  links: {
+    d: [
+      ["home", 3, 10],
+      ["home", 92, 3],
+      ["vie", 95, 3],
+    ],
+    m: [
+      ["home", 3, 40],
+      ["home", 70, 13],
+      ["vie", 83, 13],
+    ],
+  },
 };
