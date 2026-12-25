@@ -114,9 +114,12 @@ export default function AboutPage() {
   return (
     <Panel
       label="About"
-      className="max-lg:-inset-2 max-lg:snap-y max-lg:snap-proximity max-lg:p-2 max-lg:[scroll-padding:8px] max-lg:[scrollbar-width:none] lg:overflow-y-hidden! lg:overscroll-none"
+      className="max-lg:-inset-2 max-lg:snap-y max-lg:snap-mandatory max-lg:p-2 max-lg:[scroll-padding:8px] max-lg:[scrollbar-width:none] lg:overflow-y-hidden! lg:overscroll-none"
     >
-      <Reveal className="max-lg:neu max-lg:snap-start relative flex min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] pt-[max(56px,calc(var(--u)*72))] max-lg:gap-8 max-lg:pt-5 pb-[max(16px,calc(var(--u)*24))]">
+      {/* Phones and tablets: the card stays put, as tall as the screen
+          between the bars, and its text scrolls inside it; at the end, the
+          next swipe goes on to the game's cards */}
+      <Reveal className="max-lg:neu max-lg:snap-start max-lg:h-full max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:[scrollbar-width:none] relative flex min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] pt-[max(56px,calc(var(--u)*72))] max-lg:gap-8 max-lg:pt-5 pb-[max(16px,calc(var(--u)*24))]">
         <div className="relative lg:min-h-[calc(var(--u)*400)]">
           <div
             data-rise
@@ -135,8 +138,10 @@ export default function AboutPage() {
             </div>
           </div>
           {/* Its first line beside the portrait's foot (264 down: 192
-              below the portrait's top) */}
-          <h1 className="m-0 font-ui text-[max(34px,calc(var(--u)*72))] max-lg:text-[clamp(32px,6.5vw,56px)] max-lg:text-balance leading-none font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic] max-lg:mt-6 lg:absolute lg:inset-x-0 lg:top-[calc(var(--u)*192)] lg:indent-[calc(var(--u)*260)]">
+              below the portrait's top). Below lg the same, in the flow:
+              pulled up by the height of its capitals, so the first line
+              stands on the portrait's foot, 16 (tablets 24) to its right */}
+          <h1 className="m-0 font-ui text-[max(34px,calc(var(--u)*72))] max-lg:text-[clamp(32px,6.5vw,56px)] max-lg:leading-[1.05] max-lg:text-pretty leading-none font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic] max-lg:-mt-[0.7em] max-lg:indent-[154px] max-sm:indent-[calc(50%+16px)] lg:absolute lg:inset-x-0 lg:top-[calc(var(--u)*192)] lg:indent-[calc(var(--u)*260)]">
             <Lines
               lines={[
                 "Hey, I'm Hiếu! I design fun apps,",
