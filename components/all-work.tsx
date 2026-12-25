@@ -10,7 +10,7 @@ import { kindOf, projects } from "@/lib/work";
 import { useLeave } from "@/lib/leave";
 import { whenLoaded } from "@/lib/preload";
 import { workOpen } from "@/lib/work-open";
-import { WorkDetail } from "./work-detail";
+import { STUDY_SIZES, WorkDetail } from "./work-detail";
 
 // All projects (Figma 69:3939). Every project once, in three columns,
 // 4 apart, running to the panel's sides; each column has its own run of
@@ -46,6 +46,27 @@ const corner = (el: HTMLElement) =>
   (parseFloat(getComputedStyle(el).getPropertyValue("--r-card")) || 16) *
   unit(el);
 
+// The study's cover is the card's picture at the panel's size: another file.
+// Fetched as soon as the card is pointed at or pressed.
+const fetchLarge = (cover: HTMLElement) => {
+  const img = cover.querySelector("img");
+  if (!img?.srcset) return;
+  const large = new window.Image();
+  large.sizes = STUDY_SIZES;
+  large.srcset = img.srcset;
+};
+
+// Once a copy's picture can paint (at most a moment): only then may what's
+// under it go, or the card would blink white.
+const painted = (copy: HTMLElement) =>
+  Promise.race([
+    copy
+      .querySelector("img")
+      ?.decode()
+      .catch(() => {}),
+    new Promise((r) => window.setTimeout(r, 400)),
+  ]);
+
 export function AllWork() {
   const ref = useRef<HTMLDivElement>(null);
   const leave = useLeave();
@@ -60,6 +81,14 @@ export function AllWork() {
   const [panel, setPanel] = useState<HTMLElement | null>(null);
   const busy = useRef(false); // a cover on its way out or home
   const hideTag = useRef(() => {});
+  // The open project's cover, full panel, under its study for as long as
+  // that's open: the study fades in over it (its own, larger picture may
+  // still be loading), and the cards never show through.
+  const under = useRef<HTMLElement | null>(null);
+  const lay = (el: HTMLElement | null) => {
+    if (under.current !== el) under.current?.remove();
+    under.current = el;
+  };
   const scroller = () => ref.current?.closest("section") ?? null;
 
   // A copy of a card's cover, laid over the panel at the card's place.
@@ -78,12 +107,44 @@ export function AllWork() {
       zIndex: "9",
       pointerEvents: "none",
     });
-    copy.querySelector("img")?.style.setProperty("transform", "none");
+    copy.style.background = "none"; // the card shows through until it paints
+    const img = copy.querySelector("img");
+    if (img) {
+      img.style.transform = "none";
+      img.loading = "eager";
+      img.decoding = "sync";
+    }
     host.appendChild(copy);
     return copy;
   };
 
-  const openAt = (i: number, cover: HTMLElement) => {
+  // Fills the panel, where the study's own cover will be.
+  const fill = (host: HTMLElement) => ({
+    left: 0,
+    top: 0,
+    width: "100%",
+    height: "100%",
+    borderRadius: corner(host),
+  });
+
+  // "Next project": its cover goes under the study in place of this one's.
+  const goOn = (i: number) => {
+    const cover = ref.current?.querySelector<HTMLElement>(
+      `[data-cover="${i % projects.length}"]`,
+    );
+    if (cover && panel) {
+      fetchLarge(cover);
+      const copy = fly(cover, panel);
+      gsap.set(copy, fill(panel));
+      void painted(copy).then(() => {
+        if (!under.current) return copy.remove(); // closed meanwhile
+        lay(copy);
+        setDetail(i);
+      });
+    } else setDetail(i);
+  };
+
+  const openAt = async (i: number, cover: HTMLElement) => {
     const host = document.querySelector<HTMLElement>("[data-site-panel]");
     const sc = scroller();
     if (!host || !sc || busy.current || detail !== null) return;
@@ -92,7 +153,11 @@ export function AllWork() {
     play("open");
     workOpen.aside(true);
     sc.style.overflowY = "hidden"; // the cards hold still underneath
+    fetchLarge(cover);
     const copy = fly(cover, host);
+    lay(copy);
+    await painted(copy);
+    if (under.current !== copy) return; // left the page meanwhile
     cover.style.visibility = "hidden";
     gsap.to(copy, {
       left: 0,
@@ -103,19 +168,16 @@ export function AllWork() {
       duration: MOTION() ? OPEN_TIME : 0,
       ease: "expo.inOut",
       onComplete: () => {
+        gsap.set(copy, fill(host)); // keeps to the panel if it resizes
         setPanel(host);
         setDetail(i);
         cover.style.visibility = "";
-        // The study's own cover is in place over it by now.
-        gsap.delayedCall(0.3, () => {
-          copy.remove();
-          busy.current = false;
-        });
+        busy.current = false;
       },
     });
   };
 
-  const close = useCallback(() => {
+  const close = useCallback(async () => {
     const host = panel;
     const sc = scroller();
     const root = ref.current;
@@ -151,6 +213,9 @@ export function AllWork() {
       borderRadius: corner(host),
     });
     copy.style.zIndex = "11"; // over the study, which steps aside
+    await painted(copy);
+    if (!root.isConnected) return copy.remove(); // left the page meanwhile
+    lay(null);
     if (study) {
       gsap.killTweensOf(study);
       study.style.visibility = "hidden";
@@ -193,6 +258,8 @@ export function AllWork() {
   }, [detail, close]);
   useEffect(
     () => () => {
+      under.current?.remove();
+      under.current = null;
       workOpen.set(null);
       workOpen.aside(false);
       workOpen.foot(false);
@@ -340,6 +407,13 @@ export function AllWork() {
                         );
                       if (cover) openAt(i, cover);
                     }}
+                    onPointerEnter={(e) => {
+                      const cover =
+                        e.currentTarget.querySelector<HTMLElement>(
+                          "[data-cover]",
+                        );
+                      if (cover) fetchLarge(cover);
+                    }}
                     className="group flex flex-col outline-none lg:h-[calc(var(--u)*var(--h))]"
                     style={{ "--h": h } as React.CSSProperties}
                   >
@@ -384,11 +458,7 @@ export function AllWork() {
       {detail !== null &&
         panel &&
         createPortal(
-          <WorkDetail
-            index={detail}
-            onClose={close}
-            onNext={(i) => setDetail(i)}
-          />,
+          <WorkDetail index={detail} onClose={close} onNext={goOn} />,
           panel,
         )}
     </div>

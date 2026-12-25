@@ -28,6 +28,10 @@ import { SiteMockup } from "@/components/site-mockup";
 const CARD_CORNER = "rounded-card";
 const CARD = `${CARD_CORNER} relative size-full overflow-clip`;
 
+// The panel's width, for the pictures' files.
+export const STUDY_SIZES =
+  "(min-width: 1024px) and (orientation: landscape) 75vw, 100vw";
+
 const FILL_PX = 2800; // px of wheel scrolling past the end to fill the ring (heavy: a deliberate push)
 const FILL_TOUCH_PX = 1000; // px of swiping past the end, on touch screens
 const ARRIVE = 300; // ms at the end before the wheel starts filling the ring
@@ -73,7 +77,9 @@ export function WorkDetail({
         const cover =
           scroller.querySelector<HTMLImageElement>("[data-study-cover]");
         const ready = cover?.decode().catch(() => {});
-        const late = new Promise((r) => window.setTimeout(r, 600));
+        // (The same picture is still up underneath: better to wait for a
+        // slow one than to show the study without it.)
+        const late = new Promise((r) => window.setTimeout(r, 5000));
         void Promise.race([ready, late]).then(() => {
           if (!gone)
             gsap.to(scroller, {
@@ -449,7 +455,7 @@ export function WorkDetail({
             fill
             loading="eager"
             decoding="sync"
-            sizes="(min-width: 1024px) and (orientation: landscape) 75vw, 100vw"
+            sizes={STUDY_SIZES}
             className="object-cover"
           />
           <div className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black/40 to-transparent" />
@@ -581,7 +587,7 @@ export function WorkDetail({
                   src={pic.img}
                   alt=""
                   fill
-                  sizes="(min-width: 1024px) and (orientation: landscape) 75vw, 100vw"
+                  sizes={STUDY_SIZES}
                   loading={k < 2 ? "eager" : "lazy"} // the first ones are there at once
                   className="object-cover"
                 />
