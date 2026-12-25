@@ -184,7 +184,8 @@ export type Project = {
   demo?: [label: string, url: string][];
   soon?: boolean;
   /** The team, shown beside the details (Figma 60:2706): Art Direction,
-   *  Designer, Developer, Others. Only the ones filled in show, but Art Direction and Designer always do ("Minh Hiếu" until filled in). */
+   *  Designer, Developer, Others. Only the ones filled in
+   *  show, but Designer always does ("Minh Hiếu" until filled in). */
   credits?: Partial<Record<(typeof CREDITS)[number], string>>;
 };
 

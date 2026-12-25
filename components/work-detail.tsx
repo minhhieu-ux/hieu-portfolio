@@ -405,11 +405,11 @@ export function WorkDetail({
       ["Services", [p.role, ...p.services].filter(Boolean).join("\n")],
     ] as const
   ).filter(([, v]) => v);
-  // The team: only the roles filled in, but always Art Direction and
-  // Designer (Minh Hiếu himself until filled in).
-  const credits = CREDITS.filter(
-    (k) => p.credits?.[k] || k === "Art Direction" || k === "Designer",
-  ).map((k) => [k, p.credits?.[k] || "Minh Hiếu"] as const);
+  // The team: only the roles filled in, but always a Designer (Minh Hiếu
+  // himself until filled in).
+  const credits = CREDITS.filter((k) => p.credits?.[k] || k === "Designer").map(
+    (k) => [k, p.credits?.[k] || "Minh Hiếu"] as const,
+  );
 
   return (
     // overscroll-none: no rubber-band at the top or the foot (macOS);
