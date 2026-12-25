@@ -525,12 +525,12 @@ export function WorkDetail({
         </section>
       ))}
 
-      {/* The foot: the next project, and the ring. 60% of the panel high,
+      {/* The foot: the next project, and the ring. 60% of the panel high (70% below lg),
           pinned to the bottom under the pictures: the last one slides up off
           it, revealing it */}
       <section
         data-foot
-        className="sticky bottom-0 z-0 h-[60%] bg-background pt-1"
+        className="sticky bottom-0 z-0 h-[60%] max-lg:h-[70%] bg-background pt-1"
       >
         {/* Figma 60:2726 (but 60% of the panel high), edge to edge in the
             panel: once it's in view the panel's own frame shows round it
