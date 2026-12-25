@@ -97,7 +97,7 @@ Làm theo đánh giá của hội đồng (art direction, mobile app design, UX)
   - Sidebar desktop không hiển thị; giờ Hà Nội và nhãn Available trong panel chuyển lên thanh trên. Ở cuối trang About có 2 thẻ riêng: game, và đồng hồ + đĩa nhạc; cả hai cộng lại cao đúng một màn hình. Dưới 1024px chỉ có trò phá gạch. Chúng chỉ được dựng một lần, đúng chỗ theo bề rộng ([lib/use-desktop.ts](../lib/use-desktop.ts)).
 - **Work**: dải ảnh chiếm cả panel, mỗi màn 5 ảnh: 3 ảnh đầy đủ, ảnh trên cùng và dưới cùng chỉ ló khoảng 36px; tự chạy chậm hơn desktop (0,2 dự án/giây). Pill phía dưới: tên dự án (Sixrow) + "02/05 · ‘2025"; "All project" là nút pill trắng 44px ở góc trên phải, chỉ có chữ. Danh sách tên, giới thiệu, minimap ẩn (biến thể `narrow` / `wide` trong globals.css: màn dưới 1024px hoặc panel hẹp).
 - **All projects**: điện thoại 1 cột, tablet 2 cột, thẻ 4:5, chú thích 2 dòng luôn hiện (tên + loại; năm + vai trò). Nút close 48px, góc trên phải.
-- **About**: ảnh nhỏ (72×84 trên điện thoại), tiêu đề co giãn 32–56px, chữ chạy liền; thứ tự: câu giới thiệu, Contact, Social media, Experience, Clients, Capabilities; dòng đầu của mỗi mục thẳng hàng với nhãn.
+- **About**: ảnh rộng 50% trên điện thoại (tablet 130×150), tiêu đề co giãn 32–56px, chữ chạy liền; thứ tự: câu giới thiệu, Contact, Social media, Experience, Clients, Capabilities; dòng đầu của mỗi mục thẳng hàng với nhãn.
 - **Playground**: điện thoại 2 cột, tablet 3 cột; kéo để cuộn ở mọi bề rộng; tường dừng trôi khi ngón tay chạm và 2 s sau khi nhả.
 - **Case study**: nút back 48px.
 

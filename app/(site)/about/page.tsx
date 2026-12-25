@@ -120,7 +120,7 @@ export default function AboutPage() {
         <div className="relative lg:min-h-[calc(var(--u)*400)]">
           <div
             data-rise
-            className="relative h-[calc(var(--u)*242)] w-[calc(var(--u)*210)] overflow-clip rounded-shot [corner-shape:squircle] max-lg:h-[150px] max-lg:w-[130px] max-sm:h-[84px] max-sm:w-[72px]"
+            className="relative h-[calc(var(--u)*242)] w-[calc(var(--u)*210)] overflow-clip rounded-shot [corner-shape:squircle] max-lg:h-[150px] max-lg:w-[130px] max-sm:aspect-[210/242] max-sm:h-auto max-sm:w-1/2"
           >
             {/* The frame (corners 8) stays put; this slides up inside it */}
             <div className="absolute inset-0 bg-[#ccc]">
@@ -129,7 +129,7 @@ export default function AboutPage() {
                 alt="Portrait of Ngo Minh Hieu"
                 fill
                 preload
-                sizes="(min-width: 1024px) 12vw, 40vw"
+                sizes="(min-width: 1024px) 12vw, 50vw"
                 className="object-cover"
               />
             </div>
@@ -147,7 +147,7 @@ export default function AboutPage() {
           </h1>
         </div>
 
-        <div className="mt-auto flex flex-col gap-10 max-lg:mt-0 lg:flex-row lg:items-end lg:justify-between">
+        <div className="mt-auto flex flex-col gap-10 max-lg:mt-0 max-lg:gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col gap-8 max-lg:contents lg:w-[calc(var(--u)*538)]">
             <Row label="Clients & collaborations" className="max-lg:order-5">
               <p className={`m-0 ${TRIM}`}>
@@ -205,7 +205,7 @@ export default function AboutPage() {
           </div>
 
           <div className="flex flex-col justify-between gap-12 self-stretch max-lg:contents lg:w-[calc(var(--u)*500)]">
-            <p className="m-0 max-lg:order-1 font-ui text-[max(22px,calc(var(--u)*32))] max-lg:text-[clamp(22px,4.5vw,32px)] max-lg:text-balance leading-[1.1] font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]">
+            <p className="m-0 max-lg:order-1 max-lg:mb-10 font-ui text-[max(22px,calc(var(--u)*32))] max-lg:text-[clamp(22px,4.5vw,32px)] max-lg:text-balance leading-[1.1] font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]">
               <Lines
                 lines={[
                   "I start by listening, sketch",
