@@ -73,6 +73,7 @@ app/layout.tsx              font Instrument Sans + Sixrow, script đánh dấu .
 | Bóng card | `-2 -4 4 #FFFFFFCC` + `2 4 4 #0000001F` |
 | Chữ đậm | `#313131` (`text-ink`) |
 | Chữ mờ | `#868686` (`text-ink-muted`) — mục menu chưa chọn, email (mọi trang) |
+| Màu đen | `#14161A` (`--foreground` và `black` của Tailwind) — thay cho `#000000`; bóng đổ vẫn là đen trong suốt |
 | Màu nhấn | `#FA5620` (`accent`) — chấm active, vòng Next project |
 | Font | Sidebar (theo Home 19:1332): Instrument Sans — email Medium 14 (`font-ui text-email`), menu Medium 12 in hoa (`font-ui text-nav`). Còn lại: Instrument Sans 13px in hoa (`text-mono`), Instrument Sans 14/20 (`text-ui`) |
 | Lưới | padding 8 · cột trái 467 · khe 12 · panel 1425 (Figma 62:3194) |

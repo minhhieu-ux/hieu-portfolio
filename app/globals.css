@@ -43,7 +43,7 @@
 :root {
   --background: #f0f0f0; /* page behind the cards */
   --surface: #ffffff; /* cards */
-  --foreground: #000000;
+  --foreground: #14161a; /* the site's black: `black` below is this too */
   --ink: #313131; /* mono labels */
   --ink-muted: #868686; /* inactive menu items, Home email */
   --accent: #fa5620; /* active dot */
@@ -88,6 +88,7 @@
 }
 
 @theme inline {
+  --color-black: #14161a;
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-foreground: var(--foreground);

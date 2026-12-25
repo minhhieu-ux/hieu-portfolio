@@ -586,7 +586,7 @@ export function WorkDetail({
                 cy="50"
                 r="49"
                 fill="none"
-                stroke="#000"
+                stroke="var(--foreground)"
                 strokeOpacity="0.1"
                 strokeWidth="1"
                 vectorEffect="non-scaling-stroke"

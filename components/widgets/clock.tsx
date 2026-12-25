@@ -144,7 +144,7 @@ export function Clock({ className = "" }: { className?: string }) {
             y1={100 - from}
             x2="100"
             y2={100 - to}
-            stroke={major ? "#000" : "#BDBDBD"}
+            stroke={major ? "var(--foreground)" : "#BDBDBD"}
             strokeWidth="1"
             transform={`rotate(${angle} 100 100)`}
           />
@@ -172,7 +172,7 @@ export function Clock({ className = "" }: { className?: string }) {
             y1="100"
             x2="100"
             y2={100 - len}
-            stroke="#000"
+            stroke="var(--foreground)"
             strokeWidth={width}
             strokeLinecap={cap}
           />
