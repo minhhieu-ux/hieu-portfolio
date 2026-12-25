@@ -123,7 +123,7 @@ export default function AboutPage() {
         <div className="relative lg:min-h-[calc(var(--u)*400)]">
           <div
             data-rise
-            className="relative h-[calc(var(--u)*242)] w-[calc(var(--u)*210)] overflow-clip rounded-shot [corner-shape:squircle] max-lg:h-[150px] max-lg:w-[130px] max-sm:aspect-[210/242] max-sm:h-auto max-sm:w-[35%]"
+            className="relative h-[calc(var(--u)*242)] w-[calc(var(--u)*210)] overflow-clip rounded-shot [corner-shape:squircle] max-lg:aspect-[210/242] max-lg:h-auto max-lg:w-[35%]"
           >
             {/* The frame (corners 8) stays put; this slides up inside it */}
             <div className="absolute inset-0 bg-[#ccc]">
@@ -141,7 +141,7 @@ export default function AboutPage() {
               below the portrait's top). Below lg the same, in the flow:
               pulled up by the height of its capitals, so the first line
               stands on the portrait's foot, 16 (tablets 24) to its right */}
-          <h1 className="m-0 font-ui text-[max(34px,calc(var(--u)*72))] max-lg:text-[clamp(32px,6.5vw,56px)] max-lg:leading-[1.05] max-lg:text-pretty leading-none font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic] max-lg:-mt-[0.7em] max-lg:indent-[154px] max-sm:indent-[calc(35%+16px)] lg:absolute lg:inset-x-0 lg:top-[calc(var(--u)*192)] lg:indent-[calc(var(--u)*260)]">
+          <h1 className="m-0 font-ui text-[max(34px,calc(var(--u)*72))] max-lg:text-[clamp(32px,6.5vw,56px)] max-lg:leading-[1.05] max-lg:text-pretty leading-none font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic] max-lg:-mt-[0.7em] max-lg:indent-[calc(35%+16px)] sm:max-lg:indent-[calc(35%+24px)] lg:absolute lg:inset-x-0 lg:top-[calc(var(--u)*192)] lg:indent-[calc(var(--u)*260)]">
             <Lines
               lines={[
                 "Hey, I'm Hiếu! I design fun apps,",
