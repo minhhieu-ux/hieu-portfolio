@@ -1151,10 +1151,10 @@ export function WorkReel() {
         {/* Minimap (Figma 62:3250): the projects' squares, 21 from the
             right edge. Click one to go there; the names
             list does this for keyboards and screen readers. Narrow panels:
-            across the top, centred, 16 down, on glass (covers pass under). */}
+            across the top, centred, 16 down, on glass (covers pass under), at 75%: only a hint. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 right-[calc(var(--u)*21)] z-[2] flex items-center narrow:inset-x-0 narrow:top-4 narrow:bottom-auto narrow:justify-center"
+          className="pointer-events-none absolute inset-y-0 right-[calc(var(--u)*21)] z-[2] flex items-center narrow:inset-x-0 narrow:top-4 narrow:bottom-auto narrow:origin-top narrow:scale-75 narrow:justify-center"
         >
           <div
             data-enter
@@ -1165,7 +1165,7 @@ export function WorkReel() {
                 <span
                   key={j}
                   data-dot
-                  className="absolute top-1/2 left-1/2 size-4 cursor-pointer rounded-[calc(var(--u)*4)] [corner-shape:squircle] transition-[filter] duration-200 will-change-transform hover:brightness-110 narrow:before:absolute narrow:before:-inset-2"
+                  className="absolute top-1/2 left-1/2 size-4 cursor-pointer rounded-[calc(var(--u)*4)] [corner-shape:squircle] transition-[filter] duration-200 will-change-transform hover:brightness-110 narrow:before:absolute narrow:before:-inset-x-2 narrow:before:-inset-y-4"
                 />
               ))}
             </div>
