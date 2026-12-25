@@ -17,7 +17,7 @@ import { WorkDetail } from "./work-detail";
 // heights (Figma: 350·509·350·350 / 509·509·350·389 / 389·509·389·509) so
 // the columns stagger. Until lib/work.ts has twelve projects, the ones it
 // has fill the twelve places in turn. Phones: one column, tablets: two,
-// in order, every card 4:5 with its line always shown (from the design
+// in order, every picture 4:3 with its line always shown (from the design
 // review: big tap targets, nothing behind a hover).
 // A card (Figma 70:5957): at rest only its cover, rounded
 // 16; on hover the cover gives up room at the bottom and one line comes in
@@ -308,7 +308,7 @@ export function AllWork() {
             play("close");
             leave(e, "/work");
           }}
-          className="pointer-events-auto absolute top-3 right-3 flex size-10 items-center max-lg:size-12 max-lg:bg-white max-lg:text-black max-lg:shadow-[0_2px_8px_rgba(0,0,0,0.12)] justify-center rounded-full bg-white/10 text-white backdrop-blur-[calc(var(--u)*10)] transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="pointer-events-auto absolute top-3 right-3 max-lg:top-4 max-lg:right-4 flex size-10 items-center max-lg:size-12 max-lg:bg-white max-lg:text-black max-lg:shadow-[0_2px_8px_rgba(0,0,0,0.12)] justify-center rounded-full bg-white/10 text-white backdrop-blur-[calc(var(--u)*10)] transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
             <path
@@ -323,7 +323,9 @@ export function AllWork() {
         </Link>
       </div>
 
-      <div className="flex flex-1 items-start gap-1 pb-1 max-lg:grid max-lg:grid-cols-1 max-lg:gap-2 max-lg:p-2 max-lg:pt-16 sm:max-lg:grid-cols-2">
+      {/* Below lg the cards run to the panel's sides and top, as wide as
+          the header and the tab bar; the close button lies over them */}
+      <div className="flex flex-1 items-start gap-1 pb-1 max-lg:grid max-lg:grid-cols-1 max-lg:gap-2 sm:max-lg:grid-cols-2">
         {columns.map((col, c) => (
           <ul
             key={c}
@@ -347,12 +349,12 @@ export function AllWork() {
                         );
                       if (cover) openAt(i, cover);
                     }}
-                    className="group flex flex-col outline-none max-lg:aspect-[4/5] lg:h-[calc(var(--u)*var(--h))]"
+                    className="group flex flex-col outline-none lg:h-[calc(var(--u)*var(--h))]"
                     style={{ "--h": h } as React.CSSProperties}
                   >
                     <span
                       data-cover={i}
-                      className="relative block min-h-0 flex-1 overflow-clip rounded-card bg-white [corner-shape:squircle]"
+                      className="relative block min-h-0 flex-1 max-lg:aspect-[4/3] max-lg:flex-none overflow-clip rounded-card bg-white [corner-shape:squircle]"
                     >
                       <Image
                         src={p.cover}
