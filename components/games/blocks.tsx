@@ -6,8 +6,8 @@ import { ACCENT, GHOST, INK, drawCell, fitGrid } from "./brick-cells";
 import { PAD_H } from "./game-pad";
 import type { Game, GameApi } from "./game-shell";
 
-// Falling blocks, handheld brick-game style: a well 15 wide (phones 11,
-// tablets 12) filling the card, four-cell
+// Falling blocks, handheld brick-game style: a well 15 wide (phones and
+// tablets 14) filling the card, four-cell
 // pieces drop in; slide (← →), turn (Space, ↑ or a
 // tap), speed up (↓). Fill a row to clear it. Every 10 rows the drop gets
 // faster. Phones and tablets: buttons under the well (game-pad.tsx), no
@@ -38,7 +38,7 @@ const rotate = (m: Shape): Shape => {
 type Piece = { shape: Shape; x: number; y: number };
 
 export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game {
-  let COLS = 15; // set per run: fewer, bigger cells for fingers
+  let COLS = 15; // set per run: one fewer below desktop
   let c = 1; // cell, CSS px
   let W = 0;
   let H = 0;
@@ -175,7 +175,7 @@ export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game
     },
 
     reset() {
-      COLS = isDesktop() ? 15 : W < 600 ? 11 : 12;
+      COLS = isDesktop() ? 15 : 14;
       ({ u, c, rows, x: fx, y: fy } = fitGrid(W, H, COLS));
       board = Array.from({ length: rows }, () => new Array(COLS).fill(0));
       bag = [];
