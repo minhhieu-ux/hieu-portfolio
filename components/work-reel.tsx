@@ -1170,28 +1170,32 @@ export function WorkReel() {
             Figma width (48). Held by its left edge: when the figures change
             width only "/05" shifts; the year stands on its own line, at a
             fixed place (the width of "02"). Narrow panels: the bottom left
-            corner instead, 16 in and up. */}
-        <div
-          data-enter
-          className="pointer-events-none absolute top-1/2 left-[calc(50%-var(--u)*(190+112+53))] z-[2] flex -translate-y-1/2 flex-col items-start gap-[calc(var(--u)*4)] whitespace-nowrap narrow:top-auto narrow:bottom-4 narrow:left-4 narrow:translate-y-0"
-        >
-          <span className="flex items-start">
-            <span
-              data-count
-              className="font-pixel text-[max(14px,calc(var(--u)*16))] leading-[1.4] font-bold tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]"
-            >
-              {String((FEATURED % projects.length) + 1).padStart(2, "0")}
-            </span>
-            <span className="font-pixel text-[max(14px,calc(var(--u)*16))] leading-[1.4] font-bold tracking-[0.02em] text-black/30 [text-box:trim-both_cap_alphabetic]">
-              /{String(projects.length).padStart(2, "0")}
-            </span>
-          </span>
-          <span
-            data-year
-            className="ml-[max(13.3px,calc(var(--u)*15.2))] font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.4] tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]"
+            corner instead, 16 in and up. (Placed by its wrapper, without
+            transforms: GSAP animates the inner one and would keep the
+            desktop's centring after a resize.) */}
+        <div className="pointer-events-none absolute inset-y-0 left-[calc(50%-var(--u)*(190+112+53))] z-[2] flex items-center narrow:bottom-4 narrow:left-4 narrow:items-end">
+          <div
+            data-enter
+            className="flex flex-col items-start gap-[calc(var(--u)*4)] whitespace-nowrap"
           >
-            ‘{reel[FEATURED].year}
-          </span>
+            <span className="flex items-start">
+              <span
+                data-count
+                className="font-pixel text-[max(14px,calc(var(--u)*16))] leading-[1.4] font-bold tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]"
+              >
+                {String((FEATURED % projects.length) + 1).padStart(2, "0")}
+              </span>
+              <span className="font-pixel text-[max(14px,calc(var(--u)*16))] leading-[1.4] font-bold tracking-[0.02em] text-black/30 [text-box:trim-both_cap_alphabetic]">
+                /{String(projects.length).padStart(2, "0")}
+              </span>
+            </span>
+            <span
+              data-year
+              className="ml-[max(13.3px,calc(var(--u)*15.2))] font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.4] tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]"
+            >
+              ‘{reel[FEATURED].year}
+            </span>
+          </div>
         </div>
 
         {/* Bottom corners (Figma 68:3906, 68:3933), 20 in and 16 up,
