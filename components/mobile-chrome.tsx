@@ -20,7 +20,7 @@ import logo from "@/public/images/logo.svg";
 // screen between two bars and is the only thing that scrolls (no page
 // scroll round a scrolling panel):
 //  - the top bar (56): the logo (back to Work), "Available for freelance", and two 44 buttons,
-//    sound (the same switch as the disc) and email; on tablets (from 640) the menu
+//    email and sound (the same switch as the disc); on tablets (from 640) the menu
 //    sits in it too, as three 44-tall tabs;
 //  - on phones, the menu is a tab bar at the foot instead (56 tall, a third
 //    of the width each, clear of the home indicator), in the thumb's reach;
@@ -110,7 +110,7 @@ function SoundButton() {
       onClick={toggleMusic}
       aria-pressed={on}
       aria-label="Sound and music"
-      className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-black transition-colors active:bg-accent active:text-white"
+      className="-ml-1.5 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-black transition-colors active:bg-accent active:text-white"
     >
       <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden>
         <path
@@ -187,11 +187,10 @@ export function MobileTopBar() {
         </span>
       </p>
 
-      <SoundButton />
       <a
         href={`mailto:${email}`}
         aria-label={`Email ${email}`}
-        className="-ml-1.5 grid size-11 shrink-0 place-items-center rounded-full bg-white text-black transition-colors active:bg-accent active:text-white"
+        className="ml-1 grid size-11 shrink-0 place-items-center rounded-full bg-white text-black transition-colors active:bg-accent active:text-white"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
           <rect
@@ -213,6 +212,7 @@ export function MobileTopBar() {
           />
         </svg>
       </a>
+      <SoundButton />
     </header>
   );
 }

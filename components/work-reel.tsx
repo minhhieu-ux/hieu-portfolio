@@ -187,6 +187,7 @@ export function WorkReel() {
       if (N < 2) return;
 
       let u = 1;
+      let across = false; // the minimap runs across the top (narrow panels)
       let W = 0;
       let H = 0;
       let BW = 0; // every frame's own size (the active cover's); scaled to its place
@@ -252,6 +253,7 @@ export function WorkReel() {
         H = stage.clientHeight;
         fit = Math.min(1, Math.max(0.2, (W - EDGE * 2) / (SIZES[0][0] * u)));
         const small = window.innerWidth < 1024;
+        across = small;
         sizes = small ? SIZES_NARROW : SIZES;
         auto = small ? AUTO_SPEED_NARROW : AUTO_SPEED;
         if (small) {
@@ -434,7 +436,9 @@ export function WorkReel() {
           // back so the corners stay 4 at every size.
           const sc = Math.max(lerpAt(DOT_SIZE, d) / DOT_SIZE[0], 0.001);
           const y = Math.sign(d) * lerpAt(DOT_AT, d);
-          const tr = `translate3d(-50%, calc(-50% + ${(y * u).toFixed(2)}px), 0) scale(${sc.toFixed(4)})`;
+          // Down the right edge; across the top on phones and tablets.
+          const off = `calc(-50% + ${(y * u).toFixed(2)}px)`;
+          const tr = `translate3d(${across ? `${off}, -50%` : `-50%, ${off}`}, 0) scale(${sc.toFixed(4)})`;
           const c = dotLast[j];
           if (tr !== c.t) el.style.transform = c.t = tr;
           const rad = `${((4 / sc) * u).toFixed(2)}px`;
@@ -1146,20 +1150,25 @@ export function WorkReel() {
 
         {/* Minimap (Figma 62:3250): the projects' squares, 21 from the
             right edge. Click one to go there; the names
-            list does this for keyboards and screen readers. */}
+            list does this for keyboards and screen readers. Narrow panels:
+            across the top, centred, 16 down, on glass (covers pass under). */}
         <div
           aria-hidden
-          data-enter
-          className="absolute top-1/2 right-[calc(var(--u)*21)] flex -translate-y-1/2 items-center narrow:hidden"
+          className="pointer-events-none absolute inset-y-0 right-[calc(var(--u)*21)] z-[2] flex items-center narrow:inset-x-0 narrow:top-4 narrow:bottom-auto narrow:justify-center"
         >
-          <div className="relative h-[calc(var(--u)*176)] w-5">
-            {Array.from({ length: DOTS }, (_, j) => (
-              <span
-                key={j}
-                data-dot
-                className="absolute top-1/2 left-1/2 size-4 cursor-pointer rounded-[calc(var(--u)*4)] [corner-shape:squircle] transition-[filter] duration-200 will-change-transform hover:brightness-110"
-              />
-            ))}
+          <div
+            data-enter
+            className="pointer-events-auto narrow:rounded-full narrow:bg-white/70 narrow:px-1 narrow:backdrop-blur-md"
+          >
+            <div className="relative h-[calc(var(--u)*176)] w-5 narrow:h-9 narrow:w-36">
+              {Array.from({ length: DOTS }, (_, j) => (
+                <span
+                  key={j}
+                  data-dot
+                  className="absolute top-1/2 left-1/2 size-4 cursor-pointer rounded-[calc(var(--u)*4)] [corner-shape:squircle] transition-[filter] duration-200 will-change-transform hover:brightness-110 narrow:before:absolute narrow:before:-inset-2"
+                />
+              ))}
+            </div>
           </div>
         </div>
 
