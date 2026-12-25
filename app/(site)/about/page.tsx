@@ -130,139 +130,139 @@ export default function AboutPage() {
       label="About"
       className="max-lg:-inset-2 max-lg:snap-y max-lg:snap-mandatory max-lg:p-2 max-lg:[scroll-padding:8px] max-lg:[scrollbar-width:none] lg:overflow-y-hidden! lg:overscroll-none"
     >
-      {/* Phones and tablets: the card stays put, as tall as the screen
-          between the bars, and its text scrolls inside it; at the end, the
-          next swipe goes on to the game's card */}
-      <Reveal className="max-lg:neu max-lg:snap-start max-lg:h-full max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:[scrollbar-width:none] relative flex min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] max-lg:px-4 pt-[max(56px,calc(var(--u)*72))] max-lg:gap-[clamp(32px,5vw,52px)] max-lg:pt-4 pb-[max(16px,calc(var(--u)*24))]">
-        {/* As wide as the card; the room round the dials is its own */}
-        <AboutDials className="-mx-4 -mt-4 max-lg:-mb-[clamp(16px,2.5vw,26px)]" />
-        <div className="relative lg:min-h-[calc(var(--u)*400)]">
-          <div
-            data-rise
-            className="sheen-loop relative h-[calc(var(--u)*242)] w-[calc(var(--u)*210)] overflow-clip rounded-shot [corner-shape:squircle] max-lg:aspect-[210/242] max-lg:h-auto max-lg:w-[35%]"
-          >
-            {/* The frame (corners 8) stays put; this slides up inside it */}
-            <div className="absolute inset-0 bg-[#ccc]">
-              <Image
-                src={portrait}
-                alt="Portrait of Ngo Minh Hieu"
-                fill
-                preload
-                sizes="(min-width: 1024px) and (orientation: landscape) 12vw, 35vw"
-                className="object-cover"
-              />
+      {/* Phones and tablets: two cards, the dials and the words, scrolling
+          together; at the end, the next swipe goes on to the game's card */}
+      <div className="max-lg:snap-start lg:contents">
+        <AboutDials />
+        <Reveal className="max-lg:neu max-lg:mt-2 max-lg:overflow-clip relative flex lg:min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] max-lg:px-4 pt-[max(56px,calc(var(--u)*72))] max-lg:gap-[clamp(32px,5vw,52px)] max-lg:pt-4 pb-[max(16px,calc(var(--u)*24))]">
+          <div className="relative lg:min-h-[calc(var(--u)*400)]">
+            <div
+              data-rise
+              className="sheen-loop relative h-[calc(var(--u)*242)] w-[calc(var(--u)*210)] overflow-clip rounded-shot [corner-shape:squircle] max-lg:aspect-[210/242] max-lg:h-auto max-lg:w-[35%]"
+            >
+              {/* The frame (corners 8) stays put; this slides up inside it */}
+              <div className="absolute inset-0 bg-[#ccc]">
+                <Image
+                  src={portrait}
+                  alt="Portrait of Ngo Minh Hieu"
+                  fill
+                  preload
+                  sizes="(min-width: 1024px) and (orientation: landscape) 12vw, 35vw"
+                  className="object-cover"
+                />
+              </div>
             </div>
-          </div>
-          {/* Its first line beside the portrait's foot (264 down: 192
+            {/* Its first line beside the portrait's foot (264 down: 192
               below the portrait's top). Below lg the same, in the flow:
               pulled up by the height of its capitals, so the first line
               stands on the portrait's foot, 16 (tablets 24) to its right;
               small phones: small enough for "Hey, I'm Hiếu!" to fit there */}
-          <h1 className="m-0 font-ui text-[max(34px,calc(var(--u)*72))] max-lg:text-[min(9.4vw-7px,clamp(32px,6.5vw,68px))] max-lg:leading-[1.05] max-lg:text-pretty leading-none font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic] max-lg:-mt-[0.7em] max-lg:indent-[calc(35%+16px)] sm:max-lg:indent-[calc(35%+24px)] lg:absolute lg:inset-x-0 lg:top-[calc(var(--u)*192)] lg:indent-[calc(var(--u)*260)]">
-            <Lines
-              lines={[
-                "Hey, I'm\u00a0Hiếu! I\u00a0design fun apps,",
-                "websites and brands, and I\u00a0have loved",
-                "doing it for\u00a04+\u00a0years",
-              ]}
-            />
-          </h1>
-        </div>
+            <h1 className="m-0 font-ui text-[max(34px,calc(var(--u)*72))] max-lg:text-[min(9.4vw-7px,clamp(32px,6.5vw,68px))] max-lg:leading-[1.05] max-lg:text-pretty leading-none font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic] max-lg:-mt-[0.7em] max-lg:indent-[calc(35%+16px)] sm:max-lg:indent-[calc(35%+24px)] lg:absolute lg:inset-x-0 lg:top-[calc(var(--u)*192)] lg:indent-[calc(var(--u)*260)]">
+              <Lines
+                lines={[
+                  "Hey, I'm\u00a0Hiếu! I\u00a0design fun apps,",
+                  "websites and brands, and I\u00a0have loved",
+                  "doing it for\u00a04+\u00a0years",
+                ]}
+              />
+            </h1>
+          </div>
 
-        <div className="mt-auto flex flex-col gap-10 max-lg:mt-0 max-lg:gap-[clamp(32px,4.4vw,48px)] lg:flex-row lg:items-end lg:justify-between">
-          <div className="flex flex-col gap-8 max-lg:contents lg:w-[calc(var(--u)*538)]">
-            <Row
-              label={
-                <>
-                  Clients <br className="lg:hidden" />
-                  {LONGEST}
-                </>
-              }
-              className="max-lg:order-5"
-            >
-              {/* (text-pretty: with the plain wrap Chrome sets the
+          <div className="mt-auto flex flex-col gap-10 max-lg:mt-0 max-lg:gap-[clamp(32px,4.4vw,48px)] lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex flex-col gap-8 max-lg:contents lg:w-[calc(var(--u)*538)]">
+              <Row
+                label={
+                  <>
+                    Clients <br className="lg:hidden" />
+                    {LONGEST}
+                  </>
+                }
+                className="max-lg:order-5"
+              >
+                {/* (text-pretty: with the plain wrap Chrome sets the
                   trimmed first line 3px off from the rest) */}
-              <p className={`m-0 leading-[1.32] max-lg:text-pretty ${TRIM}`}>
+                <p className={`m-0 leading-[1.32] max-lg:text-pretty ${TRIM}`}>
+                  <Lines
+                    lines={[
+                      "Tesla Education, Viettel, FPT,",
+                      "Ministry of National Defense of Vietnam,",
+                      "CORE, Vietson Group, Infilogis,",
+                      "PowerShop Thailand, Virical, Educhain",
+                      <span key="more" className="text-black/40">
+                        and more
+                      </span>,
+                    ]}
+                  />
+                </p>
+              </Row>
+              <Row label="Experience" className="max-lg:order-4">
+                <ul
+                  className={`m-0 flex list-none flex-col gap-3 p-0 max-lg:gap-0 ${LINKS}`}
+                >
+                  {experience.map(([place, years, href]) => (
+                    <li
+                      data-flip
+                      key={place}
+                      className="flex items-center justify-between gap-4"
+                    >
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`block ${TRIM} ${UNDERLINE}`}
+                      >
+                        {place}
+                      </a>
+                      <span className={`text-black/40 ${TRIM}`}>{years}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Row>
+              <Row label="Social media" className="max-lg:order-3">
+                <div className={`flex flex-col gap-3 max-lg:gap-0 ${LINKS}`}>
+                  {socials.map((s) => (
+                    <Item key={s.name} href={s.href}>
+                      {s.name}
+                    </Item>
+                  ))}
+                </div>
+              </Row>
+              <Row label="Contact" className="max-lg:order-2">
+                <div className={`flex flex-col gap-3 max-lg:gap-0 ${LINKS}`}>
+                  <Item href={`mailto:${email}`}>{email}</Item>
+                  <Item href={`tel:${phone.replace(/\s/g, "")}`}>{phone}</Item>
+                </div>
+              </Row>
+            </div>
+
+            <div className="flex flex-col justify-between gap-12 self-stretch max-lg:contents lg:w-[calc(var(--u)*500)]">
+              <p className="m-0 max-lg:order-1 max-lg:mb-8 font-ui text-[max(22px,calc(var(--u)*32))] max-lg:text-[clamp(22px,4vw,40px)] max-lg:text-balance leading-[1.1] font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]">
                 <Lines
                   lines={[
-                    "Tesla Education, Viettel, FPT,",
-                    "Ministry of National Defense of Vietnam,",
-                    "CORE, Vietson Group, Infilogis,",
-                    "PowerShop Thailand, Virical, Educhain",
-                    <span key="more" className="text-black/40">
-                      and more
-                    </span>,
+                    "I\u00a0start by listening, sketch",
+                    "fast, and keep things simple",
+                    "until they feel just right",
                   ]}
                 />
               </p>
-            </Row>
-            <Row label="Experience" className="max-lg:order-4">
-              <ul
-                className={`m-0 flex list-none flex-col gap-3 p-0 max-lg:gap-0 ${LINKS}`}
+              {/* On desktop its label stands on top, 16 above the list */}
+              <Row
+                label="Capabilities"
+                className="max-lg:order-6 lg:flex-col"
+                lead=""
               >
-                {experience.map(([place, years, href]) => (
-                  <li
-                    data-flip
-                    key={place}
-                    className="flex items-center justify-between gap-4"
-                  >
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={`block ${TRIM} ${UNDERLINE}`}
-                    >
-                      {place}
-                    </a>
-                    <span className={`text-black/40 ${TRIM}`}>{years}</span>
-                  </li>
-                ))}
-              </ul>
-            </Row>
-            <Row label="Social media" className="max-lg:order-3">
-              <div className={`flex flex-col gap-3 max-lg:gap-0 ${LINKS}`}>
-                {socials.map((s) => (
-                  <Item key={s.name} href={s.href}>
-                    {s.name}
-                  </Item>
-                ))}
-              </div>
-            </Row>
-            <Row label="Contact" className="max-lg:order-2">
-              <div className={`flex flex-col gap-3 max-lg:gap-0 ${LINKS}`}>
-                <Item href={`mailto:${email}`}>{email}</Item>
-                <Item href={`tel:${phone.replace(/\s/g, "")}`}>{phone}</Item>
-              </div>
-            </Row>
+                <ul className={`m-0 list-none p-0 ${TRIM}`}>
+                  {capabilities.map((c) => (
+                    <li data-flip key={c}>
+                      {c}
+                    </li>
+                  ))}
+                </ul>
+              </Row>
+            </div>
           </div>
-
-          <div className="flex flex-col justify-between gap-12 self-stretch max-lg:contents lg:w-[calc(var(--u)*500)]">
-            <p className="m-0 max-lg:order-1 max-lg:mb-8 font-ui text-[max(22px,calc(var(--u)*32))] max-lg:text-[clamp(22px,4vw,40px)] max-lg:text-balance leading-[1.1] font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]">
-              <Lines
-                lines={[
-                  "I\u00a0start by listening, sketch",
-                  "fast, and keep things simple",
-                  "until they feel just right",
-                ]}
-              />
-            </p>
-            {/* On desktop its label stands on top, 16 above the list */}
-            <Row
-              label="Capabilities"
-              className="max-lg:order-6 lg:flex-col"
-              lead=""
-            >
-              <ul className={`m-0 list-none p-0 ${TRIM}`}>
-                {capabilities.map((c) => (
-                  <li data-flip key={c}>
-                    {c}
-                  </li>
-                ))}
-              </ul>
-            </Row>
-          </div>
-        </div>
-      </Reveal>
+        </Reveal>
+      </div>
       <AboutGame />
     </Panel>
   );

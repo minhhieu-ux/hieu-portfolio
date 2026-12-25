@@ -253,16 +253,13 @@ export function MobileTabs() {
   );
 }
 
-/** Phones and tablets: the sidebar's clock and disc, first thing on About,
- *  over its words. The box keeps its room from the first paint; the dials
+/** Phones and tablets: the sidebar's clock and disc, a card of its own
+ *  on top of About, over its words. The card keeps its room from the first paint; the dials
  *  are mounted only there. */
-export function AboutDials({ className = "" }: { className?: string }) {
+export function AboutDials() {
   const desktop = useDesktop();
   return (
-    <section
-      aria-label="Clock and music"
-      className={`shrink-0 lg:hidden ${className}`}
-    >
+    <section aria-label="Clock and music" className="neu lg:hidden">
       <div className="relative mx-auto aspect-[467/256] w-full max-w-[467px]">
         {!desktop && (
           <>
