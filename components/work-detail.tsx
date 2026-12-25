@@ -3,9 +3,10 @@
 import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
-import { CREDITS, reel } from "@/lib/work";
+import { CREDITS, kindOf, reel } from "@/lib/work";
 import { workOpen } from "@/lib/work-open";
 import { isDesktop } from "@/lib/screen";
+import { SiteMockup } from "@/components/site-mockup";
 
 // A project's case study, over the Work reel once its cover has opened out
 // to the panel. It starts on that same cover, full panel, so the hand-over
@@ -387,7 +388,7 @@ export function WorkDetail({
   const details = (
     [
       ["Client", p.client],
-      ["Year", String(p.year)],
+      ["Year", p.year ? String(p.year) : ""],
       ["Studio", p.studio],
       ["Services", [p.role, p.services.join(", ")].filter(Boolean).join(" · ")],
     ] as const
@@ -455,7 +456,7 @@ export function WorkDetail({
             className="absolute inset-x-[max(12px,calc(var(--u)*16))] bottom-[max(12px,calc(var(--u)*16))] text-white"
           >
             <p className="font-ui text-[max(14px,calc(var(--u)*20))] leading-none tracking-[-0.01em]">
-              {p.year} · {p.services[0]}
+              {[p.year, kindOf(p)].filter(Boolean).join(" · ")}
             </p>
             <h2 className="mt-[max(6px,calc(var(--u)*8))] font-pixel text-[max(32px,calc(var(--u)*64))] leading-none font-bold tracking-[calc(var(--u)*-2)] uppercase">
               {p.name}
@@ -523,7 +524,7 @@ export function WorkDetail({
           sides and keep their own proportions, uncropped, each card 4 below
           the last one; the grey around the cards is solid, so the foot
           underneath doesn't show through */}
-      {p.gallery.map(({ img }, k) => (
+      {p.gallery.map((pic, k) => (
         // Keyed by project: the next project gets fresh nodes, never the
         // last one's (whose fade, reverted, would leave them hidden).
         <section
@@ -532,18 +533,26 @@ export function WorkDetail({
         >
           <div
             data-pic={k}
-            className={`${CARD_CORNER} relative w-full overflow-clip bg-[#e4e4e4]`}
-            style={{ aspectRatio: `${img.width} / ${img.height}` }}
+            className={`${CARD_CORNER} relative w-full overflow-clip bg-[#e4e4e4] ${"site" in pic ? "aspect-[16/10] max-lg:aspect-[3/4.6] sm:max-lg:aspect-[4/3]" : ""}`}
+            style={
+              "img" in pic
+                ? { aspectRatio: `${pic.img.width} / ${pic.img.height}` }
+                : undefined
+            }
           >
             <div className="absolute inset-0">
-              <Image
-                src={img}
-                alt=""
-                fill
-                sizes="(min-width: 1024px) and (orientation: landscape) 75vw, 100vw"
-                loading={k < 2 ? "eager" : "lazy"} // the first ones are there at once
-                className="object-cover"
-              />
+              {"site" in pic ? (
+                <SiteMockup site={pic.site} />
+              ) : (
+                <Image
+                  src={pic.img}
+                  alt=""
+                  fill
+                  sizes="(min-width: 1024px) and (orientation: landscape) 75vw, 100vw"
+                  loading={k < 2 ? "eager" : "lazy"} // the first ones are there at once
+                  className="object-cover"
+                />
+              )}
             </div>
           </div>
         </section>

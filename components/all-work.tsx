@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { play } from "@/lib/sound";
-import { projects } from "@/lib/work";
+import { kindOf, projects } from "@/lib/work";
 import { useLeave } from "@/lib/leave";
 import { whenLoaded } from "@/lib/preload";
 import { workOpen } from "@/lib/work-open";
@@ -373,7 +373,7 @@ export function AllWork() {
                               {p.name}
                             </span>
                             <span className="truncate opacity-40">
-                              {p.services[0]}
+                              {kindOf(p)}
                             </span>
                           </span>
                           <span className="flex min-w-0 flex-1 items-center justify-between gap-2 max-lg:w-full max-lg:justify-start max-lg:text-black/50">

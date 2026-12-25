@@ -73,7 +73,7 @@ const ROW = 21; // Figma px per name: Sixrow Bold 16 cap height (11) + gap 10
 // Minimap at the right edge (Figma 52:2109): a column of rounded squares, one per project in its own colour — the
 // active one 20 across, then 16 and 12 either side, 16 apart. They roll
 // along with the strip, growing as they near the middle.
-const TINTS = ["#0080ff", "#fe5e33", "#1ac51a", "#d1de23", "#fa54c5"]; // by project
+const yearOf = (i: number) => (reel[i].year ? `‘${reel[i].year}` : "");
 const TICK_GAP = 60; // ms between two scroll ticks
 const HOVER_AFTER = 250; // ms after one before a hover ticks again
 const DOT_SIZE = [16, 12, 8, 0]; // Figma px at 0, 1, 2, 3 places out
@@ -290,7 +290,7 @@ export function WorkReel() {
           else r.removeAttribute("aria-current");
         });
         if (name) name.textContent = reel[i].name;
-        if (year) year.textContent = `‘${reel[i].year}`;
+        if (year) year.textContent = yearOf(i);
         if (intro && intro.dataset.for !== String(i % projects.length)) {
           intro.dataset.for = String(i % projects.length);
           intro.textContent = reel[i].intro;
@@ -450,7 +450,7 @@ export function WorkReel() {
           const rad = `${((4 / sc) * u).toFixed(2)}px`;
           if (rad !== c.s) el.style.borderRadius = c.s = rad;
           const slot = at(kp + m);
-          const tint = TINTS[(slot % projects.length) % TINTS.length];
+          const tint = projects[slot % projects.length].tint;
           if (tint !== c.c) el.style.backgroundColor = c.c = tint;
           const r = String(slot);
           if (r !== c.r) el.dataset.row = c.r = r;
@@ -1224,7 +1224,7 @@ export function WorkReel() {
               data-year
               className="ml-[max(13.3px,calc(var(--u)*15.2))] font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.4] tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]"
             >
-              ‘{reel[FEATURED].year}
+              {yearOf(FEATURED)}
             </span>
           </div>
         </div>
