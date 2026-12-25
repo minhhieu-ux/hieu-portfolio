@@ -10,7 +10,7 @@ import { isDesktop } from "@/lib/screen";
 
 // The sidebar's game card, the same on every page: the mascot with a
 // "▶ Start game" pill below it (start-idle.tsx). Start
-// (or Space / tap) opens one of the three site games — falling blocks, snake,
+// (the button only, not the card) opens one of the three site games — falling blocks, snake,
 // brick breaker — picked at random, never the same one twice in a row (phones
 // and tablets: always the falling blocks). The
 // mascot is the hero of the brick breaker (the grid games have none).
@@ -88,7 +88,7 @@ function createRandomGame(api: GameApi): Game {
 export function HomeGame() {
   return (
     <GameShell
-      label="Mini game. Press Start, Space or tap to play."
+      label="Mini game. Press Start to play."
       storageKey="home-hi"
       idleHint=""
       overHint="Game over · space to retry"

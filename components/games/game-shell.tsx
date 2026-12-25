@@ -386,11 +386,12 @@ export function GameShell({
           !wrap.contains(t)
         )
           return;
-        // Keys start a run only while the card is pointed at or focused, so
-        // ↑ / Space keep scrolling the page panel (Work) otherwise.
+        // From the idle screen only Start begins a game (its own Space
+        // included). After one, keys retry while the card is pointed at or
+        // focused; ↑ / Space keep scrolling the page panel (Work) otherwise.
         if (
           state !== "running" &&
-          !wrap.matches(":hover") &&
+          (state === "idle" || !wrap.matches(":hover")) &&
           !wrap.contains(document.activeElement)
         )
           return;
@@ -446,7 +447,7 @@ export function GameShell({
     <div
       ref={wrapRef}
       data-game-status={status}
-      className={`absolute inset-0 cursor-pointer select-none ${
+      className={`absolute inset-0 select-none ${status === "idle" ? "" : "cursor-pointer"} ${
         // While playing, a drag steers the game instead of scrolling the page.
         status === "running" ? "touch-none" : "touch-manipulation"
       }`}
@@ -467,6 +468,8 @@ export function GameShell({
         pointerRef.current(
           e.clientX - e.currentTarget.getBoundingClientRect().left,
         );
+        // Idle: only the Start button begins a game, not the card round it.
+        if (status === "idle") return;
         // Let links and buttons inside the card (logo, Start) work normally.
         if ((e.target as HTMLElement).closest("a, button")) return;
         const r = e.currentTarget.getBoundingClientRect();
