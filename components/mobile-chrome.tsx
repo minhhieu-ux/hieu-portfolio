@@ -3,12 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import { HomeGame } from "@/components/games/home-game";
-import { useHanoiTime } from "@/components/local-time";
 import { Clock } from "@/components/widgets/clock";
 import { MusicDisc } from "@/components/widgets/music-disc";
 import { useDesktop } from "@/lib/use-desktop";
 import { useLeave } from "@/lib/leave";
+import { isPlaying, onMusicChange, toggleMusic } from "@/lib/music";
 import { email, navItems } from "@/lib/site";
 import { useWorkAside, useWorkOpen, workOpen } from "@/lib/work-open";
 import logo from "@/public/images/logo.svg";
@@ -17,8 +18,8 @@ import logo from "@/public/images/logo.svg";
 // matters comes first and what's touched gets the room. The page fills the
 // screen between two bars and is the only thing that scrolls (no page
 // scroll round a scrolling panel):
-//  - the top bar (56): the logo (back to Work), "Available" with the time in
-//    Hanoi, and the email as a 44 button; on tablets (from 640) the menu
+//  - the top bar (56): the logo (back to Work), "Available", and two 44 buttons,
+//    sound (the same switch as the disc) and email; on tablets (from 640) the menu
 //    sits in it too, as three 44-tall tabs;
 //  - on phones, the menu is a tab bar at the foot instead (56 tall, a third
 //    of the width each, clear of the home indicator), in the thumb's reach;
@@ -48,11 +49,44 @@ function Dot() {
   );
 }
 
+/** The site's sound, on and off: one switch with the disc at the end of
+ *  About. Waves while it's on, a cross while it's off. */
+function SoundButton() {
+  const on = useSyncExternalStore(onMusicChange, isPlaying, () => false);
+  return (
+    <button
+      type="button"
+      onClick={toggleMusic}
+      aria-pressed={on}
+      aria-label="Sound and music"
+      className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-black transition-colors active:bg-accent active:text-white"
+    >
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        aria-hidden
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M3.5 9.5v5h3.7l5.3 4.3V5.2L7.2 9.5z" />
+        {on ? (
+          <path d="M16 9a4.2 4.2 0 0 1 0 6M18.6 6.4a7.9 7.9 0 0 1 0 11.2" />
+        ) : (
+          <path d="m16.3 9.5 5 5m0-5-5 5" />
+        )}
+      </svg>
+    </button>
+  );
+}
+
 export function MobileTopBar() {
   const tabs = useTabs();
   const pathname = usePathname();
   const leave = useLeave();
-  const now = useHanoiTime();
   return (
     <header
       data-card
@@ -96,21 +130,20 @@ export function MobileTopBar() {
         ))}
       </nav>
 
-      {/* Available, and the time in Hanoi */}
+      {/* Available */}
       <p className="m-0 flex min-w-0 flex-1 items-center justify-end gap-2 font-ui text-[13px] leading-none whitespace-nowrap text-black sm:flex-none">
         <span aria-hidden className="relative flex size-1.5 shrink-0">
           <span className="absolute inset-0 rounded-full bg-accent motion-safe:animate-ping" />
           <span className="relative size-1.5 rounded-full bg-accent" />
         </span>
         <span>Available</span>
-        <span className="text-black/40">·</span>
-        <time className="text-black/50 tabular-nums">{now.slice(0, 5)}</time>
       </p>
 
+      <SoundButton />
       <a
         href={`mailto:${email}`}
         aria-label={`Email ${email}`}
-        className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-black transition-colors active:bg-accent active:text-white"
+        className="-ml-1.5 grid size-11 shrink-0 place-items-center rounded-full bg-white text-black transition-colors active:bg-accent active:text-white"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
           <rect
