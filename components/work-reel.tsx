@@ -1211,7 +1211,7 @@ export function WorkReel() {
           href={allProjects}
           data-enter
           onClick={(e) => leave(e, allProjects)}
-          className="group absolute right-[calc(var(--u)*20)] bottom-[calc(var(--u)*16)] z-[2] flex items-center gap-[calc(var(--u)*6)] narrow:top-3 narrow:right-3 narrow:bottom-auto narrow:h-11 narrow:justify-center narrow:rounded-full narrow:bg-white narrow:px-5 narrow:text-center narrow:text-[14px] font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-black outline-none focus-visible:text-accent"
+          className="group absolute right-[calc(var(--u)*20)] bottom-[calc(var(--u)*16)] z-[2] flex items-center gap-[calc(var(--u)*6)] narrow:inset-x-0 narrow:bottom-6 narrow:mx-auto narrow:w-fit narrow:h-11 narrow:justify-center narrow:rounded-full narrow:bg-white narrow:px-5 narrow:text-center narrow:text-[14px] font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-black outline-none focus-visible:text-accent"
         >
           <svg
             viewBox="0 0 24 24"
@@ -1246,8 +1246,8 @@ export function WorkReel() {
 
         {/* Narrow panels (phones, tablets) have no room for the list and
             the counter: the project in the middle, its number and year in
-            one pill, just clear of the hint of the last cover */}
-        <p className="pointer-events-none absolute bottom-12 left-1/2 z-[2] flex h-11 max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-3 rounded-full bg-white/85 px-4 backdrop-blur-sm whitespace-nowrap text-black wide:hidden">
+            one pill in the middle, on the cover it names */}
+        <p className="pointer-events-none absolute top-1/2 left-1/2 z-[2] flex h-11 max-w-[calc(100%-2rem)] -translate-1/2 items-center gap-3 rounded-full bg-white/85 px-4 backdrop-blur-sm whitespace-nowrap text-black wide:hidden">
           <span
             data-name
             className="truncate font-pixel text-pixel font-bold uppercase [text-box:trim-both_cap_alphabetic]"
