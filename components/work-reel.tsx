@@ -59,15 +59,20 @@ const SIZES: [number, number][] = [
   [279, 279 * SHAPE], // one away
   [153, 153 * SHAPE], // two or more away
 ];
-// Phones and tablets: five covers to a screen — the active one and one
-// either side whole, and only a hint of the next at the top and the foot.
-// Same shape; the scale is worked out from the panel's height (measure()).
+// Phones and tablets: on a tall screen five covers — the active one and one
+// either side whole, and only a hint of the next at the top and the foot. A
+// shorter screen doesn't shrink them to fit all five: the active one keeps
+// its size (SAFE) as long as it's whole with some room round it, and the
+// others run off the top and the foot. Same shape; see measure().
 const SIZES_NARROW: [number, number][] = [
   [380, 350],
   [228, 228 * SHAPE],
   [130, 130 * SHAPE],
 ];
 const HINT = 36; // CSS px of the outermost covers in view
+const SAFE_W = 0.79; // the active cover's least width, as a share of the panel's…
+const SAFE_MAX = 480; // …up to this, CSS px
+const SAFE_Y = 56; // CSS px kept above and below it (the squares, the counter)
 const ZOOM = 0.15; // the active cover sits a little larger in its frame (Figma: 616×410 in a 373-wide frame)
 const ROW = 21; // Figma px per name: Sixrow Bold 16 cap height (11) + gap 10
 // Minimap at the right edge (Figma 52:2109): a column of rounded squares, one per project in its own colour — the
@@ -269,9 +274,15 @@ export function WorkReel() {
         auto = small ? AUTO_SPEED_NARROW : AUTO_SPEED;
         if (small) {
           const tall = sizes[0][1] + 2 * sizes[1][1]; // the three whole ones
-          fit = Math.min(
-            (W - EDGE * 2) / sizes[0][0],
-            Math.max(0.5, (H - HINT * 2) / tall),
+          const [w0, h0] = sizes[0];
+          const five = (H - HINT * 2) / tall;
+          const safe = Math.min(
+            Math.min(W * SAFE_W, SAFE_MAX) / w0,
+            (H - SAFE_Y * 2) / h0,
+          );
+          fit = Math.max(
+            0.3,
+            Math.min((W - EDGE * 2) / w0, Math.max(five, safe)),
           );
         }
         BW = SIZES[0][0] * u * fit;
