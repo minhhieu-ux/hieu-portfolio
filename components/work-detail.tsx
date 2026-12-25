@@ -506,8 +506,9 @@ export function WorkDetail({
             {[details, credits].map((col, c) => (
               <dl
                 key={c}
-                // The team's column is 30% of this half; the facts take the rest.
-                className={`flex flex-col gap-[max(12px,calc(var(--u)*16))] ${c ? "w-[30%] shrink-0" : "min-w-0 flex-1"}`}
+                // Desktop: the team's column is 30% of this half, the facts
+                // take the rest. Below lg: half the card's width each.
+                className={`flex flex-col gap-[max(12px,calc(var(--u)*16))] min-w-0 flex-1 ${c ? "lg:w-[30%] lg:flex-none" : ""}`}
               >
                 {col.map(([k, v]) => (
                   <div

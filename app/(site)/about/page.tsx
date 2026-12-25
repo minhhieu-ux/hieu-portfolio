@@ -245,10 +245,15 @@ export default function AboutPage() {
                 ]}
               />
             </p>
-            <Row label="Capabilities" className="max-lg:order-6" lead="">
-              <ul className="m-0 flex list-none flex-col gap-[max(16px,calc(var(--u)*16))] p-0">
+            {/* On desktop its label stands on top, 16 above the list */}
+            <Row
+              label="Capabilities"
+              className="max-lg:order-6 lg:flex-col"
+              lead=""
+            >
+              <ul className={`m-0 list-none p-0 ${TRIM}`}>
                 {capabilities.map((c) => (
-                  <li data-flip key={c} className={TRIM}>
+                  <li data-flip key={c}>
                     {c}
                   </li>
                 ))}
