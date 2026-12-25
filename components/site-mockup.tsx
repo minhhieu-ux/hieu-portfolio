@@ -57,7 +57,7 @@ export function SiteMockup({ site }: { site: Site }) {
     const loads = new IntersectionObserver(
       ([e]) => {
         if (!e.isIntersecting) return;
-        if (el.clientHeight > el.clientWidth) setView("m");
+        if (el.clientHeight > el.clientWidth && !site.desktopOnly) setView("m");
         setNear(true);
         loads.disconnect();
       },
@@ -76,7 +76,7 @@ export function SiteMockup({ site }: { site: Site }) {
       loads.disconnect();
       shows.disconnect();
     };
-  }, []);
+  }, [site]);
 
   // A new page, or the other view: from its top.
   useEffect(() => {
@@ -327,38 +327,40 @@ export function SiteMockup({ site }: { site: Site }) {
               </button>
             ))}
           </div>
-          <div className="flex shrink-0 rounded-full bg-black/15 p-[max(2px,calc(var(--u)*3))]">
-            {(["d", "m"] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                aria-label={v === "d" ? "Desktop" : "Mobile"}
-                aria-pressed={view === v}
-                onClick={() => {
-                  setMenu(false);
-                  setView(v);
-                }}
-                className={`${pill} grid h-[max(32px,calc(var(--u)*30))] w-[max(38px,calc(var(--u)*40))] place-items-center ${view === v ? "bg-white text-black" : "hover:bg-white/15"}`}
-              >
-                <svg
-                  viewBox="0 0 16 16"
-                  aria-hidden
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="size-[max(16px,calc(var(--u)*16))]"
+          {!site.desktopOnly && (
+            <div className="flex shrink-0 rounded-full bg-black/15 p-[max(2px,calc(var(--u)*3))]">
+              {(["d", "m"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-label={v === "d" ? "Desktop" : "Mobile"}
+                  aria-pressed={view === v}
+                  onClick={() => {
+                    setMenu(false);
+                    setView(v);
+                  }}
+                  className={`${pill} grid h-[max(32px,calc(var(--u)*30))] w-[max(38px,calc(var(--u)*40))] place-items-center ${view === v ? "bg-white text-black" : "hover:bg-white/15"}`}
                 >
-                  {v === "d" ? (
-                    <path d="M2 3h12v8H2zM5.5 13.5h5" />
-                  ) : (
-                    <path d="M4.5 1.5h7v13h-7zM7.25 12.5h1.5" />
-                  )}
-                </svg>
-              </button>
-            ))}
-          </div>
+                  <svg
+                    viewBox="0 0 16 16"
+                    aria-hidden
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="size-[max(16px,calc(var(--u)*16))]"
+                  >
+                    {v === "d" ? (
+                      <path d="M2 3h12v8H2zM5.5 13.5h5" />
+                    ) : (
+                      <path d="M4.5 1.5h7v13h-7zM7.25 12.5h1.5" />
+                    )}
+                  </svg>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

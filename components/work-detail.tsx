@@ -396,7 +396,10 @@ export function WorkDetail({
   const details = (
     [
       ["Client", p.client],
-      ["Year", p.year ? String(p.year) : ""],
+      [
+        "Year",
+        [p.year, p.ongoing && "In progress"].filter(Boolean).join(" · "),
+      ],
       ["Studio", p.studio],
       // One to a line
       ["Services", [p.role, ...p.services].filter(Boolean).join("\n")],
@@ -465,7 +468,9 @@ export function WorkDetail({
             className="absolute inset-x-[max(12px,calc(var(--u)*16))] bottom-[max(12px,calc(var(--u)*16))] text-white"
           >
             <p className="font-ui text-[max(14px,calc(var(--u)*20))] leading-none tracking-[-0.01em]">
-              {[p.year, kindOf(p)].filter(Boolean).join(" · ")}
+              {[p.year, p.ongoing && "In progress", kindOf(p)]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
             <h2 className="mt-[max(6px,calc(var(--u)*8))] font-pixel text-[max(32px,calc(var(--u)*64))] leading-none font-bold tracking-[calc(var(--u)*-2)] uppercase">
               {p.name}
@@ -524,10 +529,11 @@ export function WorkDetail({
                   </div>
                 ))}
                 {!c && p.demo && (
-                  <div className="flex flex-col gap-[max(3px,calc(var(--u)*4))]">
+                  // The links side by side under the label
+                  <div className="flex flex-wrap gap-x-[max(14px,calc(var(--u)*16))] gap-y-[max(3px,calc(var(--u)*4))]">
                     <dt
                       data-flip
-                      className="text-[max(11px,calc(var(--u)*12))] sm:max-lg:text-[clamp(13px,1.6vw,16px)] font-medium text-black/40"
+                      className="w-full text-[max(11px,calc(var(--u)*12))] sm:max-lg:text-[clamp(13px,1.6vw,16px)] font-medium text-black/40"
                     >
                       Live demo
                     </dt>
@@ -568,7 +574,7 @@ export function WorkDetail({
         >
           <div
             data-pic={k}
-            className={`${CARD_CORNER} relative w-full overflow-clip bg-[#e4e4e4] ${"img" in pic ? "" : "aspect-[16/10] max-lg:aspect-[3/4.6] sm:max-lg:aspect-[4/3]"}`}
+            className={`${CARD_CORNER} relative w-full overflow-clip bg-[#e4e4e4] ${"img" in pic ? "" : "site" in pic && pic.site.desktopOnly ? "aspect-[16/10] max-lg:aspect-[4/3]" : "aspect-[16/10] max-lg:aspect-[3/4.6] sm:max-lg:aspect-[4/3]"}`}
             style={
               "img" in pic
                 ? { aspectRatio: `${pic.img.width} / ${pic.img.height}` }
@@ -588,6 +594,7 @@ export function WorkDetail({
                   alt=""
                   fill
                   sizes={STUDY_SIZES}
+                  decoding="sync" // no blank flash when it's drawn again (iOS)
                   loading={k < 2 ? "eager" : "lazy"} // the first ones are there at once
                   className="object-cover"
                 />

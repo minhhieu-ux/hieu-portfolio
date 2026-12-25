@@ -17,7 +17,7 @@ import { isDesktop } from "@/lib/screen";
 // the middle of the panel, their names listed on the left.
 // - Scrolling the panel runs through the projects, one snap point each. At
 //   rest the cover on the centre line is the active one, at full size
-//   380×350; its neighbours shrink to 279 and 153 wide, same shape. Frames touch,
+//   420×350; its neighbours shrink to 308 and 169 wide, same shape. Frames touch,
 //   no gaps.
 // - While it scrolls, the strip turns into the face of a wheel: every cover
 //   takes the active one's width and the strip bends round a horizontal
@@ -30,8 +30,10 @@ import { isDesktop } from "@/lib/screen";
 //   (not a step at a time). A cover under the mouse pauses it where it is
 //   (no drift on to the next project); it plays on as soon as the mouse
 //   leaves. It eases to a stop while a cover is open, and waits a few
-//   seconds after you scroll, click or press a key. It scrolls the panel for real, with the snap off; when it stops
-//   or you take over, the snap comes back on and settles the nearest one.
+//   seconds after you scroll, click or press a key. The glide only shifts the
+//   strip: the panel's own scroll stays put (writing it every frame makes
+//   iOS flicker, and fights the finger). When you take over, the strip eases
+//   on to the nearest project.
 // - Click a cover: it comes to the middle and opens out to fill the whole
 //   panel, then becomes the project's case study (components/
 //   work-detail.tsx): scroll on for the details. Back or Esc puts it back.
@@ -51,23 +53,24 @@ import { isDesktop } from "@/lib/screen";
 
 const STEP = 160; // Figma px of scrolling per project
 // Frame sizes in Figma px (× --u, so they scale with the viewport). The
-// active one is 380×350; every frame has its shape, so the covers inside
+// active one is 420×350 (6:5, wider than Figma's 380); every frame has its shape, so the covers inside
 // are all cropped alike — smaller frames are just smaller.
-const SHAPE = 350 / 380; // height / width
+const SHAPE = 350 / 420; // height / width
 const SIZES: [number, number][] = [
-  [380, 350], // active
-  [279, 279 * SHAPE], // one away
-  [153, 153 * SHAPE], // two or more away
+  [420, 350], // active
+  [308, 308 * SHAPE], // one away
+  [169, 169 * SHAPE], // two or more away
 ];
 // Phones and tablets: on a tall screen five covers — the active one and one
 // either side whole, and only a hint of the next at the top and the foot. A
 // shorter screen doesn't shrink them to fit all five: the active one keeps
 // its size (SAFE) as long as it's whole with some room round it, and the
 // others run off the top and the foot. Same shape; see measure().
+const SHAPE_NARROW = 350 / 380;
 const SIZES_NARROW: [number, number][] = [
   [380, 350],
-  [228, 228 * SHAPE],
-  [130, 130 * SHAPE],
+  [228, 228 * SHAPE_NARROW],
+  [130, 130 * SHAPE_NARROW],
 ];
 const HINT = 36; // CSS px of the outermost covers in view
 const SAFE_W = 0.79; // the active cover's least width, as a share of the panel's…
@@ -106,7 +109,7 @@ const BLUR_FROM = 0.3; // clear inside this share of the half-height
 const AUTO_SPEED = 0.3; // projects a second, when it plays by itself
 const AUTO_SPEED_NARROW = 0.2; // the same, on phones and tablets
 const AUTO_RAMP = 1.6; // 1/s: how gently it gets going and comes to rest
-const SETTLE = 6; // 1/s: how firmly a glide comes to rest on the next project (a critically damped spring)
+const SETTLE = 6; // 1/s: how quickly a glide cut short eases on to the nearest project
 const AUTO_REST = 3; // s without scrolling (or a click / key) before it glides again
 const AUTO_PAUSE = 14; // 1/s: how quickly it comes to a halt under the mouse (where it is)
 const AUTO_RESUME = 6; // 1/s: how quickly it gets back to speed once the mouse leaves
@@ -119,8 +122,9 @@ const OPEN_TIME = 0.75; // s to open a cover out to the panel
 const Z_CALM = "2"; // settling back after a hover
 const Z_HOVER = "3"; // under the cursor: above every other cover
 const Z_OPEN = "4"; // opened out to the panel
-const LAPS = 5; // laps of the list in the scroll length; we stay in the middle one
+const LAPS = 15; // laps of the list in the scroll length; we start in the middle one…
 const MID = Math.floor(LAPS / 2);
+const ROAM = 2; // …and go back to it only from further than this many laps out
 // Copies of the names in the list: enough to fill its height (390) above
 // and below the active one. Keep that height: the fade is drawn for it, and
 // a shorter list cuts into the active name.
@@ -201,6 +205,7 @@ export function WorkReel() {
 
       let u = 1;
       let tickedAt = 0; // the last scroll tick (detent, below)
+      let ticked = -1; // …and its project
       let across = false; // the minimap runs across the top (narrow panels)
       let W = 0;
       let H = 0;
@@ -208,6 +213,7 @@ export function WorkReel() {
       let BH = 0;
       let fit = 1; // shrinks the strip when the panel is narrower than the active cover
       let sizes = SIZES;
+      let shape = SHAPE;
       let auto = AUTO_SPEED;
       let rIn = 0; // the study's picture cards' corner (16, as every card)
       let pos = MID * N + FEATURED; // place on the centre line, in projects (laps included), fractional while moving
@@ -251,7 +257,11 @@ export function WorkReel() {
       }));
 
       const stepPx = () => STEP * u;
-      const target = () => scroller.scrollTop / stepPx();
+      // Where the strip is headed: the scroll, plus what the glide has added
+      // (`shift`, whole projects unless it's gliding or settling to `rest`).
+      let shift = 0;
+      let rest = 0;
+      const target = () => scroller.scrollTop / stepPx() + shift;
       const at = (i: number) => ((i % N) + N) % N; // place → project
 
       const measure = () => {
@@ -267,10 +277,11 @@ export function WorkReel() {
           ) * u;
         W = stage.clientWidth;
         H = stage.clientHeight;
-        fit = Math.min(1, Math.max(0.2, (W - EDGE * 2) / (SIZES[0][0] * u)));
         const small = !isDesktop();
         across = small;
         sizes = small ? SIZES_NARROW : SIZES;
+        shape = small ? SHAPE_NARROW : SHAPE;
+        fit = Math.min(1, Math.max(0.2, (W - EDGE * 2) / (sizes[0][0] * u)));
         auto = small ? AUTO_SPEED_NARROW : AUTO_SPEED;
         if (small) {
           const tall = sizes[0][1] + 2 * sizes[1][1]; // the three whole ones
@@ -285,8 +296,8 @@ export function WorkReel() {
             Math.min((W - EDGE * 2) / w0, Math.max(five, safe)),
           );
         }
-        BW = SIZES[0][0] * u * fit;
-        BH = BW * SHAPE;
+        BW = sizes[0][0] * u * fit;
+        BH = BW * shape;
         drawn = NaN;
         // Radius that puts the panel's edges at WHEEL_EDGE round the wheel,
         // in perspective: R·sinA·P / (P + R(1 − cosA)) = H/2.
@@ -344,9 +355,9 @@ export function WorkReel() {
         const ws: number[] = [];
         for (let m = lo; m <= hi; m++) {
           const [w] = sizeAt(m - t, sizes);
-          const ww = (w + (SIZES[0][0] - w) * same) * s;
+          const ww = (w + (sizes[0][0] - w) * same) * s;
           ws.push(ww);
-          hs.push(ww * SHAPE); // same shape while the widths even out too
+          hs.push(ww * shape); // same shape while the widths even out too
         }
         const ys: number[] = new Array(N);
         const z0 = -lo; // index of m = 0
@@ -480,26 +491,11 @@ export function WorkReel() {
           const dt = Math.min(deltaMs / 1000, 0.05);
           const free =
             open.i < 0 &&
+            !held &&
             !document.hidden &&
             (performance.now() - touchedAt) / 1000 > AUTO_REST;
-          if (gliding && !free) {
-            // Coming to rest: a spring carries it on to the next project,
-            // so snap comes back on with nothing left to move (no jolt).
-            const step = stepPx();
-            const to = Math.ceil(virt / step - 0.02) * step;
-            let v = speed * step;
-            v += (SETTLE * SETTLE * (to - virt) - 2 * SETTLE * v) * dt;
-            const nv = Math.min(to, virt + Math.max(0, v) * dt);
-            pos += (nv - virt) / step;
-            virt = nv;
-            speed = Math.max(0, v) / step;
-            scroller.scrollTop = virt;
-            if (to - virt < 0.5) {
-              scroller.scrollTop = to;
-              speed = 0;
-              land();
-            }
-          } else if (!free || (hovering && !gliding)) speed = 0;
+          if (gliding && !free) touched();
+          else if (!free || (hovering && !gliding)) speed = 0;
           else {
             // Gets going gently; under the mouse it halts where it is
             // (no spring on to the next project, the snap stays off) and
@@ -513,22 +509,19 @@ export function WorkReel() {
                 : AUTO_RAMP;
             speed +=
               ((hovering ? 0 : auto) - speed) * (1 - Math.exp(-rate * dt));
-            // Real scrolling, snap off while it glides.
-            if (!gliding) {
-              gliding = true;
-              virt = scroller.scrollTop;
-              scroller.style.scrollSnapType = "none";
-            }
-            virt += speed * dt * stepPx();
-            scroller.scrollTop = virt;
-            pos += speed * dt; // the glide itself doesn't lag (no bend, no blur)
-            // Keep to the middle lap as it goes.
-            if (Math.floor(target() / N) > MID) {
-              virt -= N * stepPx();
-              scroller.scrollTop = virt;
-              pos -= N;
-              drawn = NaN;
-            }
+            // The glide itself doesn't lag (no bend, no blur).
+            gliding = true;
+            shift += speed * dt;
+            pos += speed * dt;
+          }
+          if (!gliding && shift !== rest) {
+            const left = rest - shift;
+            const d =
+              Math.abs(left) < 0.0005
+                ? left
+                : left * (1 - Math.exp(-SETTLE * dt));
+            shift = d === left ? rest : shift + d;
+            pos += d;
           }
         }
         const goal = target();
@@ -549,16 +542,19 @@ export function WorkReel() {
             (1 - Math.exp(-SPIN_EASE * dt));
           if (spin < 0.001) spin = 0;
         }
-        // Blur at the two ends, with the speed (how far the strip lags).
-        blurNow =
-          Math.round(
-            Math.max(
-              BLUR_REST,
-              calm
-                ? 0
-                : Math.min(BLUR_MAX, Math.abs(goal - pos) * BLUR_PER_SPEED),
-            ) * 2,
-          ) / 2;
+        // Blur at the two ends, with the speed (how far the strip lags). Not
+        // on phones and tablets: a filter coming and going on a moving layer
+        // flickers on iOS.
+        blurNow = across
+          ? 0
+          : Math.round(
+              Math.max(
+                BLUR_REST,
+                calm
+                  ? 0
+                  : Math.min(BLUR_MAX, Math.abs(goal - pos) * BLUR_PER_SPEED),
+              ) * 2,
+            ) / 2;
         // A new project on the centre line: the names and squares step to it.
         const to = Math.round(pos);
         if (to !== page.to) {
@@ -586,12 +582,13 @@ export function WorkReel() {
       let resuming = false; // back from a hover pause: up to speed quickly
       let speed = 0; // projects a second
       let gliding = false;
-      let virt = 0; // scrollTop while gliding, unrounded
-      // Snap back on: the scroll settles on the nearest project.
+      let held = false; // a finger on the strip
+      // The glide ends: the strip settles on the nearest project.
       const land = () => {
         if (!gliding) return;
         gliding = false;
-        scroller.style.scrollSnapType = "";
+        rest = Math.round(shift);
+        ticked = at(Math.round(target())); // (the glide's own steps don't tick)
       };
       const touched = () => {
         touchedAt = performance.now();
@@ -820,29 +817,30 @@ export function WorkReel() {
 
       // To project i, the shortest way round from where we are.
       const go = (i: number) => {
+        shift = rest = Math.round(shift);
         const d = gsap.utils.wrap(-N / 2, N / 2, i - target());
         scroller.scrollTo({
-          top: Math.round(target() + d) * stepPx(),
+          top: (Math.round(target() + d) - shift) * stepPx(),
           behavior: "instant",
         });
       };
 
-      // Back to the middle lap once scrolling stops (same project, same
-      // look), so the loop never runs out.
+      // Back to the middle lap once scrolling stops, when it has wandered
+      // off, so the loop never runs out: the shift makes up for it, so the
+      // strip itself doesn't move.
       let settle = 0;
       const recentre = () => {
-        if (gliding) return; // the glide keeps to the middle lap itself
-        const lap = Math.floor(target() / N);
-        if (lap === MID) return;
-        const shift = (MID - lap) * N;
-        scroller.scrollTop += shift * stepPx();
-        pos += shift;
-        drawn = NaN;
+        if (held) return;
+        const lap = Math.floor(scroller.scrollTop / stepPx() / N);
+        if (Math.abs(lap - MID) <= ROAM) return;
+        const by = (MID - lap) * N;
+        scroller.scrollTop += by * stepPx();
+        shift -= by;
+        rest -= by;
       };
       // A tick for each project that passes the middle while the visitor
       // scrolls (not while the strip glides by itself);
       // at most one every TICK_GAP, so a hard flick doesn't buzz.
-      let ticked = -1;
       const detent = () => {
         const i = at(Math.round(target()));
         if (i === ticked) return;
@@ -855,6 +853,7 @@ export function WorkReel() {
         play("scroll");
       };
       const onScroll = () => {
+        touched(); // only ever the visitor's (or a jump): the glide doesn't scroll
         detent();
         window.clearTimeout(settle);
         // After the snap has finished (scrollend), or a pause where that
@@ -875,6 +874,12 @@ export function WorkReel() {
         // (they'd close it as soon as it opened).
         if ((e.target as Element | null)?.closest?.("[role=dialog]")) return;
         touched();
+      };
+
+      // A finger down holds the glide for as long as it stays.
+      const onTouch = (e: TouchEvent) => {
+        held = e.touches.length > 0;
+        byUser(e);
       };
 
       // Click a cover: it opens out from where it is (again: back). A
@@ -920,7 +925,9 @@ export function WorkReel() {
       stage.addEventListener("pointerleave", onOut);
       stripMoved = onStripMove;
       scroller.addEventListener("wheel", byUser, { passive: true });
-      scroller.addEventListener("touchstart", byUser, { passive: true });
+      scroller.addEventListener("touchstart", onTouch, { passive: true });
+      scroller.addEventListener("touchend", onTouch, { passive: true });
+      scroller.addEventListener("touchcancel", onTouch, { passive: true });
       window.addEventListener("keydown", onKey);
       scroller.addEventListener("keydown", byUser);
 
@@ -933,7 +940,7 @@ export function WorkReel() {
           // Under an open cover: stay on it.
           go(open.i);
           pos = target();
-        } else scroller.scrollTop = keep * stepPx();
+        } else scroller.scrollTop = (keep - shift) * stepPx();
         render();
       });
 
@@ -984,7 +991,8 @@ export function WorkReel() {
               autoAlpha: 0,
               yPercent: 14,
               scale: 0.9,
-              filter: "blur(12px)",
+              // (not on phones and tablets: see blurNow)
+              ...(isDesktop() ? { filter: "blur(12px)" } : {}),
               duration: 1.4,
               ease: "expo.out",
               clearProps: "filter,scale",
@@ -1026,7 +1034,9 @@ export function WorkReel() {
         stripMoved = () => {};
         cancelAnimationFrame(reaim);
         scroller.removeEventListener("wheel", byUser);
-        scroller.removeEventListener("touchstart", byUser);
+        scroller.removeEventListener("touchstart", onTouch);
+        scroller.removeEventListener("touchend", onTouch);
+        scroller.removeEventListener("touchcancel", onTouch);
         window.removeEventListener("keydown", onKey);
         scroller.removeEventListener("keydown", byUser);
         scroller.removeEventListener("scroll", onScroll);
@@ -1039,8 +1049,7 @@ export function WorkReel() {
         frames.forEach((f) => delete f.dataset.hot);
         scroller.style.overflowY = "";
         // Hidden (another page) or gone: the next visit starts closed, with
-        // snap on and nothing stacked.
-        scroller.style.scrollSnapType = "";
+        // nothing stacked.
         if (layer) layer.style.zIndex = "";
         frames.forEach((f, i) => {
           f.style.zIndex = "";
@@ -1091,7 +1100,8 @@ export function WorkReel() {
                         [data-hot] on the hovered frame */}
                     <div
                       data-zoom
-                      className="absolute inset-0 transition-[filter] duration-[450ms] ease-out [[data-hover]_[data-frame]:not([data-hot])_&]:[filter:blur(calc(var(--u)*6))]"
+                      // (its own layer on touch screens: the zoom never redraws the picture)
+                      className="absolute inset-0 narrow:will-change-transform transition-[filter] duration-[450ms] ease-out [[data-hover]_[data-frame]:not([data-hot])_&]:[filter:blur(calc(var(--u)*6))]"
                     >
                       <Image
                         src={p.cover}
@@ -1099,6 +1109,7 @@ export function WorkReel() {
                         fill
                         sizes="(min-width: 1024px) and (orientation: landscape) 75vw, 100vw"
                         loading="eager" // ready before the glide brings them in (5 pictures, each twice)
+                        decoding="sync" // never drawn blank first
                         fetchPriority={i === FEATURED ? "high" : undefined}
                         className="object-cover"
                       />
@@ -1189,7 +1200,7 @@ export function WorkReel() {
         >
           <div
             data-enter
-            className="pointer-events-auto narrow:rounded-full narrow:bg-white/10 narrow:px-1 narrow:backdrop-blur-md"
+            className="pointer-events-auto narrow:rounded-full narrow:bg-white/25 narrow:px-1"
           >
             <div className="relative h-[calc(var(--u)*176)] w-5 narrow:h-9 narrow:w-36">
               {Array.from({ length: DOTS }, (_, j) => (
@@ -1213,7 +1224,7 @@ export function WorkReel() {
             corner instead, 16 in and up. (Placed by its wrapper, without
             transforms: GSAP animates the inner one and would keep the
             desktop's centring after a resize.) */}
-        <div className="pointer-events-none absolute inset-y-0 left-[calc(50%-var(--u)*(190+112+53))] z-[2] flex items-center narrow:bottom-4 narrow:left-4 narrow:items-end">
+        <div className="pointer-events-none absolute inset-y-0 left-[calc(50%-var(--u)*(210+112+53))] z-[2] flex items-center narrow:bottom-4 narrow:left-4 narrow:items-end">
           <div
             data-enter
             className="flex flex-col items-start gap-[calc(var(--u)*4)] whitespace-nowrap"
@@ -1283,14 +1294,16 @@ export function WorkReel() {
           data-intro
           data-enter
           data-for={FEATURED % projects.length}
-          className="pointer-events-none absolute top-1/2 left-[calc(50%+var(--u)*(190+112))] z-[2] m-0 line-clamp-4 w-[calc(var(--u)*261)] -translate-y-1/2 font-ui text-[max(14px,calc(var(--u)*16))] leading-[1.2] font-medium tracking-[-0.01em] text-black/60 narrow:hidden"
+          className="pointer-events-none absolute top-1/2 left-[calc(50%+var(--u)*(210+112))] z-[2] m-0 line-clamp-4 w-[calc(var(--u)*261)] -translate-y-1/2 font-ui text-[max(14px,calc(var(--u)*16))] leading-[1.2] font-medium tracking-[-0.01em] text-black/60 narrow:hidden"
         >
           {reel[FEATURED].intro}
         </p>
 
         {/* Narrow panels (phones, tablets) have no room for the list: the
-            name of the project in the middle, in a pill on its cover */}
-        <p className="pointer-events-none absolute top-1/2 left-1/2 z-[2] flex h-11 max-w-[calc(100%-2rem)] -translate-1/2 items-center gap-3 rounded-full bg-white/85 px-4 backdrop-blur-sm whitespace-nowrap text-black wide:hidden">
+            name of the project in the middle, in a pill on its cover. (Plain
+            fills here and behind the squares above: a backdrop blur over
+            the moving covers flickers on iOS.) */}
+        <p className="pointer-events-none absolute top-1/2 left-1/2 z-[2] flex h-11 max-w-[calc(100%-2rem)] -translate-1/2 items-center gap-3 rounded-full bg-white/90 px-4 whitespace-nowrap text-black wide:hidden">
           <span
             data-name
             // (room above the caps, or truncating cuts Vietnamese accents off)

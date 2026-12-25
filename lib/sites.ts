@@ -25,6 +25,8 @@ export type Site = {
   /** The header lies over the page's top and scrolls away with it: it's in
    *  the tiles, there are no -bar files. */
   float?: boolean;
+  /** Shown on desktop only: no mobile view to switch to (no m files). */
+  desktopOnly?: boolean;
   pages: SitePage[];
   /** A one-page site's sections, in place of pages: where each starts, in the
    *  tiles' px from the top. */
@@ -341,20 +343,67 @@ export const vietsonSite: Site = {
   width: { d: 1920, m: 786 },
   bar: { d: 100, m: 120 },
   float: true,
+  desktopOnly: true,
   pages: [
     {
       id: "home",
       label: "Home",
       d: tiles(2400, 5, 2040),
-      m: tiles(3000, 8, 1560),
+      m: [],
     },
     {
       id: "about",
       label: "About",
       d: tiles(2400, 4, 120),
-      m: tiles(3000, 5, 2040),
+      m: [],
     },
   ],
-  links: { d: [["home", 0, 34]], m: [["home", 0, 60]] },
+  links: { d: [["home", 0, 34]], m: [] },
   menu: [85, 15],
+};
+
+export const lamluuSite: Site = {
+  name: "Lam Luu",
+  url: "lamsaving.com",
+  base: "/images/work/lam-luu/site",
+  color: "#c8201f",
+  backdrop: "/images/work/lam-luu/blur.webp",
+  width: { d: 1920, m: 786 },
+  bar: { d: 76, m: 330 },
+  float: true,
+  pages: [
+    {
+      id: "home",
+      label: "Home",
+      d: tiles(2400, 1, 1363),
+      m: tiles(3000, 1, 2010),
+    },
+    {
+      id: "hunter",
+      label: "Hunter x Hunter",
+      d: tiles(2400, 2, 503),
+      m: tiles(3000, 2, 328),
+    },
+    {
+      id: "onair",
+      label: "On Air",
+      d: tiles(2400, 2, 499),
+      m: tiles(3000, 2, 124),
+    },
+    {
+      id: "sculpture",
+      label: "Sculpture",
+      d: tiles(2400, 2, 1182),
+      m: tiles(3000, 2, 690),
+    },
+  ],
+  links: {
+    d: [
+      ["home", 0.5, 7],
+      ["home", 77.5, 4],
+      ["hunter", 83.5, 4],
+    ],
+    m: [["home", 2, 32]],
+  },
+  menu: [50, 48],
 };

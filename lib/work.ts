@@ -125,7 +125,6 @@ import arctos17 from "@/public/images/work/arctos/17.webp";
 import arctos18 from "@/public/images/work/arctos/18.webp";
 import vietsonCover from "@/public/images/work/viet-son/cover.webp";
 import vietson01 from "@/public/images/work/viet-son/01.webp";
-import vietson02 from "@/public/images/work/viet-son/02.webp";
 import vietson03 from "@/public/images/work/viet-son/03.webp";
 import vietson04 from "@/public/images/work/viet-son/04.webp";
 import vietson05 from "@/public/images/work/viet-son/05.webp";
@@ -135,15 +134,29 @@ import vietson08 from "@/public/images/work/viet-son/08.webp";
 import vietson09 from "@/public/images/work/viet-son/09.webp";
 import vietson10 from "@/public/images/work/viet-son/10.webp";
 import vietson11 from "@/public/images/work/viet-son/11.webp";
-import vietson12 from "@/public/images/work/viet-son/12.webp";
 import vietson13 from "@/public/images/work/viet-son/13.webp";
 import vietson14 from "@/public/images/work/viet-son/14.webp";
 import vietson15 from "@/public/images/work/viet-son/15.webp";
 import vietson16 from "@/public/images/work/viet-son/16.webp";
+import lamluuCover from "@/public/images/work/lam-luu/cover.webp";
+import lamluu01 from "@/public/images/work/lam-luu/01.webp";
+import lamluu02 from "@/public/images/work/lam-luu/02.webp";
+import lamluu03 from "@/public/images/work/lam-luu/03.webp";
+import lamluu04 from "@/public/images/work/lam-luu/04.webp";
+import lamluu05 from "@/public/images/work/lam-luu/05.webp";
+import lamluu06 from "@/public/images/work/lam-luu/06.webp";
+import lamluu07 from "@/public/images/work/lam-luu/07.webp";
+import lamluu08 from "@/public/images/work/lam-luu/08.webp";
+import lamluu09 from "@/public/images/work/lam-luu/09.webp";
+import lamluu10 from "@/public/images/work/lam-luu/10.webp";
+import lamluu11 from "@/public/images/work/lam-luu/11.webp";
+import lamluu12 from "@/public/images/work/lam-luu/12.webp";
+import lamluu13 from "@/public/images/work/lam-luu/13.webp";
 import { ctvtlApp, tidiApp, type App } from "@/lib/apps";
 import {
   arctosSite,
   infilogisSite,
+  lamluuSite,
   powershopSite,
   teslaSite,
   vietsonSite,
@@ -171,6 +184,8 @@ export type Project = {
   gallery: Picture[]; // in this order
   client?: string;
   year?: number;
+  /** Still being worked on: "In progress" beside its year. */
+  ongoing?: boolean;
   role?: string;
   studio?: string;
   /** Pages to open in a new tab, under "Live demo". */
@@ -202,6 +217,8 @@ export const projects: Project[] = [
     cover: oreeCover,
     tint: "#e8b41a",
     client: "Orée",
+    year: 2026,
+    ongoing: true,
     role: "Designer",
     services: ["Brand identity", "Logo", "Packaging", "Poster"],
     intro:
@@ -364,7 +381,7 @@ export const projects: Project[] = [
     client: "Viet Son",
     year: 2026,
     role: "Designer",
-    services: ["Website", "UI design", "Motion", "Responsive"],
+    services: ["Website", "UI design", "Motion"],
     intro:
       "A website for Viet Son, an EPC contractor and steel structure maker since 2004. A crane sets a beam in place as you scroll, blocks of steel build every heading, and the four panes of the logo open onto the factory floor, the projects and the people behind them.",
     demo: [["Website", "https://vietson-web.vercel.app/en/"]],
@@ -372,7 +389,6 @@ export const projects: Project[] = [
       { site: vietsonSite },
       { img: vietson01 },
       { img: vietson09 },
-      { img: vietson02 },
       { img: vietson03 },
       { img: vietson05 },
       { img: vietson04 },
@@ -380,12 +396,39 @@ export const projects: Project[] = [
       { img: vietson06 },
       { img: vietson13 },
       { img: vietson10 },
-      { img: vietson12 },
       { img: vietson14 },
       { img: vietson08 },
       { img: vietson15 },
       { img: vietson11 },
       { img: vietson16 },
+    ],
+  },
+  {
+    name: "Lam Luu",
+    cover: lamluuCover,
+    tint: "#3a4150",
+    client: "Lam Luu",
+    year: 2026, // from the films' dates: check
+    role: "Designer",
+    services: ["Website", "Framer", "Responsive"],
+    intro:
+      "A portfolio for Lam Luu, a director of photography. Moving footage opens the page, and every film gets a page of its own: full-width stills, the whole crew's credits and nothing in the way of the picture.",
+    demo: [["Website", "https://lamsaving.com/"]],
+    gallery: [
+      { site: lamluuSite },
+      { img: lamluu01 },
+      { img: lamluu03 },
+      { img: lamluu02 },
+      { img: lamluu04 },
+      { img: lamluu05 },
+      { img: lamluu06 },
+      { img: lamluu10 },
+      { img: lamluu11 },
+      { img: lamluu09 },
+      { img: lamluu07 },
+      { img: lamluu08 },
+      { img: lamluu12 },
+      { img: lamluu13 },
     ],
   },
   {
