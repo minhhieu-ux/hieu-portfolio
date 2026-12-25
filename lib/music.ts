@@ -18,7 +18,7 @@ const BARS = 4;
 const SWING = 0.18; // delay of every off-beat 16th, as a share of a step
 const LOOKAHEAD = 0.25; // s scheduled ahead
 const TICK_MS = 60;
-const VOLUME = 0.14; // kept low: background under the sound effects
+const VOLUME = 0.098; // kept low: background under the sound effects
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
