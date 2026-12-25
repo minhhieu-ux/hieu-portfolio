@@ -75,6 +75,7 @@ const ROW = 21; // Figma px per name: Sixrow Bold 16 cap height (11) + gap 10
 // along with the strip, growing as they near the middle.
 const TINTS = ["#0080ff", "#fe5e33", "#1ac51a", "#d1de23", "#fa54c5"]; // by project
 const TICK_GAP = 60; // ms between two scroll ticks
+const HOVER_AFTER = 250; // ms after one before a hover ticks again
 const DOT_SIZE = [16, 12, 8, 0]; // Figma px at 0, 1, 2, 3 places out
 const DOT_AT = [0, 30, 56, 72]; // centre offset at 0, 1, 2, 3 places out (16 apart)
 const DOTS = 7; // drawn: three either side of the middle
@@ -189,6 +190,7 @@ export function WorkReel() {
       if (N < 2) return;
 
       let u = 1;
+      let tickedAt = 0; // the last scroll tick (detent, below)
       let across = false; // the minimap runs across the top (narrow panels)
       let W = 0;
       let H = 0;
@@ -218,7 +220,9 @@ export function WorkReel() {
         if (i >= 0) {
           frames[i].dataset.hot = "";
           stage.dataset.hover = "";
-          play("hover"); // a soft tick for each cover you move onto
+          // A soft tick for each cover you move onto (scrolled under a
+          // still mouse, the scroll's own tick is enough).
+          if (performance.now() - tickedAt > HOVER_AFTER) play("hover");
         } else delete stage.dataset.hover;
         setActive(shown());
       };
@@ -819,18 +823,17 @@ export function WorkReel() {
         pos += shift;
         drawn = NaN;
       };
-      // Phones and tablets: a tick for each project that passes the middle
-      // while the visitor scrolls (not while the strip glides by itself);
+      // A tick for each project that passes the middle while the visitor
+      // scrolls (not while the strip glides by itself);
       // at most one every TICK_GAP, so a hard flick doesn't buzz.
       let ticked = -1;
-      let tickedAt = 0;
       const detent = () => {
         const i = at(Math.round(target()));
         if (i === ticked) return;
         const first = ticked < 0;
         ticked = i;
         const now = performance.now();
-        if (first || gliding || open.i >= 0 || isDesktop()) return;
+        if (first || gliding || open.i >= 0) return;
         if (now - tickedAt < TICK_GAP) return;
         tickedAt = now;
         play("scroll");
