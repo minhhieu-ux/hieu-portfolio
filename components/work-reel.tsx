@@ -1097,8 +1097,13 @@ export function WorkReel() {
         {/* Names: Sixrow Bold 16, tracking 2%, 10 apart, 24 from the left edge */}
         <div
           data-list
-          className="absolute top-1/2 left-6 h-97.5 w-60 -translate-y-1/2 narrow:sr-only"
-          style={{ maskImage: FADE, WebkitMaskImage: FADE }}
+          className="absolute top-1/2 left-6 w-60 -translate-y-1/2 narrow:sr-only"
+          style={{
+            // Never so tall that a name shows twice as the list loops
+            height: `calc(var(--u) * ${Math.min(390, (reel.length - 1) * ROW)})`,
+            maskImage: FADE,
+            WebkitMaskImage: FADE,
+          }}
         >
           <ol
             data-track
@@ -1108,16 +1113,9 @@ export function WorkReel() {
             {[0, 1, 2].flatMap((copy) =>
               reel.map((p, i) =>
                 copy === 1 ? (
-                  // The strip runs the projects round twice: the second round
-                  // is for show (and click), like the run-on copies.
-                  <li
-                    key={i}
-                    aria-hidden={i >= projects.length || undefined}
-                    className="flex h-5.25 items-center"
-                  >
+                  <li key={i} className="flex h-5.25 items-center">
                     <button
                       type="button"
-                      tabIndex={i >= projects.length ? -1 : undefined}
                       data-row={i}
                       className="cursor-pointer font-pixel text-pixel font-bold tracking-[0.02em] whitespace-nowrap text-black uppercase transition-colors duration-300 hover:text-accent focus-visible:text-accent focus-visible:underline focus-visible:decoration-2 focus-visible:underline-offset-4 focus-visible:outline-none"
                     >

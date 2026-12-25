@@ -277,9 +277,9 @@ export const projects: Project[] = [
 /** What kind of work it was, in a word or two (or that it's on its way). */
 export const kindOf = (p: Project) => (p.soon ? "Coming soon" : p.services[0]);
 
-/** The strip on the Work page: the projects round twice, so the wheel is
- *  always full. A slot's project is projects[slot % projects.length]. */
-export const reel: Project[] = [...projects, ...projects];
+/** The strip on the Work page: each project once, in a loop. The wheel needs
+ *  eight or so to stay full. */
+export const reel: Project[] = projects;
 
 /** The slot in focus when the page opens. */
 export const FEATURED = 0;

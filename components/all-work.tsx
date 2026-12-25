@@ -12,11 +12,10 @@ import { whenLoaded } from "@/lib/preload";
 import { workOpen } from "@/lib/work-open";
 import { WorkDetail } from "./work-detail";
 
-// All projects (Figma 69:3939). Twelve cards in three columns of four,
+// All projects (Figma 69:3939). Every project once, in three columns,
 // 4 apart, running to the panel's sides; each column has its own run of
 // heights (Figma: 350·509·350·350 / 509·509·350·389 / 389·509·389·509) so
-// the columns stagger. Until lib/work.ts has twelve projects, the ones it
-// has fill the twelve places in turn. Phones: one column, tablets: two,
+// the columns stagger. Phones: one column, tablets: two,
 // in order, every picture 4:3 with its line always shown (from the design
 // review: big tap targets, nothing behind a hover).
 // A card (Figma 70:5957): at rest only its cover, rounded
@@ -35,7 +34,6 @@ const HEIGHTS = [
   [509, 509, 350, 389],
   [389, 509, 389, 509],
 ];
-const PLACES = 12;
 const COLUMNS = 3;
 const OPEN_TIME = 0.9; // s, as Work's
 
@@ -51,14 +49,7 @@ const corner = (el: HTMLElement) =>
 export function AllWork() {
   const ref = useRef<HTMLDivElement>(null);
   const leave = useLeave();
-  const shown = Array.from(
-    { length: Math.max(PLACES, projects.length) },
-    (_, n) => ({
-      p: projects[n % projects.length],
-      i: n % projects.length,
-      n,
-    }),
-  );
+  const shown = projects.map((p, i) => ({ p, i, n: i }));
   // Dealt round the columns in order, so the first ones sit across the top.
   const columns = Array.from({ length: COLUMNS }, (_, c) =>
     shown.filter((_, k) => k % COLUMNS === c),
