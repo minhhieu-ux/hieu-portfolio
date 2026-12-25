@@ -164,7 +164,7 @@ export default function AboutPage() {
             <Row label="Clients & collaborations" className="max-lg:order-5">
               {/* (text-pretty: with the plain wrap Chrome sets the
                   trimmed first line 3px off from the rest) */}
-              <p className={`m-0 max-lg:text-pretty ${TRIM}`}>
+              <p className={`m-0 leading-[1.32] max-lg:text-pretty ${TRIM}`}>
                 <Lines
                   lines={[
                     "Tesla Education, Viettel, FPT,",
@@ -196,7 +196,7 @@ export default function AboutPage() {
                     >
                       {place}
                     </a>
-                    <span className={TRIM}>{years}</span>
+                    <span className={`text-black/40 ${TRIM}`}>{years}</span>
                   </li>
                 ))}
               </ul>
