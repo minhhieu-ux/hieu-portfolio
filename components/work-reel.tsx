@@ -179,7 +179,6 @@ export function WorkReel() {
       const count = stage.querySelector<HTMLElement>("[data-count]");
       const name = stage.querySelector<HTMLElement>("[data-name]");
       const year = stage.querySelector<HTMLElement>("[data-year]");
-      const meta = stage.querySelector<HTMLElement>("[data-meta]");
       const intro = stage.querySelector<HTMLElement>("[data-intro]");
       const calm = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
@@ -300,8 +299,6 @@ export function WorkReel() {
         }
         const nth = String((i % projects.length) + 1).padStart(2, "0");
         if (count) count.textContent = nth;
-        if (meta)
-          meta.textContent = `${nth}/${String(projects.length).padStart(2, "0")} · ‘${reel[i].year}`;
       };
 
       let stripMoved = () => {}; // re-checks the hovered cover (set below)
@@ -1172,10 +1169,11 @@ export function WorkReel() {
             of the active cover (as the intro on the other side) at its
             Figma width (48). Held by its left edge: when the figures change
             width only "/05" shifts; the year stands on its own line, at a
-            fixed place (the width of "02"). */}
+            fixed place (the width of "02"). Narrow panels: the bottom left
+            corner instead, 16 in and up. */}
         <div
           data-enter
-          className="pointer-events-none absolute top-1/2 left-[calc(50%-var(--u)*(190+112+53))] z-[2] flex -translate-y-1/2 flex-col items-start gap-[calc(var(--u)*4)] whitespace-nowrap narrow:hidden"
+          className="pointer-events-none absolute top-1/2 left-[calc(50%-var(--u)*(190+112+53))] z-[2] flex -translate-y-1/2 flex-col items-start gap-[calc(var(--u)*4)] whitespace-nowrap narrow:top-auto narrow:bottom-4 narrow:left-4 narrow:translate-y-0"
         >
           <span className="flex items-start">
             <span
@@ -1200,7 +1198,9 @@ export function WorkReel() {
             Instrument Sans Medium 14: "Scroll down" (40%) on the left, the
             link to all projects on the right — no arrow at rest; on hover
             its underline runs again from the left and the arrow draws in
-            (and undraws when the mouse leaves). */}
+            (and undraws when the mouse leaves). Narrow panels: the counter
+            takes the left corner, the link the right one, 16 in, no arrow
+            (its touch area runs 16 past it all round). */}
         <p
           data-enter
           className="pointer-events-none absolute bottom-[calc(var(--u)*16)] left-[calc(var(--u)*20)] z-[2] m-0 font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-black/40 narrow:hidden"
@@ -1211,7 +1211,7 @@ export function WorkReel() {
           href={allProjects}
           data-enter
           onClick={(e) => leave(e, allProjects)}
-          className="group absolute right-[calc(var(--u)*20)] bottom-[calc(var(--u)*16)] z-[2] flex items-center gap-[calc(var(--u)*6)] narrow:inset-x-0 narrow:bottom-4 narrow:mx-auto narrow:w-fit narrow:h-11 narrow:justify-center narrow:rounded-full narrow:bg-white/40 narrow:backdrop-blur-md narrow:px-5 narrow:text-center narrow:text-[14px] font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-black outline-none focus-visible:text-accent"
+          className="group absolute right-[calc(var(--u)*20)] bottom-[calc(var(--u)*16)] z-[2] flex items-center gap-[calc(var(--u)*6)] narrow:right-4 narrow:bottom-4 narrow:text-[14px] narrow:before:absolute narrow:before:-inset-4 font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-black outline-none focus-visible:text-accent"
         >
           <svg
             viewBox="0 0 24 24"
@@ -1227,7 +1227,7 @@ export function WorkReel() {
               className="transition-[stroke-dashoffset] duration-500 ease-out [stroke-dasharray:1] [stroke-dashoffset:1] group-hover:[stroke-dashoffset:0] group-focus-visible:[stroke-dashoffset:0]"
             />
           </svg>
-          <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:100%_1px] bg-[position:0_100%] bg-no-repeat pb-[0.08em] narrow:bg-none narrow:pb-0 group-hover:animate-[underline-run_0.7s_ease-in-out] group-focus-visible:animate-[underline-run_0.7s_ease-in-out]">
+          <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:100%_1px] bg-[position:0_100%] bg-no-repeat pb-[0.08em] group-hover:animate-[underline-run_0.7s_ease-in-out] group-focus-visible:animate-[underline-run_0.7s_ease-in-out]">
             All project
           </span>
         </Link>
@@ -1244,17 +1244,12 @@ export function WorkReel() {
           {reel[FEATURED].intro}
         </p>
 
-        {/* Narrow panels (phones, tablets) have no room for the list and
-            the counter: the project in the middle, its number and year in
-            one pill in the middle, on the cover it names */}
+        {/* Narrow panels (phones, tablets) have no room for the list: the
+            name of the project in the middle, in a pill on its cover */}
         <p className="pointer-events-none absolute top-1/2 left-1/2 z-[2] flex h-11 max-w-[calc(100%-2rem)] -translate-1/2 items-center gap-3 rounded-full bg-white/85 px-4 backdrop-blur-sm whitespace-nowrap text-black wide:hidden">
           <span
             data-name
             className="truncate font-pixel text-pixel font-bold uppercase [text-box:trim-both_cap_alphabetic]"
-          />
-          <span
-            data-meta
-            className="font-ui text-[13px] text-black/50 tabular-nums"
           />
         </p>
 
