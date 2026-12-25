@@ -99,7 +99,7 @@ Làm theo đánh giá của hội đồng (art direction, mobile app design, UX)
 - **All projects**: điện thoại 1 cột, tablet 2 cột, thẻ 4:5, chú thích 2 dòng luôn hiện (tên + loại; năm + vai trò). Nút close 48px, góc trên phải.
 - **About**: ảnh rộng 50% trên điện thoại (tablet 130×150), tiêu đề co giãn 32–56px, chữ chạy liền; thứ tự: câu giới thiệu, Contact, Social media, Experience, Clients, Capabilities; dòng đầu của mỗi mục thẳng hàng với nhãn.
 - **Playground**: điện thoại 2 cột, tablet 3 cột; kéo để cuộn ở mọi bề rộng; tường dừng trôi khi ngón tay chạm và 2 s sau khi nhả.
-- **Case study**: nút back 48px; chân trang "Next project" cao 70% panel (desktop 60%).
+- **Case study**: nút back 48px; chân trang "Next project" cao 70% panel (desktop 60%), xếp dọc: "Next project" ở trên, vòng tròn ở giữa, tên dự án ở dưới.
 
 ## Animation (GSAP)
 

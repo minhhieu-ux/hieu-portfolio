@@ -536,9 +536,10 @@ export function WorkDetail({
             panel: once it's in view the panel's own frame shows round it
             (components/panel-frame.tsx), so it lines up with the sidebar's
             cards: one row — "Next project", the ring (120,
-            its percentage Sixrow 32), the project's name — 32 apart */}
-        <div className="flex size-full items-center justify-center gap-[max(16px,calc(var(--u)*32))] px-4">
-          <p className="flex-1 text-right font-ui text-[max(12px,calc(var(--u)*14))] leading-none tracking-[-0.01em] text-black/40">
+            its percentage Sixrow 32), the project's name — 32 apart. Below lg they stack: "Next
+            project" over the ring, the name under it, the ring centred */}
+        <div className="flex size-full items-center justify-center gap-[max(16px,calc(var(--u)*32))] px-4 max-lg:flex-col max-lg:gap-6">
+          <p className="flex-1 text-right max-lg:flex max-lg:items-end font-ui text-[max(12px,calc(var(--u)*14))] leading-none tracking-[-0.01em] text-black/40">
             Next project
           </p>
           <button
@@ -591,7 +592,7 @@ export function WorkDetail({
               0%
             </span>
           </button>
-          <p className="flex-1 font-pixel text-[max(14px,calc(var(--u)*16))] leading-none font-bold tracking-[0.02em] text-black uppercase">
+          <p className="flex-1 max-lg:text-center font-pixel text-[max(14px,calc(var(--u)*16))] leading-none font-bold tracking-[0.02em] text-black uppercase">
             {reel[next].name}
           </p>
         </div>
