@@ -67,6 +67,8 @@ export type Game = {
   readonly id?: string;
 };
 
+const OVER_MS = 1800; // "Game over" on phones, before the idle screen
+
 /** Where the illustration sits in the card, in CSS px. */
 export function illustrationBox(W: number, H: number) {
   const size = (W * 200) / 480;
@@ -140,7 +142,9 @@ export function GameShell({
         pausedNow = on;
         setPaused(on);
       };
+      let home = 0; // phones: on the way back to the idle screen
       const set = (s: GameStatus) => {
+        window.clearTimeout(home);
         state = s;
         pause(false);
         setStatus(s);
@@ -175,6 +179,10 @@ export function GameShell({
             setBest(hi);
           }
           set("over");
+          // Phones and tablets: the final score stays a moment, then the
+          // card goes back to its idle screen (a tap before that retries).
+          if (window.innerWidth < 1024)
+            home = window.setTimeout(() => set("idle"), OVER_MS);
         },
       };
       game = create(api);
@@ -200,7 +208,12 @@ export function GameShell({
         const hud = hudRef.current;
         const top = game.fieldTop?.();
         if (!hud || top === undefined || !W) return;
-        hud.style.top = `${(40 * (W / 480) + top) / 2}px`;
+        // Phones and tablets have no logo in the card: the score sits in line
+        // with the reset button (14 from the top, 32 tall).
+        hud.style.top =
+          window.innerWidth >= 1024
+            ? `${(40 * (W / 480) + top) / 2}px`
+            : `${14 + 32 / 2}px`;
       };
 
       // ── hint line ──────────────────────────────────────────
@@ -394,6 +407,11 @@ export function GameShell({
       gsap.ticker.add(tick);
       return () => {
         if (state === "running") holdMusic(false); // left mid-game
+        // The page is kept while hidden, its game isn't: come back to the
+        // idle screen, not to a finished (or frozen) game's empty card.
+        window.clearTimeout(home);
+        setStatus("idle");
+        setPaused(false);
         gsap.ticker.remove(tick);
         window.removeEventListener("keydown", onKey);
         window.removeEventListener("keyup", onKeyUp);

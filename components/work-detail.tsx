@@ -448,13 +448,14 @@ export function WorkDetail({
 
       {/* The details (Figma 60:2706): a white card, 16 in, two halves 32
           apart — "Project overview" with the intro at its foot; the facts
-          and the team in two columns */}
+          and the team in two columns. Below lg they stack, the overview spaced
+          as one more fact: 4 under its label, 16 to the next */}
       <section className="relative z-[1] bg-background pt-1">
         <div
           data-info
-          className={`${CARD_CORNER} flex flex-col gap-8 bg-white p-[max(12px,calc(var(--u)*16))] font-ui leading-[1.2] tracking-[-0.01em] lg:min-h-[calc(var(--u)*237)] lg:flex-row lg:gap-[calc(var(--u)*32)]`}
+          className={`${CARD_CORNER} flex flex-col gap-4 bg-white p-[max(12px,calc(var(--u)*16))] font-ui leading-[1.2] tracking-[-0.01em] lg:min-h-[calc(var(--u)*237)] lg:flex-row lg:gap-[calc(var(--u)*32)]`}
         >
-          <div className="flex flex-1 flex-col justify-between gap-6">
+          <div className="flex flex-1 flex-col justify-between gap-6 max-lg:gap-1">
             <p
               data-flip
               className="text-[max(11px,calc(var(--u)*12))] font-medium text-black/40"
@@ -500,17 +501,22 @@ export function WorkDetail({
         </div>
       </section>
 
-      {/* The pictures: each a panel high (direct children, so h-full is the
-          panel's height), its card 4 below the last one; the grey around
-          the cards is solid, so the foot underneath doesn't show through */}
+      {/* The pictures: only the cover fills the panel; these run to its
+          sides and keep their own proportions, uncropped, each card 4 below
+          the last one; the grey around the cards is solid, so the foot
+          underneath doesn't show through */}
       {p.gallery.map(({ img }, k) => (
         // Keyed by project: the next project gets fresh nodes, never the
         // last one's (whose fade, reverted, would leave them hidden).
         <section
           key={`${index}-${k}`}
-          className="relative z-[1] h-full bg-background pt-1"
+          className="relative z-[1] bg-background pt-1"
         >
-          <div data-pic={k} className={`${CARD} bg-[#e4e4e4]`}>
+          <div
+            data-pic={k}
+            className={`${CARD_CORNER} relative w-full overflow-clip bg-[#e4e4e4]`}
+            style={{ aspectRatio: `${img.width} / ${img.height}` }}
+          >
             <div className="absolute inset-0">
               <Image
                 src={img}

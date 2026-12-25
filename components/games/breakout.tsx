@@ -241,7 +241,9 @@ export function createBreakout({ ctx, hero, setScore, gameOver }: GameApi): Game
       cell = Math.max(1, Math.round(hero.box(w, h).cell * CHAR_SCALE));
       const wallW = (COLS * BRICK_W + (COLS - 1) * BRICK_GAP) * p;
       wallLeft = (W - wallW) / 2;
-      wallTop = 0.13 * H; // clear of the logo
+      // Clear of the logo; on phones and tablets 24 under the score, whose
+      // digits end 36 from the top (game-shell.tsx, hudPlaceRef).
+      wallTop = window.innerWidth >= 1024 ? 0.13 * H : 36 + 24;
       // The character stands at the bottom of the card, its feet as far
       // from the edge as the wall is from the sides.
       paddleY = H - wallLeft - (hero.feet - hero.head) * cell - PADDLE_H * p;

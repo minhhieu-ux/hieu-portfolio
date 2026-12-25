@@ -53,7 +53,7 @@ export type Project = {
   year: number;
   services: string[];
   intro: string;
-  gallery: Picture[]; // each shown full frame, in this order
+  gallery: Picture[]; // each shown whole, in its own proportions, in this order
   role?: string;
   studio?: string;
   /** The team, shown beside the details (Figma 60:2706): Art Direction,
