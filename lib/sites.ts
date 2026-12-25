@@ -263,3 +263,98 @@ export const vuonuomSite: Site = {
   },
   menu: [87, 11],
 };
+
+// Arctos and Viet Son: photographed from the live sites (their long, pinned
+// scenes left out), so their headers are in the tiles.
+export const arctosSite: Site = {
+  name: "Arctos",
+  url: "arctos-main.myshopify.com",
+  base: "/images/work/arctos/site",
+  color: "#14161a",
+  backdrop: "/images/work/arctos/blur.webp",
+  width: { d: 1920, m: 786 },
+  bar: { d: 100, m: 144 },
+  float: true,
+  pages: [
+    {
+      id: "home",
+      label: "Home",
+      d: tiles(2400, 6, 303),
+      m: tiles(3000, 6, 2890),
+    },
+    {
+      id: "all",
+      label: "Collection",
+      d: tiles(2400, 2, 384),
+      m: tiles(3000, 3, 2588),
+    },
+    {
+      id: "product",
+      label: "Product",
+      d: tiles(2400, 3, 895),
+      m: tiles(3000, 5, 918),
+    },
+    {
+      id: "lookbook",
+      label: "Lookbook",
+      d: tiles(2400, 4, 2387),
+      m: tiles(3000, 6, 158),
+    },
+    {
+      id: "about",
+      label: "Our story",
+      d: tiles(2400, 3, 1371),
+      m: tiles(3000, 4, 2954),
+    },
+    {
+      id: "store",
+      label: "Stores",
+      d: tiles(2400, 2, 2120),
+      m: tiles(3000, 3, 1850),
+    },
+    {
+      id: "journal",
+      label: "Journal",
+      d: tiles(2400, 1, 1249),
+      m: tiles(3000, 3, 1572),
+    },
+  ],
+  links: {
+    d: [
+      ["home", 2, 9.5],
+      ["all", 12.6, 15],
+      ["lookbook", 28, 4.8],
+      ["about", 33, 5.8],
+      ["journal", 39, 4.4],
+    ],
+    m: [["home", 3, 36]],
+  },
+  menu: [86, 11],
+};
+
+export const vietsonSite: Site = {
+  name: "Viet Son",
+  url: "vietson.vn",
+  base: "/images/work/viet-son/site",
+  color: "#0d66b5",
+  backdrop: "/images/work/viet-son/blur.webp",
+  width: { d: 1920, m: 786 },
+  bar: { d: 100, m: 120 },
+  float: true,
+  pages: [
+    {
+      id: "home",
+      label: "Home",
+      d: tiles(2400, 5, 2040),
+      m: tiles(3000, 8, 1560),
+    },
+    {
+      id: "about",
+      label: "About",
+      d: tiles(2400, 4, 120),
+      m: tiles(3000, 5, 2040),
+    },
+  ],
+  links: { d: [["home", 0, 34]], m: [["home", 0, 60]] },
+  menu: [85, 15],
+};

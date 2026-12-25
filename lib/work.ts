@@ -104,12 +104,49 @@ import tidi10 from "@/public/images/work/tidi-express/10.webp";
 import tidi11 from "@/public/images/work/tidi-express/11.webp";
 import tidi12 from "@/public/images/work/tidi-express/12.webp";
 import tidi13 from "@/public/images/work/tidi-express/13.webp";
-import project05 from "@/public/images/work/project-05/cover.webp";
+import arctosCover from "@/public/images/work/arctos/cover.webp";
+import arctos01 from "@/public/images/work/arctos/01.webp";
+import arctos02 from "@/public/images/work/arctos/02.webp";
+import arctos03 from "@/public/images/work/arctos/03.webp";
+import arctos04 from "@/public/images/work/arctos/04.webp";
+import arctos05 from "@/public/images/work/arctos/05.webp";
+import arctos06 from "@/public/images/work/arctos/06.webp";
+import arctos07 from "@/public/images/work/arctos/07.webp";
+import arctos08 from "@/public/images/work/arctos/08.webp";
+import arctos09 from "@/public/images/work/arctos/09.webp";
+import arctos10 from "@/public/images/work/arctos/10.webp";
+import arctos11 from "@/public/images/work/arctos/11.webp";
+import arctos12 from "@/public/images/work/arctos/12.webp";
+import arctos13 from "@/public/images/work/arctos/13.webp";
+import arctos14 from "@/public/images/work/arctos/14.webp";
+import arctos15 from "@/public/images/work/arctos/15.webp";
+import arctos16 from "@/public/images/work/arctos/16.webp";
+import arctos17 from "@/public/images/work/arctos/17.webp";
+import arctos18 from "@/public/images/work/arctos/18.webp";
+import vietsonCover from "@/public/images/work/viet-son/cover.webp";
+import vietson01 from "@/public/images/work/viet-son/01.webp";
+import vietson02 from "@/public/images/work/viet-son/02.webp";
+import vietson03 from "@/public/images/work/viet-son/03.webp";
+import vietson04 from "@/public/images/work/viet-son/04.webp";
+import vietson05 from "@/public/images/work/viet-son/05.webp";
+import vietson06 from "@/public/images/work/viet-son/06.webp";
+import vietson07 from "@/public/images/work/viet-son/07.webp";
+import vietson08 from "@/public/images/work/viet-son/08.webp";
+import vietson09 from "@/public/images/work/viet-son/09.webp";
+import vietson10 from "@/public/images/work/viet-son/10.webp";
+import vietson11 from "@/public/images/work/viet-son/11.webp";
+import vietson12 from "@/public/images/work/viet-son/12.webp";
+import vietson13 from "@/public/images/work/viet-son/13.webp";
+import vietson14 from "@/public/images/work/viet-son/14.webp";
+import vietson15 from "@/public/images/work/viet-son/15.webp";
+import vietson16 from "@/public/images/work/viet-son/16.webp";
 import { ctvtlApp, tidiApp, type App } from "@/lib/apps";
 import {
+  arctosSite,
   infilogisSite,
   powershopSite,
   teslaSite,
+  vietsonSite,
   vuonuomSite,
   type Site,
 } from "@/lib/sites";
@@ -151,7 +188,7 @@ export const CREDITS = [
   "Others",
 ] as const;
 
-const SOON = {
+export const SOON = {
   soon: true,
   services: [],
   gallery: [],
@@ -183,6 +220,49 @@ export const projects: Project[] = [
       { img: oree12 },
       { img: oree06 },
       { img: oree07 },
+    ],
+  },
+  {
+    name: "Arctos",
+    cover: arctosCover,
+    tint: "#c81e0f",
+    year: 2026, // from the dates in the demo store: check
+    role: "Designer",
+    studio: "Bearplus",
+    services: [
+      "Shopify theme",
+      "Design system",
+      "Components and sections",
+      "Page design",
+      "Theme settings",
+    ],
+    intro:
+      "A Shopify theme by Bearplus, built to flex around any brand and shown here on a streetwear store from the northern wilderness. I looked after the design system, designed components, sections and pages with the team, and helped set up the theme's settings, so merchants can make it their own without code.",
+    demo: [["Theme demo", "https://arctos-main.myshopify.com/"]],
+    credits: {
+      "Art Direction": "Kenny",
+      Designer: "Kenny, Minh Hieu and Bearplus team",
+    },
+    gallery: [
+      { site: arctosSite },
+      { img: arctos01 },
+      { img: arctos03 },
+      { img: arctos04 },
+      { img: arctos02 },
+      { img: arctos05 },
+      { img: arctos09 },
+      { img: arctos07 },
+      { img: arctos11 },
+      { img: arctos08 },
+      { img: arctos06 },
+      { img: arctos13 },
+      { img: arctos10 },
+      { img: arctos12 },
+      { img: arctos15 },
+      { img: arctos14 },
+      { img: arctos16 },
+      { img: arctos17 },
+      { img: arctos18 },
     ],
   },
   {
@@ -278,6 +358,37 @@ export const projects: Project[] = [
     ],
   },
   {
+    name: "Viet Son",
+    cover: vietsonCover,
+    tint: "#0d66b5",
+    client: "Viet Son",
+    year: 2026,
+    role: "Designer",
+    services: ["Website", "UI design", "Motion", "Responsive"],
+    intro:
+      "A website for Viet Son, an EPC contractor and steel structure maker since 2004. A crane sets a beam in place as you scroll, blocks of steel build every heading, and the four panes of the logo open onto the factory floor, the projects and the people behind them.",
+    demo: [["Website", "https://vietson-web.vercel.app/en/"]],
+    gallery: [
+      { site: vietsonSite },
+      { img: vietson01 },
+      { img: vietson09 },
+      { img: vietson02 },
+      { img: vietson03 },
+      { img: vietson05 },
+      { img: vietson04 },
+      { img: vietson07 },
+      { img: vietson06 },
+      { img: vietson13 },
+      { img: vietson10 },
+      { img: vietson12 },
+      { img: vietson14 },
+      { img: vietson08 },
+      { img: vietson15 },
+      { img: vietson11 },
+      { img: vietson16 },
+    ],
+  },
+  {
     name: "Tidi Express",
     cover: tidiExpress,
     tint: "#ff2559",
@@ -360,7 +471,6 @@ export const projects: Project[] = [
     ],
   },
   // Its name is still to come.
-  { ...SOON, name: "Project 05", cover: project05, tint: "#2b62a8" },
 ];
 
 /** What kind of work it was, in a word or two (or that it's on its way). */
