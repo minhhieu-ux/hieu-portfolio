@@ -11,8 +11,9 @@ import { isDesktop } from "@/lib/screen";
 
 // Playground showreel: Dribbble shots in three columns drifting slowly, alternate
 // columns in opposite directions, each column an endless loop.
-// - Scroll (wheel / trackpad; drag on touch screens at desktop width): every column moves along, each at its own
-//   speed, so the three read as layers (parallax).
+// - Scroll (wheel / trackpad; drag on touch screens): neighbouring columns
+//   run opposite ways (the left one up, the next one down), each at its own
+//   speed. A finger always takes the column it's on along with it.
 // - Hover a column: it eases to a stop and the card zooms a touch. Each
 //   card shows its year. No hover tick here (it would be constant noise).
 // - Click a card: it opens to two columns wide and two cards tall (the 4:3
@@ -33,7 +34,7 @@ import { isDesktop } from "@/lib/screen";
 
 const GAP = 4; // px between cards, as on All projects (none round the edge: the cards run to the panel's sides)
 const DRIFT = [16, 22, 18]; // Figma px per second, per column
-const PARALLAX = [0.8, 1.3, 1.05]; // scroll speed of each column
+const PARALLAX = [0.8, -1.3, 1.05]; // scroll speed of each column; below 0: the other way
 const WHEEL = 2.5; // px/s of push per px of wheel (moves about 1.1× the wheel distance)
 const RATIO = 3 / 4; // every shot is 4:3
 const FADE = 0; // share of the height kept clear at the top and bottom (no fade)
@@ -299,7 +300,7 @@ export function Showreel() {
             speed: { m: calm ? 0 : 1 },
             dir: c % 2 ? 1 : -1,
             drift: DRIFT[c % DRIFT.length],
-            par: calm ? 1 : PARALLAX[c % PARALLAX.length], // no parallax with reduced motion
+            par: calm ? 1 : PARALLAX[c % PARALLAX.length], // all together with reduced motion
           }));
         }
       };
@@ -369,15 +370,26 @@ export function Showreel() {
         });
       };
 
-      // Scroll: content moves up by `px` (times each column's parallax rate).
+      // Scroll: content moves up by `px` (times each column's parallax rate,
+      // which sends every other column down).
+      // With a card open, its two columns are one, going up; the third goes
+      // the other way.
+      const rate = (i: number) => {
+        if (!O) return cols[i].par;
+        const mine = Math.abs(cols[i].par);
+        return i === O.c || i === O.nb
+          ? (Math.abs(cols[O.c].par) + Math.abs(cols[O.nb].par)) / 2
+          : calm
+            ? mine
+            : -mine;
+      };
       const scrollBy = (px: number) => {
         if (!px || move || step <= 0) return;
         if (O) {
-          // The open card's two columns move as one; the third keeps its own pace.
           const o = O;
-          o.y = onRing(o, o.y - px * ((cols[o.c].par + cols[o.nb].par) / 2));
+          o.y = onRing(o, o.y - px * rate(o.c));
           cols.forEach((c, i) => {
-            if (i !== o.c && i !== o.nb) c.off -= (px * c.par) / step;
+            if (i !== o.c && i !== o.nb) c.off -= (px * rate(i)) / step;
           });
         } else for (const c of cols) c.off -= (px * c.par) / step;
       };
@@ -545,14 +557,17 @@ export function Showreel() {
       focusRef.current = go;
 
       // ── input ───────────────────────────────────────────────────
-      const onMove = (e: PointerEvent) => {
-        if (e.pointerType !== "mouse" || C === 0) return;
-        const r = root.getBoundingClientRect();
-        const c = clamp(
+      const colAt = (clientX: number) =>
+        clamp(
           0,
           C - 1,
-          Math.floor((e.clientX - r.left + g / 2) / (colW + g)),
+          Math.floor(
+            (clientX - root.getBoundingClientRect().left + g / 2) / (colW + g),
+          ),
         );
+      const onMove = (e: PointerEvent) => {
+        if (e.pointerType !== "mouse" || C === 0) return;
+        const c = colAt(e.clientX);
         if (c !== hoverCol) {
           hoverCol = c;
           setSpeeds();
@@ -581,6 +596,7 @@ export function Showreel() {
         y: number;
         t: number;
         v: number;
+        way: number; // 1, or -1 on a column that scrolls the other way
         moved: boolean;
       } | null = null;
       let dragged = false;
@@ -588,12 +604,13 @@ export function Showreel() {
       const onDown = (e: PointerEvent) => {
         // Every width: on phones and tablets too the wall is the panel's
         // whole content, so a drag scrolls it.
-        if (e.pointerType === "mouse") return;
+        if (e.pointerType === "mouse" || C === 0) return;
         drag = {
           id: e.pointerId,
           y: e.clientY,
           t: performance.now(),
           v: 0,
+          way: Math.sign(rate(colAt(e.clientX))),
           moved: false,
         };
         dragged = false;
@@ -609,11 +626,11 @@ export function Showreel() {
         drag.v = drag.v * 0.6 + (-dy / dt) * 0.4;
         drag.y = e.clientY;
         drag.t = now;
-        scrollBy(-dy);
+        scrollBy(-dy * drag.way);
       };
       const onUp = (e: PointerEvent) => {
         if (!drag || e.pointerId !== drag.id) return;
-        if (drag.moved && !move) push = clamp(-2400, 2400, drag.v);
+        if (drag.moved && !move) push = clamp(-2400, 2400, drag.v * drag.way);
         drag = null;
         heldUntil = performance.now() + 2000;
       };

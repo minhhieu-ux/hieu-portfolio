@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { Panel } from "@/components/panel";
-import { SideDeck } from "@/components/mobile-chrome";
+import { AboutDials, AboutGame } from "@/components/mobile-chrome";
 import { Reveal } from "@/components/reveal";
 import { email, phone, socials } from "@/lib/site";
 import portrait from "@/public/images/about/portrait.webp";
@@ -12,9 +12,10 @@ import portrait from "@/public/images/about/portrait.webp";
 // foot: on the left, rows of label (40% black; the column as wide as the
 // longest) and, 16 on, its value, 32 apart, 538 wide; on the right (500 wide), the statement (32, leading 1.1)
 // on top and Capabilities at the bottom. Every text Medium, tracking 2%.
-// Narrow panels stack it all (and scroll): the statement first, then
+// Narrow panels stack it all (and scroll): the sidebar's clock and disc on
+// top, the portrait and headline, the statement, then
 // Contact, Social media, Experience, Clients, Capabilities, the links 44
-// tall to tap; at the end the sidebar's game, clock and disc; wide ones are locked: no scrolling
+// tall to tap; at the end the sidebar's game; wide ones are locked: no scrolling
 // (the lines flipping in at the foot can't push it either). On the way in, the portrait slides up and
 // every line flips up into place, top to bottom (components/reveal.tsx).
 
@@ -131,8 +132,10 @@ export default function AboutPage() {
     >
       {/* Phones and tablets: the card stays put, as tall as the screen
           between the bars, and its text scrolls inside it; at the end, the
-          next swipe goes on to the game's cards */}
+          next swipe goes on to the game's card */}
       <Reveal className="max-lg:neu max-lg:snap-start max-lg:h-full max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:[scrollbar-width:none] relative flex min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] max-lg:px-4 pt-[max(56px,calc(var(--u)*72))] max-lg:gap-[clamp(32px,5vw,52px)] max-lg:pt-4 pb-[max(16px,calc(var(--u)*24))]">
+        {/* As wide as the card; the room round the dials is its own */}
+        <AboutDials className="-mx-4 -mt-4 max-lg:-mb-[clamp(16px,2.5vw,26px)]" />
         <div className="relative lg:min-h-[calc(var(--u)*400)]">
           <div
             data-rise
@@ -260,7 +263,7 @@ export default function AboutPage() {
           </div>
         </div>
       </Reveal>
-      <SideDeck />
+      <AboutGame />
     </Panel>
   );
 }

@@ -24,8 +24,8 @@ import logo from "@/public/images/logo.svg";
 //    sideways the menu sits in it too, as three 44-tall tabs;
 //  - on phones and tablets held upright, the menu is a tab bar at the foot instead (56 tall, a third
 //    of the width each, clear of the home indicator), in the thumb's reach;
-//  - the sidebar's game, clock and disc move to the end of About
-//    (SideDeck, cards of their own), so they never push the work down.
+//  - the sidebar's clock and disc open About (AboutDials), and its game
+//    ends it (AboutGame, a card of its own).
 // Same cards as the desktop: neumorphic, squircle, the pixel face, the
 // orange dot on the page you're on.
 
@@ -65,7 +65,7 @@ function wavePath(amp: number, phase: number) {
   return d;
 }
 
-/** The site's sound, on and off: one switch with the disc at the end of
+/** The site's sound, on and off: one switch with the disc at the top of
  *  About. A line that swells into a running wave while it's on and settles
  *  flat when it's off (still, with reduced motion). */
 function SoundButton() {
@@ -253,27 +253,39 @@ export function MobileTabs() {
   );
 }
 
-/** Phones and tablets: the sidebar's game, and its clock and disc — two
- *  cards of their own after About's words. The game alone is as tall as the
- *  screen between the bars; the dials come on the next swipe. Mounted only
- *  there. */
-export function SideDeck() {
+/** Phones and tablets: the sidebar's clock and disc, first thing on About,
+ *  over its words. The box keeps its room from the first paint; the dials
+ *  are mounted only there. */
+export function AboutDials({ className = "" }: { className?: string }) {
+  const desktop = useDesktop();
+  return (
+    <section
+      aria-label="Clock and music"
+      className={`shrink-0 lg:hidden ${className}`}
+    >
+      <div className="relative mx-auto aspect-[467/256] w-full max-w-[467px]">
+        {!desktop && (
+          <>
+            <Clock className="absolute top-[10.94%] left-[6%] aspect-square w-[42.83%]" />
+            <MusicDisc className="absolute top-[10.94%] left-[53.96%] aspect-square w-[42.83%]" />
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Phones and tablets: the sidebar's game, a card of its own after About's
+ *  words, as tall as the screen between the bars. Mounted only there. */
+export function AboutGame() {
   const desktop = useDesktop();
   if (desktop) return null;
   return (
-    <div data-deck className="contents lg:hidden">
-      <section
-        aria-label="Game"
-        className="neu relative mt-2 h-full snap-start overflow-clip"
-      >
-        <HomeGame />
-      </section>
-      <section aria-label="Clock and music" className="neu mt-2 snap-end">
-        <div className="relative mx-auto aspect-[467/256] w-full max-w-[467px]">
-          <Clock className="absolute top-[10.94%] left-[6%] aspect-square w-[42.83%]" />
-          <MusicDisc className="absolute top-[10.94%] left-[53.96%] aspect-square w-[42.83%]" />
-        </div>
-      </section>
-    </div>
+    <section
+      aria-label="Game"
+      className="neu relative mt-2 h-full snap-start overflow-clip lg:hidden"
+    >
+      <HomeGame />
+    </section>
   );
 }

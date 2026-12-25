@@ -9,7 +9,7 @@ import { useWorkAside, useWorkFoot } from "@/lib/work-open";
 // case study is open: there the pictures are the frame. The frame comes
 // back once the study's foot is in view: the foot fills the panel's edges,
 // so it reads as a card lined up with the sidebar's. On phones and tablets
-// About is cards of its own (its words, the game, the dials), so there the
+// About is cards of its own (its words, the game), so there the
 // frame is only the space they scroll in.
 export function PanelFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
