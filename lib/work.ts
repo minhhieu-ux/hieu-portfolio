@@ -11,6 +11,13 @@ import infilogis08 from "@/public/images/work/infilogis/08.webp";
 import infilogis09 from "@/public/images/work/infilogis/09.webp";
 import infilogis10 from "@/public/images/work/infilogis/10.webp";
 import infilogis11 from "@/public/images/work/infilogis/11.webp";
+import infilogis12 from "@/public/images/work/infilogis/12.webp";
+import infilogis13 from "@/public/images/work/infilogis/13.webp";
+import infilogis14 from "@/public/images/work/infilogis/14.webp";
+import infilogis15 from "@/public/images/work/infilogis/15.webp";
+import infilogis16 from "@/public/images/work/infilogis/16.webp";
+import infilogis17 from "@/public/images/work/infilogis/17.webp";
+import infilogis18 from "@/public/images/work/infilogis/18.webp";
 import oreeCover from "@/public/images/work/oree/cover.webp";
 import oree01 from "@/public/images/work/oree/01.webp";
 import oree02 from "@/public/images/work/oree/02.webp";
@@ -19,6 +26,11 @@ import oree04 from "@/public/images/work/oree/04.webp";
 import oree05 from "@/public/images/work/oree/05.webp";
 import oree06 from "@/public/images/work/oree/06.webp";
 import oree07 from "@/public/images/work/oree/07.webp";
+import oree08 from "@/public/images/work/oree/08.webp";
+import oree09 from "@/public/images/work/oree/09.webp";
+import oree10 from "@/public/images/work/oree/10.webp";
+import oree11 from "@/public/images/work/oree/11.webp";
+import oree12 from "@/public/images/work/oree/12.webp";
 import teslaCover from "@/public/images/work/tesla/cover.webp";
 import tesla01 from "@/public/images/work/tesla/01.webp";
 import tesla02 from "@/public/images/work/tesla/02.webp";
@@ -27,6 +39,13 @@ import tesla04 from "@/public/images/work/tesla/04.webp";
 import tesla05 from "@/public/images/work/tesla/05.webp";
 import tesla06 from "@/public/images/work/tesla/06.webp";
 import tesla07 from "@/public/images/work/tesla/07.webp";
+import tesla08 from "@/public/images/work/tesla/08.webp";
+import tesla09 from "@/public/images/work/tesla/09.webp";
+import tesla10 from "@/public/images/work/tesla/10.webp";
+import tesla11 from "@/public/images/work/tesla/11.webp";
+import tesla12 from "@/public/images/work/tesla/12.webp";
+import tesla13 from "@/public/images/work/tesla/13.webp";
+import tesla14 from "@/public/images/work/tesla/14.webp";
 import powershopCover from "@/public/images/work/powershop/cover.webp";
 import powershop01 from "@/public/images/work/powershop/01.webp";
 import powershop02 from "@/public/images/work/powershop/02.webp";
@@ -35,6 +54,13 @@ import powershop04 from "@/public/images/work/powershop/04.webp";
 import powershop05 from "@/public/images/work/powershop/05.webp";
 import powershop06 from "@/public/images/work/powershop/06.webp";
 import powershop07 from "@/public/images/work/powershop/07.webp";
+import powershop08 from "@/public/images/work/powershop/08.webp";
+import powershop09 from "@/public/images/work/powershop/09.webp";
+import powershop10 from "@/public/images/work/powershop/10.webp";
+import powershop11 from "@/public/images/work/powershop/11.webp";
+import powershop12 from "@/public/images/work/powershop/12.webp";
+import powershop13 from "@/public/images/work/powershop/13.webp";
+import powershop14 from "@/public/images/work/powershop/14.webp";
 import ctvtlCover from "@/public/images/work/c-tvtl/cover.webp";
 import ctvtl01 from "@/public/images/work/c-tvtl/01.webp";
 import ctvtl02 from "@/public/images/work/c-tvtl/02.webp";
@@ -42,6 +68,12 @@ import ctvtl03 from "@/public/images/work/c-tvtl/03.webp";
 import ctvtl04 from "@/public/images/work/c-tvtl/04.webp";
 import ctvtl05 from "@/public/images/work/c-tvtl/05.webp";
 import ctvtl06 from "@/public/images/work/c-tvtl/06.webp";
+import ctvtl07 from "@/public/images/work/c-tvtl/07.webp";
+import ctvtl08 from "@/public/images/work/c-tvtl/08.webp";
+import ctvtl09 from "@/public/images/work/c-tvtl/09.webp";
+import ctvtl10 from "@/public/images/work/c-tvtl/10.webp";
+import ctvtl11 from "@/public/images/work/c-tvtl/11.webp";
+import ctvtl12 from "@/public/images/work/c-tvtl/12.webp";
 import vuonuomCover from "@/public/images/work/vuon-uom/cover.webp";
 import vuonuom01 from "@/public/images/work/vuon-uom/01.webp";
 import vuonuom02 from "@/public/images/work/vuon-uom/02.webp";
@@ -51,6 +83,13 @@ import vuonuom05 from "@/public/images/work/vuon-uom/05.webp";
 import vuonuom06 from "@/public/images/work/vuon-uom/06.webp";
 import vuonuom07 from "@/public/images/work/vuon-uom/07.webp";
 import vuonuom08 from "@/public/images/work/vuon-uom/08.webp";
+import vuonuom09 from "@/public/images/work/vuon-uom/09.webp";
+import vuonuom10 from "@/public/images/work/vuon-uom/10.webp";
+import vuonuom11 from "@/public/images/work/vuon-uom/11.webp";
+import vuonuom12 from "@/public/images/work/vuon-uom/12.webp";
+import vuonuom13 from "@/public/images/work/vuon-uom/13.webp";
+import vuonuom14 from "@/public/images/work/vuon-uom/14.webp";
+import vuonuom15 from "@/public/images/work/vuon-uom/15.webp";
 import tidiExpress from "@/public/images/work/tidi-express/cover.webp";
 import tidi01 from "@/public/images/work/tidi-express/01.webp";
 import tidi02 from "@/public/images/work/tidi-express/02.webp";
@@ -60,6 +99,11 @@ import tidi05 from "@/public/images/work/tidi-express/05.webp";
 import tidi06 from "@/public/images/work/tidi-express/06.webp";
 import tidi07 from "@/public/images/work/tidi-express/07.webp";
 import tidi08 from "@/public/images/work/tidi-express/08.webp";
+import tidi09 from "@/public/images/work/tidi-express/09.webp";
+import tidi10 from "@/public/images/work/tidi-express/10.webp";
+import tidi11 from "@/public/images/work/tidi-express/11.webp";
+import tidi12 from "@/public/images/work/tidi-express/12.webp";
+import tidi13 from "@/public/images/work/tidi-express/13.webp";
 import project05 from "@/public/images/work/project-05/cover.webp";
 import { ctvtlApp, tidiApp, type App } from "@/lib/apps";
 import {
@@ -129,9 +173,14 @@ export const projects: Project[] = [
       { play: "oree" },
       { img: oree02 },
       { img: oree01 },
+      { img: oree08 },
       { img: oree04 },
+      { img: oree09 },
       { img: oree03 },
+      { img: oree11 },
       { img: oree05 },
+      { img: oree10 },
+      { img: oree12 },
       { img: oree06 },
       { img: oree07 },
     ],
@@ -153,11 +202,18 @@ export const projects: Project[] = [
       { site: teslaSite },
       { img: tesla01 },
       { img: tesla02 },
+      { img: tesla08 },
       { img: tesla04 },
+      { img: tesla09 },
       { img: tesla03 },
+      { img: tesla10 },
       { img: tesla05 },
+      { img: tesla12 },
+      { img: tesla13 },
       { img: tesla06 },
+      { img: tesla11 },
       { img: tesla07 },
+      { img: tesla14 },
     ],
   },
   {
@@ -174,14 +230,21 @@ export const projects: Project[] = [
       { site: infilogisSite },
       { img: infilogis02 },
       { img: infilogis01 },
+      { img: infilogis12 },
       { img: infilogis04 },
       { img: infilogis03 },
+      { img: infilogis13 },
       { img: infilogis05 },
+      { img: infilogis14 },
       { img: infilogis07 },
+      { img: infilogis15 },
       { img: infilogis06 },
+      { img: infilogis16 },
       { img: infilogis09 },
+      { img: infilogis17 },
       { img: infilogis08 },
       { img: infilogis10 },
+      { img: infilogis18 },
       { img: infilogis11 },
     ],
   },
@@ -198,11 +261,18 @@ export const projects: Project[] = [
     gallery: [
       { site: powershopSite },
       { img: powershop01 },
+      { img: powershop08 },
       { img: powershop02 },
       { img: powershop03 },
+      { img: powershop09 },
       { img: powershop05 },
+      { img: powershop12 },
+      { img: powershop10 },
+      { img: powershop11 },
       { img: powershop06 },
       { img: powershop04 },
+      { img: powershop13 },
+      { img: powershop14 },
       { img: powershop07 },
     ],
   },
@@ -219,12 +289,17 @@ export const projects: Project[] = [
     gallery: [
       { app: tidiApp },
       { img: tidi01 },
+      { img: tidi09 },
       { img: tidi02 },
+      { img: tidi10 },
       { img: tidi07 },
       { img: tidi03 },
+      { img: tidi11 },
       { img: tidi04 },
       { img: tidi05 },
+      { img: tidi12 },
       { img: tidi06 },
+      { img: tidi13 },
       { img: tidi08 },
     ],
   },
@@ -241,9 +316,15 @@ export const projects: Project[] = [
     gallery: [
       { app: ctvtlApp },
       { img: ctvtl01 },
+      { img: ctvtl07 },
+      { img: ctvtl09 },
       { img: ctvtl02 },
+      { img: ctvtl11 },
       { img: ctvtl03 },
+      { img: ctvtl08 },
       { img: ctvtl04 },
+      { img: ctvtl12 },
+      { img: ctvtl10 },
       { img: ctvtl05 },
       { img: ctvtl06 },
     ],
@@ -261,13 +342,20 @@ export const projects: Project[] = [
     gallery: [
       { site: vuonuomSite },
       { img: vuonuom01 },
+      { img: vuonuom09 },
       { img: vuonuom02 },
+      { img: vuonuom10 },
       { img: vuonuom03 },
       { img: vuonuom04 },
+      { img: vuonuom11 },
+      { img: vuonuom15 },
+      { img: vuonuom14 },
       { img: vuonuom05 },
       { img: vuonuom06 },
       { img: vuonuom07 },
+      { img: vuonuom12 },
       { img: vuonuom08 },
+      { img: vuonuom13 },
     ],
   },
   // Its name is still to come.
