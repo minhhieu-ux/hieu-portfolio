@@ -4,7 +4,7 @@ import { PixelTrail } from "@/components/pixel-trail";
 import { MobilePress } from "@/components/mobile-press";
 import { Preloader } from "@/components/preloader";
 import { UiSounds } from "@/components/ui-sounds";
-import { siteTitle } from "@/lib/site";
+import { siteTitle, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 // Instrument Sans (SIL Open Font License — free to embed): all of the
@@ -30,6 +30,10 @@ const sixrow = localFont({
 export const metadata: Metadata = {
   title: siteTitle,
   description: "Portfolio of Ngo Minh Hieu.",
+  // The link preview's picture is app/opengraph-image.jpg (2400×1260).
+  metadataBase: new URL(siteUrl),
+  openGraph: { type: "website", siteName: "Minh Hiếu" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

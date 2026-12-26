@@ -436,22 +436,22 @@ export function WorkDetail({
       className="absolute inset-0 z-10 touch-pan-y overflow-x-hidden overflow-y-auto overscroll-none bg-background outline-none [scrollbar-width:none]"
     >
       {/* Back, pinned top left over the pictures (the sidebar stays as on
-          every page, so it's here at every width). The glass darkens what is
-          behind it, so the white arrow shows on white too */}
+          every page, so it's here at every width): a plain 20% of the site's
+          black, no blur, white arrow */}
       <div className="pointer-events-none sticky top-0 z-10 h-0">
         <button
           type="button"
           data-fresh
           onClick={onClose}
           aria-label="Back to work"
-          className="pointer-events-auto absolute top-3 left-3 flex size-10 min-h-[40px] min-w-[40px] max-lg:size-12 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-[calc(var(--u)*10)] backdrop-brightness-[.6] transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="pointer-events-auto absolute top-3 left-3 flex size-10 min-h-[40px] min-w-[40px] max-lg:size-12 cursor-pointer items-center justify-center rounded-full bg-black/20 text-white transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
             <path
               d="M10 3.5 5.5 8l4.5 4.5"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.3" // Figma: white, 1.3; glass behind (#fff 10%, blur 20)
+              strokeWidth="1.3"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
