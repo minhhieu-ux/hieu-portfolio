@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
-import { gsap, MOTION_OK } from "@/lib/gsap";
+import { gsap, MOTION_OK, ScrollTrigger } from "@/lib/gsap";
 import { isDesktop } from "@/lib/screen";
 
 // Leaving a page: what's in the right-hand panel goes out first, in the
@@ -13,12 +13,19 @@ import { isDesktop } from "@/lib/screen";
 // Only what belongs to the page goes (its panel and an open case study);
 // the clock and the "Available" tag stay, as the frame does.
 //
-// Phones and tablets move sideways instead, as an app's tabs do: the page
-// slides off to one side as the next one slides in from the other, by their
-// order in the menu, edge to edge: the panel is never empty in between
-// (that read as a flash). The old page stays until the new one is there
-// (components/panel.tsx calls slideIn); the router has hidden it by then, so
-// it's shown again for the length of the slide.
+// Phones and tablets move sideways instead, as an app's tabs do, by their
+// order in the menu, in three steps so that no step fights another for the
+// phone's time:
+//  1. the tap is answered at once: the page draws back a little (recede),
+//     and only then is the next one asked for;
+//  2. the next page is built and painted out of sight, beside the panel,
+//     while the old one rests: the slow frames fall where nothing moves;
+//  3. once frames come quickly again, the two slide across together and the
+//     new one grows to its size.
+// The panel is never empty in between (that read as a flash). Only transform
+// and opacity move, and what a page does on its own (entrances, the Gallery's
+// drift) waits or is skipped: ask arriving(). The router has hidden the old
+// page by step 2, so it's shown again until the slide is over.
 let leaving = false;
 
 const ORDER = ["/", "/all", "/about", "/gallery"];
@@ -27,55 +34,133 @@ let arrival = 0; // the side the next page comes in from: 1 right, -1 left
 /** The side this page slides in from (0: it isn't sliding in). */
 export const arriving = () => arrival;
 
-const SLIDE = { duration: 0.5, ease: "power3.out" };
+const AWAY = { scale: 0.94, autoAlpha: 0.75 }; // drawn back
+const RECEDE = { duration: 0.24, ease: "power2.out" };
+const SLIDE = { duration: 0.55, ease: "power2.inOut" };
+const CALM = 40; // ms: a frame this quick means the page is built
+const PATIENCE = 600; // ms: the longest the slide waits for one
 let outgoing: HTMLElement[] = []; // the page being left
 let endSlide = () => {}; // cuts a running slide short
-let keep: MutationObserver | null = null; // holds the old page in view
+let slides = 0; // counts them, to know the latest
 let sliding: { page: HTMLElement; at: number } | null = null; // s into the slide
 
-/** Slides the new page in and the old one out with it. */
+// Its own layer, with the card's corners, only while it moves.
+const LAYER = { willChange: "transform,opacity", borderRadius: 8 };
+const LOOSE = "transform,opacity,visibility,willChange,borderRadius";
+
+/** Step 1: the page on show draws back, then `go`. */
+function recede(dir: number, go: () => void) {
+  endSlide();
+  arrival = dir;
+  outgoing = onShow();
+  // An open case study goes alone: the list and the cover under it would show
+  // through as it fades (both are set right when the page comes back).
+  const study = outgoing.find((el) => el.matches("[role=dialog]"));
+  if (study) {
+    for (const el of study.parentElement?.children ?? [])
+      if (el !== study && (el as HTMLElement).offsetParent)
+        gsap.set(el, { visibility: "hidden" });
+    outgoing = [study];
+  }
+  // A slow frame holds the motion up instead of jumping over it.
+  gsap.ticker.lagSmoothing(100, 33);
+  if (!outgoing.length) return go();
+  gsap.set(outgoing, LAYER);
+  gsap.to(outgoing, { ...AWAY, ...RECEDE, overwrite: true, onComplete: go });
+}
+
+/** Steps 2 and 3: called as the new page mounts. Returns its cleanup. */
 export function slideIn(page: HTMLElement) {
+  // The page just left, back again mid-slide (the browser's back button):
+  // the slide is off, it's simply there.
+  if (outgoing.includes(page)) {
+    outgoing = outgoing.filter((el) => el !== page);
+    endSlide();
+    gsap.set(page, { clearProps: LOOSE });
+    gsap.set(page, { autoAlpha: 1 });
+    return;
+  }
   const dir = arrival;
+  const mine = ++slides;
   // React may run a page's effects again as it settles: the slide then goes
   // on from where it was, never from the start.
   if (sliding?.page !== page) sliding = { page, at: 0 };
   const slide = sliding;
   const old = outgoing.filter((el) => el !== page && el.isConnected);
-  for (const el of old) {
-    el.style.setProperty("display", "block", "important");
-    gsap.set(el, { autoAlpha: 1 });
-  }
-  // (the router can hide it once more on the way)
-  keep?.disconnect();
-  keep = new MutationObserver(() => {
+  const show = () => {
     for (const el of old)
-      if (el.style.display === "none")
+      if (el.style.display !== "block")
         el.style.setProperty("display", "block", "important");
-  });
+  };
+  show();
+  // (the router can hide it once more on the way)
+  const keep = new MutationObserver(show);
   for (const el of old)
     keep.observe(el, { attributes: true, attributeFilter: ["style"] });
+
+  gsap.set([page, ...old], LAYER);
   const tl = gsap
     .timeline({
+      paused: true,
       defaults: SLIDE,
       onUpdate: () => void (slide.at = tl.time()),
-      onComplete: () => endSlide(),
+      onComplete: () => end(),
     })
-    .fromTo(page, { xPercent: 100 * dir }, { xPercent: 0 }, 0);
-  if (old.length) tl.fromTo(old, { xPercent: 0 }, { xPercent: -100 * dir }, 0);
+    .fromTo(
+      page,
+      { xPercent: 100 * dir, ...AWAY },
+      { xPercent: 0, scale: 1, autoAlpha: 1 },
+      0,
+    );
+  if (old.length)
+    tl.fromTo(old, { xPercent: 0, ...AWAY }, { xPercent: -100 * dir }, 0);
   tl.time(slide.at);
-  endSlide = () => {
-    endSlide = () => {};
+
+  // Off once two frames in a row come quickly.
+  // (by the clock: GSAP's own delta is smoothed)
+  const from = performance.now();
+  let last = from;
+  let quick = 0;
+  const wait = () => {
+    const now = performance.now();
+    quick = now - last < CALM ? quick + 1 : 0;
+    last = now;
+    if (quick < 2 && now - from < PATIENCE) return;
+    gsap.ticker.remove(wait);
+    tl.play();
+  };
+  if (slide.at) tl.play();
+  else gsap.ticker.add(wait);
+
+  const end = () => {
+    if (endSlide === end) endSlide = () => {};
+    gsap.ticker.remove(wait);
+    gsap.ticker.lagSmoothing(500, 33); // (GSAP's own)
+    const gone = old.filter((el) => outgoing.includes(el));
     arrival = 0;
     sliding = null;
     outgoing = [];
-    keep?.disconnect();
+    keep.disconnect();
     tl.kill();
-    gsap.set(page, { clearProps: "transform" });
-    for (const el of old) {
+    gsap.set(page, { clearProps: "transform,willChange,borderRadius" });
+    gsap.set(page, { autoAlpha: 1 });
+    for (const el of gone) {
       // Hidden again as the router left it (it shows it when it's back).
       el.style.setProperty("display", "none", "important");
-      gsap.set(el, { clearProps: "transform,opacity,visibility" });
+      gsap.set(el, { clearProps: LOOSE });
     }
+    ScrollTrigger.refresh(); // (the page measured itself while drawn back)
+  };
+  endSlide = end;
+
+  return () => {
+    gsap.ticker.remove(wait);
+    tl.pause();
+    keep.disconnect();
+    // Not taken up again (left by the browser's back button): tidy up.
+    window.setTimeout(() => {
+      if (mine === slides && endSlide === end) end();
+    });
   };
 }
 
@@ -133,12 +218,10 @@ export function useLeave() {
       ? Math.sign(ORDER.indexOf(href) - ORDER.indexOf(from)) || 1
       : 0;
     if (dir) {
-      endSlide();
-      outgoing = onShow();
-      arrival = dir;
-      router.push(href);
-      gsap.delayedCall(0.3, () => (leaving = false));
-      return;
+      return recede(dir, () => {
+        router.push(href);
+        gsap.delayedCall(0.3, () => (leaving = false));
+      });
     }
     leaveTween(from, () => {
       router.push(href);

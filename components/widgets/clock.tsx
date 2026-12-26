@@ -158,14 +158,15 @@ export function Clock({ className = "" }: { className?: string }) {
           />
         ))}
       </svg>
-      {/* The hands, one layer each (see turn() above), then the pin */}
+      {/* The hands, one layer each (see turn() above; the second hand in the
+          accent), then the pin */}
       {(
         [
-          [hourRef, HOUR_LEN, 2, "round", POSE.hour],
-          [minuteRef, MINUTE_LEN, 2, "round", POSE.minute],
-          [secondRef, SECOND_LEN, 1, "butt", POSE.second],
+          [hourRef, HOUR_LEN, 2, "round", POSE.hour, "var(--foreground)"],
+          [minuteRef, MINUTE_LEN, 2, "round", POSE.minute, "var(--foreground)"],
+          [secondRef, SECOND_LEN, 1, "butt", POSE.second, "var(--accent)"],
         ] as const
-      ).map(([handRef, len, width, cap, pose]) => (
+      ).map(([handRef, len, width, cap, pose, color]) => (
         <svg
           key={len}
           ref={handRef}
@@ -180,7 +181,7 @@ export function Clock({ className = "" }: { className?: string }) {
             y1="100"
             x2="100"
             y2={100 - len}
-            stroke="var(--foreground)"
+            stroke={color}
             strokeWidth={width}
             strokeLinecap={cap}
           />

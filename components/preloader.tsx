@@ -33,11 +33,22 @@ export function Preloader() {
 
       // How much is really in: the page itself, its fonts, its pictures.
       let real = 0.15;
-      const onLoad = () => (real = 1);
-      if (document.readyState === "complete") real = 1;
+      // (pictures put in on hydration don't hold the page's load event: the
+      // ones meant to be there from the start are waited for by themselves)
+      let late = 0;
+      const onLoad = () => {
+        const waits = [
+          ...document.querySelectorAll<HTMLImageElement>(
+            "[data-site-panel] img[loading=eager]",
+          ),
+        ].some((img) => !img.complete);
+        if (waits) late = window.setTimeout(onLoad, 60);
+        else real = 1;
+      };
+      if (document.readyState === "complete") onLoad();
       else window.addEventListener("load", onLoad, { once: true });
       document.fonts?.ready.then(() => (real = Math.max(real, 0.7)));
-      const giveUp = gsap.delayedCall(GIVE_UP, onLoad);
+      const giveUp = gsap.delayedCall(GIVE_UP, () => (real = 1));
 
       const start = gsap.ticker.time;
       let shown = 0;
@@ -83,6 +94,7 @@ export function Preloader() {
       return () => {
         gsap.ticker.remove(tick);
         giveUp.kill();
+        window.clearTimeout(late);
         window.removeEventListener("load", onLoad);
       };
     },

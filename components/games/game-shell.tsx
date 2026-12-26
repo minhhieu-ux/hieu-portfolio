@@ -3,9 +3,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { holdMusic } from "@/lib/music";
-import { GamePad, PAD_H } from "./game-pad";
 import { play } from "@/lib/sound";
-import { isDesktop } from "@/lib/screen";
 
 // Shared frame for the sidebar mini-game (components/games/home-game.tsx).
 // Owns the canvas (DPR-aware, resized with the card), input (Space / ↑ / W
@@ -73,8 +71,6 @@ export type Game = {
   readonly id?: string;
 };
 
-const OVER_MS = 1800; // "Game over" on phones, before the idle screen
-
 /** Where the illustration sits in the card, in CSS px. */
 export function illustrationBox(W: number, H: number) {
   const size = (W * 200) / 480;
@@ -108,11 +104,6 @@ export function GameShell({
   const hudPlaceRef = useRef<() => void>(() => {});
   const actionRef = useRef<(at?: { x: number; y: number }) => void>(() => {});
   const pointerRef = useRef<(x: number) => void>(() => {});
-  // Phones and tablets: the buttons under the field (game-pad.tsx).
-  const padRef = useRef<(code: string, down: boolean) => void>(() => {});
-  // …which are then the only way to play: a touch on the field does nothing
-  // mid-game (it still resumes a paused one, or retries a finished one).
-  const deafRef = useRef<() => boolean>(() => false);
   // The hint line follows the mouse; these move it (set up in useGSAP).
   const hintRef = useRef<HTMLParagraphElement>(null);
   const hintFollowRef = useRef<(x: number, y: number) => void>(() => {});
@@ -154,9 +145,7 @@ export function GameShell({
         pausedNow = on;
         setPaused(on);
       };
-      let home = 0; // phones: on the way back to the idle screen
       const set = (s: GameStatus) => {
-        window.clearTimeout(home);
         state = s;
         redraw = true;
         pause(false);
@@ -192,10 +181,6 @@ export function GameShell({
             setBest(hi);
           }
           set("over");
-          // Phones and tablets: the final score stays a moment, then the
-          // card goes back to its idle screen (a tap before that retries).
-          if (!isDesktop())
-            home = window.setTimeout(() => set("idle"), OVER_MS);
         },
       };
       game = create(api);
@@ -215,28 +200,13 @@ export function GameShell({
       };
 
       pointerRef.current = (x) => game.pointer?.(x);
-      deafRef.current = () => state === "running" && !pausedNow && !isDesktop();
-      padRef.current = (code, down) => {
-        if (state !== "running") return;
-        if (pausedNow) {
-          if (down) pause(false);
-          return;
-        }
-        if (code !== "Turn") game.key?.(code, down);
-        else if (down) game.action();
-      };
-
       // Score row: midway between the logo's bottom edge (16 + 24 in the
       // 480-wide card) and the top of the play field.
       hudPlaceRef.current = () => {
         const hud = hudRef.current;
         const top = game.fieldTop?.();
         if (!hud || top === undefined || !W) return;
-        // Phones and tablets have no logo in the card: the score sits in line
-        // with the next piece and Quit.
-        hud.style.top = isDesktop()
-          ? `${(40 * (W / 480) + top) / 2}px`
-          : `${14 + 32 / 2}px`;
+        hud.style.top = `${(40 * (W / 480) + top) / 2}px`;
       };
 
       // ── hint line ──────────────────────────────────────────
@@ -252,19 +222,12 @@ export function GameShell({
       const hintY = hint ? gsap.quickTo(hint, "y", ease) : null;
       let following = false;
       const unit = () =>
-        isDesktop()
-          ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080)
-          : 1;
-      // Phones and tablets: the line stays above the controls.
-      const foot = () => (isDesktop() ? 0 : PAD_H);
+        Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
       const placeHint = (x: number, y: number, instant: boolean) => {
         if (!hint || !hintX || !hintY) return;
         const pad = 8 * unit();
         const cx = Math.max(pad, Math.min(W - hint.offsetWidth - pad, x));
-        const cy = Math.max(
-          pad,
-          Math.min(H - foot() - hint.offsetHeight - pad, y),
-        );
+        const cy = Math.max(pad, Math.min(H - hint.offsetHeight - pad, y));
         if (instant) gsap.set(hint, { x: cx, y: cy });
         else {
           hintX(cx);
@@ -279,7 +242,7 @@ export function GameShell({
         const y =
           state === "over"
             ? (H - hint.offsetHeight) / 2
-            : H - foot() - 24 * unit() - hint.offsetHeight;
+            : H - 24 * unit() - hint.offsetHeight;
         placeHint((W - hint.offsetWidth) / 2, y, instant);
       };
       hintFollowRef.current = (x, y) => {
@@ -323,38 +286,20 @@ export function GameShell({
         sendSteer();
       };
 
-      // Phones and tablets: a game begins with its card brought to the
-      // middle of the page (Start can be pressed with it half scrolled off).
-      const centre = () => {
-        if (isDesktop()) return;
-        let page = wrap.parentElement;
-        while (page && !/auto|scroll/.test(getComputedStyle(page).overflowY))
-          page = page.parentElement;
-        if (!page) return;
-        const card = wrap.getBoundingClientRect();
-        const view = page.getBoundingClientRect();
-        const off = card.top + card.height / 2 - (view.top + view.height / 2);
-        if (Math.abs(off) > 1)
-          page.scrollBy({ top: off, behavior: calm ? "instant" : "smooth" });
-      };
-
       actionRef.current = (at) => {
         if (pausedNow) return pause(false); // a tap / space resumes
         if (state !== "running") {
           api.start();
           game.action();
-          centre();
           return;
         }
         game.action(at);
       };
       // The reset button: the same game from the start, as a fresh run.
-      // Quit (phones and tablets): back to the idle screen.
       restartRef.current = () => {
         if (state === "idle") return;
         held.left = held.right = false;
         sendSteer();
-        if (!isDesktop()) return set("idle");
         api.start(true);
         game.action();
       };
@@ -458,7 +403,6 @@ export function GameShell({
         if (state === "running") holdMusic(false); // left mid-game
         // The page is kept while hidden, its game isn't: come back to the
         // idle screen, not to a finished (or frozen) game's empty card.
-        window.clearTimeout(home);
         setStatus("idle");
         setPaused(false);
         gsap.ticker.remove(tick);
@@ -484,7 +428,6 @@ export function GameShell({
         status === "running" ? "touch-none" : "touch-manipulation"
       }`}
       onPointerMove={(e) => {
-        if (deafRef.current()) return;
         const r = e.currentTarget.getBoundingClientRect();
         pointerRef.current(e.clientX - r.left);
         if (e.pointerType === "mouse")
@@ -496,7 +439,6 @@ export function GameShell({
           actionRef.current();
       }}
       onPointerDown={(e) => {
-        if (deafRef.current()) return;
         pointerRef.current(
           e.clientX - e.currentTarget.getBoundingClientRect().left,
         );
@@ -517,25 +459,22 @@ export function GameShell({
       />
 
       {status !== "idle" && (
-        // Top right, across from the blocks' next piece. Desktop: reset, the
-        // same game over from the start. Phones and tablets: "Quit", back to
-        // the idle screen (level with the score, 44 tall to tap, its end as
-        // far in as the next piece: 20 of 480).
+        // Top right, across from the blocks' next piece. Reset: the
+        // same game over from the start.
         <button
           type="button"
           data-restart
-          aria-label={isDesktop() ? "Reset game" : "Quit game"}
+          aria-label="Reset game"
           onClick={(e) => {
             e.currentTarget.blur(); // so Space goes back to the game
             restartRef.current();
           }}
-          className="group absolute top-[calc(var(--u)*14)] right-[calc(var(--u)*14)] z-10 grid size-[max(28px,calc(var(--u)*32))] max-lg:top-2 max-lg:right-[calc(4.17%-12px)] max-lg:h-11 max-lg:w-auto max-lg:px-3 cursor-pointer place-items-center rounded-full text-ink transition-colors duration-200 outline-none hover:text-accent focus-visible:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+          className="group absolute top-[calc(var(--u)*14)] right-[calc(var(--u)*14)] z-10 grid size-[max(28px,calc(var(--u)*32))] cursor-pointer place-items-center rounded-full text-ink transition-colors duration-200 outline-none hover:text-accent focus-visible:text-accent focus-visible:outline-2 focus-visible:outline-accent"
         >
-          <span className="font-mono text-mono lg:hidden">Quit</span>
           <svg
             viewBox="0 0 16 16"
             aria-hidden
-            className="max-lg:hidden size-[max(14px,calc(var(--u)*16))] transition-transform duration-500 ease-out group-hover:-rotate-180"
+            className="size-[max(14px,calc(var(--u)*16))] transition-transform duration-500 ease-out group-hover:-rotate-180"
           >
             <path
               d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.2v2.9h2.9"
@@ -546,9 +485,6 @@ export function GameShell({
             />
           </svg>
         </button>
-      )}
-      {status !== "idle" && (
-        <GamePad onKey={(code, down) => padRef.current(code, down)} />
       )}
       {status !== "idle" && (
         <div

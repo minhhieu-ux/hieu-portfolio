@@ -64,13 +64,9 @@ export const ratioOf = (img: HTMLImageElement | null | undefined) =>
 export const isWhole = (img: HTMLImageElement | null | undefined) =>
   img?.style.objectFit === "contain";
 
-/** Phones: the room the tab bar will give the panel once it folds away
- *  under a case study (0 when it already has, or there's none). A cover
- *  opens to the height the panel is about to have: it never has to grow
- *  again once it's there. */
-export function tabsRoom() {
-  const tabs = document.querySelector<HTMLElement>("[data-tabs]");
-  if (!tabs || tabs.dataset.folded !== undefined || !tabs.offsetHeight)
-    return 0;
-  return tabs.offsetHeight + 6; // and the gap over it
+/** Phones: the room the open menu takes from the panel just now (it's on its
+ *  way closed when a cover opens out, which goes to the panel's full height). */
+export function menuRoom() {
+  const row = document.querySelector<HTMLElement>("[data-menu-room]");
+  return row?.offsetHeight ?? 0;
 }

@@ -3,13 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useSyncExternalStore,
-} from "react";
-import { HomeGame } from "@/components/games/home-game";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Clock } from "@/components/widgets/clock";
 import { MusicDisc } from "@/components/widgets/music-disc";
 import { gsap, MOTION_OK } from "@/lib/gsap";
@@ -17,20 +11,21 @@ import { useDesktop } from "@/lib/use-desktop";
 import { useLeave } from "@/lib/leave";
 import { isPlaying, onMusicChange, toggleMusic } from "@/lib/music";
 import { email, isActive, navItems } from "@/lib/site";
-import { useWorkAside, useWorkOpen, workOpen } from "@/lib/work-open";
+import { workOpen } from "@/lib/work-open";
 import logo from "@/public/images/logo.svg";
 
-// Phones and tablets (all but the desktop shell: lib/screen.ts), from the design review: what
-// matters comes first and what's touched gets the room. The page fills the
-// screen between two bars and is the only thing that scrolls (no page
-// scroll round a scrolling panel):
-//  - the top bar (60): the logo (back to Work), "Available for freelance", and two 44 buttons,
-//    email and sound (the same switch as the disc); on small screens held
-//    sideways the menu sits in it too, as three 44-tall tabs;
-//  - on phones and tablets held upright, the menu is a tab bar at the foot instead (56 tall, a third
-//    of the width each, clear of the home indicator), in the thumb's reach;
-//  - the sidebar's clock and disc open About (AboutDials), and its game
-//    ends it (AboutGame, a card of its own).
+// Phones and tablets (all but the desktop shell: lib/screen.ts). The page
+// fills the screen under a top bar and is the only thing that scrolls (no
+// page scroll round a scrolling panel):
+//  - the top bar (60): the logo (back to Work) and two 44 buttons, email and
+//    sound (the same switch as the disc);
+//  - on phones and tablets held upright, the menu is behind a button of its
+//    own beside the bar (Figma 110:5716): Work, About and Gallery come out in
+//    a row under it (56 tall) and the page moves down to make the room;
+//  - on small screens held sideways the menu sits in the bar instead, as
+//    three 44-tall tabs, with "Available for freelance";
+//  - the sidebar's clock and disc open About (AboutDials); its game stays on
+//    desktop.
 // Same cards as the desktop: neumorphic, squircle, the pixel face, the
 // orange dot on the page you're on.
 
@@ -141,14 +136,158 @@ function SoundButton() {
   );
 }
 
-export function MobileTopBar() {
+/** The menu button's three lines (18 wide, 6 apart), which cross into an X
+ *  (17.25 square) while it's open: the outer two swing over, the middle one
+ *  shrinks away. */
+function MenuIcon({ open }: { open: boolean }) {
+  const line =
+    "origin-center [transform-box:view-box] transition-[transform,opacity] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]";
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 18 18"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      overflow="visible"
+      aria-hidden
+    >
+      <path
+        d="M0 9h18"
+        vectorEffect="non-scaling-stroke"
+        className={line}
+        style={{
+          transform: open ? "rotate(45deg) scaleX(1.355)" : "translateY(-6px)",
+        }}
+      />
+      <path
+        d="M0 9h18"
+        className={line}
+        style={{
+          transform: open ? "scaleX(0)" : "none",
+          opacity: open ? 0 : 1,
+        }}
+      />
+      <path
+        d="M0 9h18"
+        vectorEffect="non-scaling-stroke"
+        className={line}
+        style={{
+          transform: open ? "rotate(-45deg) scaleX(1.355)" : "translateY(6px)",
+        }}
+      />
+    </svg>
+  );
+}
+
+/** The top of the phone and tablet shell: the bar, the menu button and the
+ *  menu's row. Open, the row takes 62 (56 and its gap) and the page's frame
+ *  is that much shorter, but what's in it keeps its size and is only cut at
+ *  the foot (--panel-h, globals.css): nothing is measured or drawn again on
+ *  the way. Choosing a page, a tap or a drag on the page, or Escape closes
+ *  it. */
+export function MobileTop() {
+  const [open, setOpen] = useState(false);
+  const tabs = useTabs();
+  const button = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    // What's pinned to the page's foot rises with it ([data-lift]).
+    const root = document.documentElement;
+    root.dataset.menu = "";
+    const close = () => setOpen(false);
+    const outside = (e: Event) => {
+      if (!(e.target as Element).closest?.("[data-top]")) close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation(); // (a case study under it stays open)
+      close();
+      button.current?.focus();
+    };
+    // Turned sideways, the menu is in the bar.
+    const upright = window.matchMedia(
+      "(width < 40rem), (width < 80rem) and (orientation: portrait)",
+    );
+    document.addEventListener("click", outside, true);
+    document.addEventListener("touchmove", outside, { passive: true });
+    document.addEventListener("wheel", outside, { passive: true });
+    window.addEventListener("keydown", onKey, true);
+    upright.addEventListener("change", close);
+    return () => {
+      delete root.dataset.menu;
+      document.removeEventListener("click", outside, true);
+      document.removeEventListener("touchmove", outside);
+      document.removeEventListener("wheel", outside);
+      window.removeEventListener("keydown", onKey, true);
+      upright.removeEventListener("change", close);
+    };
+  }, [open]);
+
+  return (
+    <>
+      <div data-top className="flex shrink-0 gap-2 lg:hidden">
+        <TopBar />
+        <button
+          ref={button}
+          type="button"
+          data-card
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-controls="menu"
+          aria-label={open ? "Close menu" : "Open menu"}
+          className="neu hidden size-15 shrink-0 cursor-pointer place-items-center text-black outline-none focus-visible:text-accent data-press:shadow-neu-pressed foot:grid"
+        >
+          <MenuIcon open={open} />
+        </button>
+      </div>
+      {/* (-mb: closed, it leaves no second gap) */}
+      <div
+        data-top
+        data-menu-room
+        data-open={open || undefined}
+        className="group -mb-1.5 hidden h-0 shrink-0 transition-[height] duration-(--menu-time) ease-(--menu-ease) data-open:h-[62px] foot:block"
+      >
+        <nav
+          id="menu"
+          aria-label="Main"
+          inert={!open}
+          className="invisible grid grid-cols-3 gap-2 transition-[visibility] duration-(--menu-time) group-data-open:visible"
+        >
+          {tabs.map((t, i) => (
+            <Link
+              key={t.href}
+              href={t.href}
+              aria-current={t.active ? "page" : undefined}
+              onClick={(e) => {
+                setOpen(false);
+                t.onClick(e);
+              }}
+              style={{ "--i": i } as React.CSSProperties}
+              className="neu flex h-14 -translate-y-4 items-center justify-center font-pixel text-pixel font-medium tracking-[0.02em] text-black uppercase opacity-0 transition-[translate,opacity] duration-200 ease-out outline-none group-data-open:translate-y-0 group-data-open:opacity-100 group-data-open:delay-[calc(60ms+var(--i)*45ms)] group-data-open:duration-[400ms] focus-visible:text-accent data-press:shadow-neu-pressed"
+            >
+              <span className="relative">
+                {t.active && <Dot />}
+                {t.label}
+              </span>
+            </Link>
+          ))}
+        </nav>
+      </div>
+    </>
+  );
+}
+
+function TopBar() {
   const tabs = useTabs();
   const pathname = usePathname();
   const leave = useLeave();
   return (
     <header
       data-card
-      className="neu flex h-15 shrink-0 items-center gap-3 pr-2 pl-4 lg:hidden"
+      className="neu flex h-15 min-w-0 flex-1 items-center gap-3 pr-2 pl-4"
     >
       <Link
         href="/"
@@ -186,23 +325,19 @@ export function MobileTopBar() {
         ))}
       </nav>
 
-      {/* Available */}
-      <p className="m-0 flex min-w-0 flex-none items-center justify-end gap-2 font-ui text-[13px] leading-none whitespace-nowrap text-black foot:flex-1">
+      {/* Available (upright there's only the logo and the buttons) */}
+      <p className="m-0 flex flex-none items-center gap-2 font-ui text-[13px] leading-none whitespace-nowrap text-black foot:hidden">
         <span aria-hidden className="relative flex size-1.5 shrink-0">
           <span className="absolute inset-0 rounded-full bg-accent motion-safe:animate-ping" />
           <span className="relative size-1.5 rounded-full bg-accent" />
         </span>
-        <span>
-          Available
-          {/* No room beside the logo on the smallest phones */}
-          <span className="max-[359px]:hidden"> for freelance</span>
-        </span>
+        Available for freelance
       </p>
 
       <a
         href={`mailto:${email}`}
         aria-label={`Email ${email}`}
-        className="ml-2 max-[389px]:ml-0 grid size-11 shrink-0 place-items-center rounded-full bg-white text-black transition-colors active:bg-accent active:text-white"
+        className="ml-2 foot:ml-auto grid size-11 shrink-0 place-items-center rounded-full bg-white text-black transition-colors active:bg-accent active:text-white"
       >
         <svg
           width="18"
@@ -221,61 +356,6 @@ export function MobileTopBar() {
   );
 }
 
-/** Phones and upright tablets: the menu as a tab bar at the foot, in the thumb's reach. The page
- *  you're on has the dot; pressed-in is only while a finger is on it. It
- *  folds away below the screen while a case study is open, which takes its
- *  room. */
-export function MobileTabs() {
-  const tabs = useTabs();
-  // Once the cover has filled the panel (nothing else is moving), until it
-  // starts back.
-  const study = useWorkOpen() !== null;
-  const folded = useWorkAside() && study;
-  // The room changes hands at once (the panel is laid out only the one time);
-  // the bar itself slides out, or back in, over it.
-  const nav = useRef<HTMLElement>(null);
-  const was = useRef(folded);
-  useLayoutEffect(() => {
-    const el = nav.current;
-    if (!el || was.current === folded) return;
-    was.current = folded;
-    if (!el.offsetHeight || !window.matchMedia(MOTION_OK).matches) return;
-    const room = el.offsetHeight + 6;
-    const slide = gsap.fromTo(
-      el,
-      { y: folded ? -room : room },
-      { y: 0, duration: 0.5, ease: "power3.out", clearProps: "transform" },
-    );
-    return () => void slide.kill();
-  }, [folded]);
-  return (
-    <nav
-      ref={nav}
-      data-tabs
-      inert={folded}
-      data-folded={folded || undefined}
-      aria-label="Main"
-      className="hidden shrink-0 grid-cols-3 gap-2 pb-[env(safe-area-inset-bottom)] data-folded:-mb-[calc(62px+env(safe-area-inset-bottom))] foot:grid"
-    >
-      {tabs.map((t) => (
-        <Link
-          key={t.href}
-          href={t.href}
-          data-card
-          aria-current={t.active ? "page" : undefined}
-          onClick={t.onClick}
-          className="neu flex h-14 items-center justify-center font-pixel text-pixel font-medium tracking-[0.02em] text-black uppercase transition-shadow duration-150 data-press:shadow-neu-pressed"
-        >
-          <span className="relative">
-            {t.active && <Dot />}
-            {t.label}
-          </span>
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
 /** Phones and tablets: the sidebar's clock and disc, a card of its own
  *  on top of About, over its words. The card keeps its room from the first paint; the dials
  *  are mounted only there. */
@@ -291,21 +371,6 @@ export function AboutDials() {
           </>
         )}
       </div>
-    </section>
-  );
-}
-
-/** Phones and tablets: the sidebar's game, a card of its own after About's
- *  words, as tall as the screen between the bars. Mounted only there. */
-export function AboutGame() {
-  const desktop = useDesktop();
-  if (desktop) return null;
-  return (
-    <section
-      aria-label="Game"
-      className="neu relative mt-1.5 h-full snap-start overflow-clip lg:hidden"
-    >
-      <HomeGame />
     </section>
   );
 }

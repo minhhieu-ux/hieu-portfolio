@@ -1,9 +1,7 @@
 "use client";
 
-import { isDesktop } from "@/lib/screen";
 import { play } from "@/lib/sound";
 import { ACCENT, GHOST, INK, drawCell, fitGrid } from "./brick-cells";
-import { PAD_H } from "./game-pad";
 import type { Game, GameApi } from "./game-shell";
 
 // Falling blocks, handheld brick-game style: a well 15 wide (phones and
@@ -38,7 +36,7 @@ const rotate = (m: Shape): Shape => {
 type Piece = { shape: Shape; x: number; y: number };
 
 export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game {
-  let COLS = 15; // set per run: one fewer below desktop
+  const COLS = 15;
   let c = 1; // cell, CSS px
   let W = 0;
   let H = 0;
@@ -97,8 +95,6 @@ export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game
     piece = p;
     stale = true;
     fall = 0;
-    // A thumb still on ↓ has to press again for the next piece.
-    if (!isDesktop()) fast = false;
   };
 
   const move = (dx: number) => {
@@ -177,12 +173,11 @@ export function createBlocks({ ctx, status, setScore, gameOver }: GameApi): Game
   return {
     resize(w, h) {
       W = w;
-      H = isDesktop() ? h : h - PAD_H; // room for the buttons
+      H = h;
       ({ u, c, rows, x: fx, y: fy } = fitGrid(W, H, COLS, rows || undefined));
     },
 
     reset() {
-      COLS = isDesktop() ? 15 : 14;
       ({ u, c, rows, x: fx, y: fy } = fitGrid(W, H, COLS));
       board = Array.from({ length: rows }, () => new Array(COLS).fill(0));
       bag = [];

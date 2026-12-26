@@ -1,8 +1,9 @@
 import Image from "next/image";
 import { Panel } from "@/components/panel";
-import { AboutDials, AboutGame } from "@/components/mobile-chrome";
+import { AboutDials } from "@/components/mobile-chrome";
 import { Reveal } from "@/components/reveal";
 import { email, phone, socials } from "@/lib/site";
+import { Water } from "@/components/water";
 import portrait from "@/public/images/about/portrait.webp";
 
 // About — Figma 61:3010. Top left, 72 down and 24 in: the portrait (210×242,
@@ -13,9 +14,10 @@ import portrait from "@/public/images/about/portrait.webp";
 // longest) and, 16 on, its value, 40 apart, 538 wide; on the right (500 wide), the statement (32, leading 1.1)
 // on top and Capabilities at the bottom. Every text Medium; labels 12, values 14
 // (16 between the lines of a list); headline, statement and labels tracked 2%.
-// Narrow panels stack it all (and scroll): the sidebar's clock and disc on
-// top, the portrait and headline, the statement, then
-// Contact, Social media, Experience, Clients, Capabilities (Figma 97:4131); at the end the sidebar's game; wide ones are locked: no scrolling
+// Narrow panels stack it all (and scroll; Figma 110:6056): the sidebar's clock
+// and disc on top, the headline, the portrait and the statement in the values'
+// column, then Contact, Social media, Experience, Clients, Capabilities, and
+// "Say hello" on a card of its own; wide ones are locked: no scrolling
 // (the lines flipping in at the foot can't push it either). On the way in, the portrait slides up and
 // every line flips up into place, top to bottom (components/reveal.tsx).
 
@@ -25,9 +27,13 @@ const LABEL =
   "font-ui text-[max(11px,calc(var(--u)*12))] sm:max-lg:text-[clamp(13px,1.7vw,17px)] leading-[1.2] max-lg:leading-[1.3] font-medium tracking-[0.02em] max-lg:tracking-normal grid shrink-0 text-black/40";
 // Labels on the left: on desktop their values start under the "H" of "Hey"
 // (LEAD in, and its side bearing); a label too long for that breaks before
-// its "&". Below lg label and value share the width 162 : 212, 8 apart.
+// its "&". Below lg label and value share the width 170 : 212, 8 apart (COLS;
+// ASIDE is where the values start).
 const LONGEST = "&\u00a0collaborations";
 const LEAD = "lg:w-[calc(var(--u)*264-max(16px,var(--u)*16))]";
+const COLS =
+  "max-lg:grid max-lg:grid-cols-[minmax(0,170fr)_minmax(0,212fr)] max-lg:gap-2";
+const ASIDE = "max-lg:ml-[calc((100%-8px)*170/382+8px)]";
 const TRIM = "[text-box:trim-both_cap_alphabetic]";
 
 // The line breaks are the design's (Figma): on wide panels each line is a
@@ -79,7 +85,7 @@ function Row({
 }) {
   return (
     <div
-      className={`flex items-start gap-[max(16px,calc(var(--u)*16))] max-lg:grid max-lg:grid-cols-[minmax(0,162fr)_minmax(0,212fr)] max-lg:gap-2 ${className}`}
+      className={`flex items-start gap-[max(16px,calc(var(--u)*16))] ${COLS} ${className}`}
     >
       <p data-flip className={`m-0 ${LABEL} ${lead}`}>
         <span className={`[grid-area:1/1] ${TRIM}`}>{label}</span>
@@ -123,17 +129,17 @@ export default function AboutPage() {
   return (
     <Panel
       label="About"
-      className="max-lg:-inset-x-2 max-lg:-inset-y-1.5 max-lg:snap-y max-lg:snap-mandatory max-lg:px-2 max-lg:py-1.5 max-lg:[scroll-padding:6px] max-lg:[scrollbar-width:none] lg:overflow-y-hidden! lg:overscroll-none"
+      className="max-lg:-inset-x-2 max-lg:-inset-y-1.5 max-lg:[--page-h:calc(var(--panel-h)+12px)] max-lg:px-2 max-lg:py-1.5 max-lg:[scrollbar-width:none] lg:overflow-y-hidden! lg:overscroll-none"
     >
-      {/* Phones and tablets: two cards, the dials and the words, scrolling
-          together; at the end, the next swipe goes on to the game's card */}
-      <div className="max-lg:snap-start lg:contents">
+      {/* Phones and tablets: three cards, the dials, the words and "Say
+          hello", scrolling together */}
+      <div className="lg:contents">
         <AboutDials />
-        <Reveal className="max-lg:neu max-lg:mt-1.5 max-lg:overflow-clip relative flex lg:min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] max-lg:px-4 pt-[max(56px,calc(var(--u)*72))] max-lg:gap-[clamp(30px,4.5vw,44px)] max-lg:pt-4 pb-[max(16px,calc(var(--u)*24))] max-lg:pb-5">
-          <div className="relative lg:min-h-[calc(var(--u)*400)]">
+        <Reveal className="max-lg:neu max-lg:mt-1.5 max-lg:overflow-clip relative flex lg:min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] max-lg:px-3 pt-[max(56px,calc(var(--u)*72))] max-lg:gap-(--air) max-lg:[--air:clamp(76px,21.6vw,150px)] max-lg:pt-4 pb-[max(16px,calc(var(--u)*24))] max-lg:pb-4">
+          <div className="relative max-lg:flex max-lg:flex-col-reverse max-lg:gap-(--air) lg:min-h-[calc(var(--u)*400)]">
             <div
               data-rise
-              className="sheen-loop relative h-[calc(var(--u)*242)] w-[calc(var(--u)*210)] overflow-clip rounded-shot [corner-shape:squircle] max-lg:aspect-[210/242] max-lg:h-auto max-lg:w-[35%]"
+              className={`sheen-loop relative h-[calc(var(--u)*242)] w-[calc(var(--u)*210)] overflow-clip rounded-shot [corner-shape:squircle] max-lg:aspect-[134/154] max-lg:h-auto max-lg:w-[34.4%] ${ASIDE}`}
             >
               {/* The frame (corners 8) stays put; this slides up inside it */}
               <div className="absolute inset-0 bg-[#ccc]">
@@ -145,18 +151,17 @@ export default function AboutPage() {
                   sizes="(min-width: 1024px) and (orientation: landscape) 12vw, 35vw"
                   className="object-cover"
                 />
+                <Water />
               </div>
             </div>
             {/* Its first line beside the portrait's foot (264 down: 192
-              below the portrait's top). Below lg the same, in the flow:
-              pulled up by the height of its capitals, so the first line
-              stands on the portrait's foot, 16 (tablets 24) to its right;
-              small phones: small enough for "Hey, I'm Hiếu!" to fit there */}
-            <h1 className="m-0 font-ui text-[max(34px,calc(var(--u)*72))] max-lg:text-[min(9.4vw-7px,clamp(32px,6.5vw,68px))] max-lg:leading-[1.05] max-lg:text-pretty leading-none font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic] max-lg:-mt-[0.7em] max-lg:indent-[calc(35%+16px)] sm:max-lg:indent-[calc(35%+24px)] lg:absolute lg:inset-x-0 lg:top-[calc(var(--u)*192)] lg:indent-[calc(var(--u)*260)]">
+              below the portrait's top). Below lg above the portrait, its
+              first line 80 in (at 24) */}
+            <h1 className="m-0 font-ui text-[max(34px,calc(var(--u)*72))] max-lg:text-[clamp(min(24px,5.58vw),4.6vw,52px)] max-lg:leading-[1.1] max-lg:text-pretty leading-none font-medium tracking-[0.02em] max-lg:tracking-[0.027em] text-black [text-box:trim-both_cap_alphabetic] max-lg:indent-[3.33em] lg:absolute lg:inset-x-0 lg:top-[calc(var(--u)*192)] lg:indent-[calc(var(--u)*260)]">
               <Lines
                 lines={[
                   "Hey, I'm\u00a0Hiếu! I\u00a0design fun apps,",
-                  "websites and brands, and I\u00a0have loved",
+                  "websites and brands, and I have loved",
                   "doing it for\u00a04+\u00a0years",
                 ]}
               />
@@ -208,13 +213,19 @@ export default function AboutPage() {
                       >
                         {place}
                       </a>
-                      <span className={`text-black/40 max-lg:font-normal ${TRIM}`}>{years}</span>
+                      <span
+                        className={`text-black/40 max-lg:font-normal ${TRIM}`}
+                      >
+                        {years}
+                      </span>
                     </li>
                   ))}
                 </ul>
               </Row>
               <Row label="Social media" className="max-lg:order-3">
-                <div className={`flex flex-col gap-[calc(var(--u)*16)] max-lg:gap-0 ${LINKS}`}>
+                <div
+                  className={`flex flex-col gap-[calc(var(--u)*16)] max-lg:gap-0 ${LINKS}`}
+                >
                   {socials.map((s) => (
                     <Item key={s.name} href={s.href}>
                       {s.name}
@@ -223,7 +234,9 @@ export default function AboutPage() {
                 </div>
               </Row>
               <Row label="Contact" className="max-lg:order-2">
-                <div className={`flex flex-col gap-[calc(var(--u)*16)] max-lg:gap-0 ${LINKS}`}>
+                <div
+                  className={`flex flex-col gap-[calc(var(--u)*16)] max-lg:gap-0 ${LINKS}`}
+                >
                   <Item href={`mailto:${email}`}>{email}</Item>
                   <Item href={`tel:${phone.replace(/\s/g, "")}`}>{phone}</Item>
                 </div>
@@ -231,7 +244,9 @@ export default function AboutPage() {
             </div>
 
             <div className="flex flex-col justify-between gap-12 self-stretch max-lg:contents lg:w-[calc(var(--u)*500)]">
-              <p className="m-0 max-lg:order-1 max-lg:mb-[19px] font-ui text-[max(22px,calc(var(--u)*32))] max-lg:text-[clamp(22px,4vw,40px)] max-lg:text-balance leading-[1.1] max-lg:leading-[1.3] font-medium tracking-[0.02em] max-lg:tracking-normal text-black [text-box:trim-both_cap_alphabetic]">
+              <p
+                className={`m-0 max-lg:order-1 max-lg:mb-2 font-ui text-[max(22px,calc(var(--u)*32))] max-lg:text-[clamp(16px,2.8vw,30px)] max-lg:text-balance leading-[1.1] max-lg:leading-[1.3] font-medium tracking-[0.02em] max-lg:tracking-normal text-black ${TRIM} ${ASIDE}`}
+              >
                 <Lines
                   lines={[
                     "I\u00a0start by listening, sketch",
@@ -257,8 +272,28 @@ export default function AboutPage() {
             </div>
           </div>
         </Reveal>
+        <a
+          data-card
+          href={`mailto:${email}`}
+          className={`neu mt-1.5 h-12 items-center px-3 text-black outline-none focus-visible:text-accent data-press:shadow-neu-pressed sm:max-lg:h-[clamp(48px,7vw,72px)] lg:hidden ${COLS}`}
+        >
+          <span className={LABEL}>Say hello</span>
+          <span className={`flex items-center ${TEXT} leading-none`}>
+            Get in touch
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+              className="size-[1.43em]"
+            >
+              <path d="m14.5 5.5-9.5 9.5M9.17 5.11s4.7-.4 5.4.32c.72.71.32 5.4.32 5.4" />
+            </svg>
+          </span>
+        </a>
       </div>
-      <AboutGame />
     </Panel>
   );
 }

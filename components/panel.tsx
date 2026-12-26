@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { arriving, slideIn } from "@/lib/leave";
 import { whenLoaded } from "@/lib/preload";
+import { useSmoothTouch } from "@/lib/smooth-touch";
 
 // What one page shows in the right-hand panel. The panel's frame (the raised
 // card) lives in app/(site)/layout.tsx and stays put across pages; this is
@@ -22,6 +23,7 @@ export function Panel({
   label: string;
 }) {
   const ref = useRef<HTMLElement>(null);
+  useSmoothTouch(ref);
 
   useGSAP(
     () => {
@@ -38,12 +40,8 @@ export function Panel({
       });
 
       mm.add(MOTION_OK, () => {
-        // Phones and tablets: in from the side, as the last page went out
-        // the other (lib/leave.ts).
-        if (arriving() && ref.current) {
-          gsap.set(ref.current, { autoAlpha: 1 });
-          return slideIn(ref.current);
-        }
+        // (phones and tablets: it slides in, below)
+        if (arriving()) return void gsap.set(ref.current, { autoAlpha: 1 });
         // A quick fade: each page plays its own entrance inside (after the
         // preloader, on the first load).
         const tween = gsap.fromTo(
@@ -58,6 +56,13 @@ export function Panel({
     },
     { scope: ref },
   );
+
+  // Phones and tablets: in from the side, as the last page goes out the other
+  // (lib/leave.ts). Not in useGSAP: the slide moves the last page too, and
+  // this page's revert, on leaving, would put its old styles back on it.
+  useLayoutEffect(() => {
+    if (arriving() && ref.current) return slideIn(ref.current);
+  }, []);
 
   return (
     <section

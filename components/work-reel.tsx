@@ -12,7 +12,7 @@ import { tie } from "@/lib/tie";
 import { workOpen } from "@/lib/work-open";
 import { allProjects } from "@/lib/site";
 import { play } from "@/lib/sound";
-import { grow, isWhole, ratioOf, tabsRoom, ungrow } from "@/lib/grow";
+import { grow, isWhole, ratioOf, ungrow } from "@/lib/grow";
 import { isDesktop } from "@/lib/screen";
 
 // Work (Figma 36:1789): the projects as one vertical strip of covers down
@@ -226,7 +226,6 @@ export function WorkReel() {
       let across = false; // the minimap runs across the top (narrow panels)
       let W = 0;
       let H = 0;
-      let full = 0; // an open cover's height: the panel's, tab bar folded away
       let BW = 0; // every frame's own size (the active cover's); scaled to its place
       let BH = 0;
       let fit = 1; // shrinks the strip when the panel is narrower than the active cover
@@ -298,7 +297,6 @@ export function WorkReel() {
           ) * u;
         W = stage.clientWidth;
         H = stage.clientHeight;
-        full = H + tabsRoom();
         const small = !isDesktop();
         across = small;
         sizes = small ? SIZES_NARROW : SIZES;
@@ -496,12 +494,12 @@ export function WorkReel() {
           const { sx, sy, transform, pic } = grow(
             el,
             zoom,
-            { w: W, h: full },
+            { w: W, h: H },
             {
               x: x0 * (1 - p),
               y: y0 * (1 - p),
               w: w0 + (W - w0) * p,
-              h: h0 + (full - h0) * p,
+              h: h0 + (H - h0) * p,
             },
             ratioOf(img),
             z,
@@ -519,7 +517,7 @@ export function WorkReel() {
                 : `${rIn.toFixed(2)}px`
               : `${((rIn * p) / sx).toFixed(2)}px / ${((rIn * p) / sy).toFixed(2)}px`;
           const w = `${W}px`;
-          const h = `${full}px`;
+          const h = `${H}px`;
           if (w !== c.w) el.style.width = c.w = w;
           if (h !== c.h) el.style.height = c.h = h;
           el.style.visibility = c.o = "";

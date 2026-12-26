@@ -1,15 +1,16 @@
 import { Panel } from "@/components/panel";
-import { WorkReel } from "@/components/work-reel";
+import { WorkHome } from "@/components/work-home";
 
-// Work, the site's front page ("/") — Figma 36:1789: a strip of project covers, names on the left.
-// The panel is the scroller; it snaps once per project.
+// Work, the site's front page ("/") — Figma 36:1789: a strip of project covers, names on the left;
+// the panel is the scroller and snaps once per project. Phones and tablets: the list of all
+// projects instead (Figma 110:5716).
 export default function WorkPage() {
   return (
     <Panel
       label="Work"
-      className="snap-y snap-mandatory overscroll-none! [scrollbar-width:none]"
+      className="lg:snap-y lg:snap-mandatory lg:overscroll-none! [scrollbar-width:none]"
     >
-      <WorkReel />
+      <WorkHome />
     </Panel>
   );
 }

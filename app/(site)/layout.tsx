@@ -1,7 +1,7 @@
 import { Available } from "@/components/available";
 import { BentoIntro } from "@/components/bento-intro";
 import { LocalTime } from "@/components/local-time";
-import { MobileTabs, MobileTopBar } from "@/components/mobile-chrome";
+import { MobileTop } from "@/components/mobile-chrome";
 import { PanelFrame } from "@/components/panel-frame";
 import { Sidebar } from "@/components/sidebar";
 
@@ -15,19 +15,18 @@ import { Sidebar } from "@/components/sidebar";
 // changing page swaps only what's inside it (see components/panel.tsx).
 // On desktop the shell is exactly one screen tall and the page itself never
 // scrolls; only the panel's content does. Phones and tablets: one screen
-// too — a top bar, the panel (the only thing that scrolls), and on phones a
-// tab bar at the foot (components/mobile-chrome.tsx); no sidebar.
+// too — a top bar, with the menu behind its button, and the panel (the only
+// thing that scrolls): components/mobile-chrome.tsx; no sidebar.
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
-    <BentoIntro className="flex h-dvh flex-col gap-1.5 overflow-clip p-2 lg:grid lg:grid-cols-[calc(467*var(--u))_minmax(0,1fr)] lg:gap-3">
-      <MobileTopBar />
+    <BentoIntro className="flex h-(--screen) flex-col gap-1.5 overflow-clip p-2 max-lg:pb-(--foot) lg:grid lg:h-dvh lg:grid-cols-[calc(467*var(--u))_minmax(0,1fr)] lg:gap-3">
+      <MobileTop />
       <Sidebar />
       <PanelFrame>
         {children}
         <LocalTime />
         <Available />
       </PanelFrame>
-      <MobileTabs />
     </BentoIntro>
   );
 }

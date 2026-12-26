@@ -11,6 +11,7 @@ import { AppMockup } from "@/components/app-mockup";
 import { EvaPlay } from "@/components/eva-play";
 import { OreePlay } from "@/components/oree-play";
 import { linked, RunLink } from "@/components/run-link";
+import { useSmoothTouch } from "@/lib/smooth-touch";
 import { VietsonFooter } from "@/components/vietson-footer";
 import { SiteMockup } from "@/components/site-mockup";
 
@@ -37,7 +38,7 @@ export const STUDY_SIZES =
   "(min-width: 1024px) and (orientation: landscape) 75vw, 100vw";
 
 const FILL_PX = 2800; // px of wheel scrolling past the end to fill the ring (heavy: a deliberate push)
-const FILL_TOUCH_PX = 1000; // px of swiping past the end, on touch screens
+const FILL_TOUCH_PX = 770; // px of swiping past the end, on touch screens
 const ARRIVE = 300; // ms at the end before the wheel starts filling the ring
 const RING = 120; // Figma px across (60:2729)
 
@@ -379,8 +380,8 @@ export function WorkDetail({
       scroller.addEventListener("scroll", onScroll, { passive: true });
       draw();
 
-      // Phones: the tab bar folds away under the study, which grows into
-      // its room — measure again once it has.
+      // Phones: the browser's own bars come and go, and the study with
+      // them — measure again once they have.
       let again = 0;
       const ro = new ResizeObserver(() => {
         if (isDesktop()) return;
@@ -420,6 +421,8 @@ export function WorkDetail({
       ["Services", [p.role, ...p.services].filter(Boolean).join("\n")],
     ] as const
   ).filter(([, v]) => v);
+  useSmoothTouch(ref, index);
+
   // The team: only the roles filled in, but always a Designer (Minh Hiếu
   // himself until filled in).
   const credits = CREDITS.filter((k) => p.credits?.[k] || k === "Designer").map(
@@ -439,15 +442,15 @@ export function WorkDetail({
       className="absolute inset-0 z-10 touch-pan-y overflow-x-hidden overflow-y-auto overscroll-none bg-background outline-none [scrollbar-width:none]"
     >
       {/* Back, pinned top left over the pictures (the sidebar stays as on
-          every page, so it's here at every width): a plain 20% of the site's
-          black, no blur, white arrow */}
+          every page, so it's here at every width): the same
+          glass as the search, black arrow */}
       <div className="pointer-events-none sticky top-0 z-10 h-0">
         <button
           type="button"
           data-fresh
           onClick={onClose}
           aria-label="Back to work"
-          className="pointer-events-auto absolute top-3 left-3 flex size-10 min-h-[40px] min-w-[40px] max-lg:size-12 cursor-pointer items-center justify-center rounded-full bg-black/20 text-white transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="pointer-events-auto absolute top-3 left-3 flex size-10 min-h-[40px] min-w-[40px] max-lg:size-12 cursor-pointer items-center justify-center rounded-full glass text-black transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
             <path
@@ -485,6 +488,7 @@ export function WorkDetail({
           {/* Figma 60:2703: 16 in from the card's left and bottom */}
           <div
             data-hero-text
+            data-lift
             className="absolute inset-x-[max(12px,calc(var(--u)*16))] bottom-[max(12px,calc(var(--u)*16))] text-white"
           >
             <p className="font-ui text-[max(14px,calc(var(--u)*20))] max-lg:text-[clamp(14px,1.9vw,20px)] leading-none max-lg:leading-[1.43] tracking-[-0.01em]">

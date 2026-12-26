@@ -2,24 +2,34 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal, flushSync } from "react-dom";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { play } from "@/lib/sound";
 import { coverFit, kindOf, projects } from "@/lib/work";
-import { useLeave } from "@/lib/leave";
-import { grow, isWhole, ratioOf, tabsRoom, type Box } from "@/lib/grow";
+import { arriving, useLeave } from "@/lib/leave";
+import { grow, isWhole, ratioOf, menuRoom, type Box } from "@/lib/grow";
 import { whenLoaded } from "@/lib/preload";
+import { isDesktop } from "@/lib/screen";
+import { useDesktop } from "@/lib/use-desktop";
 import { workOpen } from "@/lib/work-open";
 import { CardLoop } from "./card-loop";
 import { STUDY_SIZES, WorkDetail } from "./work-detail";
+import { matches, WorkSearch } from "./work-search";
 
 // All projects (Figma 69:3939). Every project once, in three columns,
 // 4 apart, running to the panel's sides; each column has its own run of
 // heights (Figma: 350·509·350·350 / 509·509·350·389 / 389·509·389·509) so
 // the columns stagger. Phones: one column, tablets: two,
-// in order, every picture 4:3 with its line always shown (from the design
-// review: big tap targets, nothing behind a hover).
+// in order, every picture 4:3 with its line always shown: the name and the
+// kind of project, the year at the end (Figma 97:3837).
 // A card (Figma 70:5957): at rest only its cover, rounded
 // 16 (some flick through a few pictures, card-loop.tsx); on
 // hover the cover gives up room at the bottom and one line comes in
@@ -29,8 +39,9 @@ import { STUDY_SIZES, WorkDetail } from "./work-detail";
 // "View project" pill follows the pointer, as on Work. Click a card: its
 // cover opens out, from where it is, to the whole panel and becomes the
 // case study, right here (as on Work); back or Esc shrinks it into its card
-// again (the card of the project shown, if "Next project" moved on). Close (top right) returns to Work. (The
-// "I want to see" search of the Figma comes later.)
+// again (the card of the project shown, if "Next project" moved on). Close (top right) returns to Work.
+// On phones and tablets this is Work itself (work-home.tsx), with a search
+// over its foot (work-search.tsx).
 // Figma px, a card with its caption, column by column.
 const HEIGHTS = [
   [350, 509, 350, 350],
@@ -38,6 +49,7 @@ const HEIGHTS = [
   [389, 509, 389, 509],
 ];
 const COLUMNS = 3;
+const PEEK = 72; // px of a card in view, below desktop, before it swings in (what the search and its fade cover)
 const OPEN_TIME = 0.9; // s, as Work's
 
 const MOTION = () => window.matchMedia(MOTION_OK).matches;
@@ -73,11 +85,26 @@ const painted = (copy: HTMLElement) =>
 export function AllWork() {
   const ref = useRef<HTMLDivElement>(null);
   const leave = useLeave();
-  const shown = projects.map((p, i) => ({ p, i, n: i }));
+  const [query, setQuery] = useState("");
+  const found = query.trim()
+    ? projects.map((p) => matches(p, query))
+    : projects.map(() => true);
+  const count = found.filter(Boolean).length;
   // Dealt round the columns in order, so the first ones sit across the top.
+  // On desktop what's found is dealt afresh, or a column could stand empty.
+  const desktop = useDesktop();
+  const shown = projects.map((p, i) => ({ p, i, n: i }));
+  if (desktop) shown.sort((a, b) => +found[b.i] - +found[a.i]);
   const columns = Array.from({ length: COLUMNS }, (_, c) =>
     shown.filter((_, k) => k % COLUMNS === c),
   );
+  const search = (next: string) => {
+    setQuery(next);
+    // From the top, and every card in (some may not have come into view yet)
+    scroller()?.scrollTo({ top: 0, behavior: "instant" });
+    const cards = ref.current?.querySelectorAll("[data-card-in]");
+    if (cards) gsap.set(cards, { autoAlpha: 1, y: 0, overwrite: true });
+  };
 
   // The open case study (a slot of `reel`), shown over the panel.
   const [detail, setDetail] = useState<number | null>(null);
@@ -93,6 +120,16 @@ export function AllWork() {
     under.current = el;
   };
   const scroller = () => ref.current?.closest("section") ?? null;
+  // Phones and tablets: each card's swing into place (below).
+  const swings = useRef<{ li: HTMLElement; tween: gsap.core.Timeline }[]>([]);
+  // What's in view lies straight, at once.
+  const settle = useCallback(() => {
+    const list = ref.current?.closest("section");
+    const foot = list?.getBoundingClientRect().bottom ?? 0;
+    for (const { li, tween } of swings.current)
+      if (li.offsetParent && li.getBoundingClientRect().top < foot - PEEK)
+        tween.progress(1);
+  }, []);
 
   // A copy of a card's cover, laid over the panel at the card's place.
   const fly = (cover: HTMLElement, host: HTMLElement) => {
@@ -131,9 +168,9 @@ export function AllWork() {
     card: Box & { r: number },
     out: boolean,
     duration: number,
-    end: () => void,
+    end: (full: { w: number; h: number }) => void,
   ) => {
-    const full = { w: host.clientWidth, h: host.clientHeight + tabsRoom() };
+    const full = { w: host.clientWidth, h: host.clientHeight + menuRoom() };
     const img = copy.querySelector("img");
     const ratio = ratioOf(img);
     const r1 = corner(host);
@@ -174,9 +211,9 @@ export function AllWork() {
       duration: MOTION() ? duration : 0,
       ease: "expo.inOut",
       onUpdate: place,
-      onComplete: end,
+      // (with reduced motion this is at once, before `glide` returns)
+      onComplete: () => end(full),
     });
-    return full;
   };
 
   // Fills the panel, where the study's own cover will be.
@@ -215,6 +252,12 @@ export function AllWork() {
     workOpen.aside(true);
     sc.style.overflowY = "hidden"; // the cards hold still underneath
     fetchLarge(cover);
+    // Still on its way in: it lies down first.
+    const swing = swings.current.find(({ li }) => li.contains(cover))?.tween;
+    if (swing && swing.progress() < 1) {
+      await gsap.to(swing, { progress: 1, duration: 0.15, ease: "none" });
+      if (!sc.offsetParent) return; // left the page meanwhile
+    }
     const copy = fly(cover, host);
     lay(copy);
     await painted(copy);
@@ -235,9 +278,10 @@ export function AllWork() {
       h: r.height,
       r: parseFloat(getComputedStyle(cover).borderTopLeftRadius) || 0,
     };
-    const full = glide(copy, host, card, true, OPEN_TIME, () => {
-      // Keeps to the panel if it resizes (never shorter than it got: the tab
-      // bar is still to fold).
+    glide(copy, host, card, true, OPEN_TIME, (full) => {
+      if (under.current !== copy) return; // left the page meanwhile
+      // Keeps to the panel if it resizes (never shorter than it got: the
+      // menu may still be closing).
       copy.style.width = "100%";
       copy.style.height = `max(100%, ${full.h}px)`;
       copy.style.borderRadius = `${corner(host)}px`;
@@ -257,9 +301,15 @@ export function AllWork() {
     const at = detail % projects.length;
     // The card of the project shown: the one that opened it if still in
     // view, else the first, brought into view (the cards are behind).
-    const covers = [
+    const find = () => [
       ...root.querySelectorAll<HTMLElement>(`[data-cover="${at}"]`),
     ];
+    let covers = find();
+    // "Next project" may have led to one the search leaves out.
+    if (covers[0] && !covers[0].offsetWidth) {
+      flushSync(() => setQuery(""));
+      covers = find(); // (dealt again)
+    }
     const h = host.getBoundingClientRect();
     const cover =
       covers.find((c) => {
@@ -273,6 +323,7 @@ export function AllWork() {
         top: sc.scrollTop + r0.top - h.top - (h.height - r0.height) / 2,
         behavior: "instant",
       });
+    settle();
     const study = host.querySelector<HTMLElement>("[role=dialog]");
     const copy = fly(cover, host);
     const r = cover.getBoundingClientRect();
@@ -294,7 +345,6 @@ export function AllWork() {
       h: r.height,
       r: parseFloat(getComputedStyle(cover).borderTopLeftRadius) || 0,
     };
-    // (measured with the tab bar still folded, before it comes back)
     glide(copy, host, card, false, OPEN_TIME * 0.85, () => {
       cover.style.visibility = "";
       copy.remove();
@@ -304,7 +354,7 @@ export function AllWork() {
     });
     workOpen.aside(false);
     workOpen.foot(false);
-  }, [detail, panel]);
+  }, [detail, panel, settle]);
 
   // The sidebar's Work item and Esc close it; leaving the page, it's gone.
   useEffect(() => {
@@ -331,7 +381,110 @@ export function AllWork() {
     [],
   );
 
-  // Each card fades up the first time it comes into view.
+  // Back from another page (the router keeps this one as it was): always the
+  // list, from its top, never the study that was open or half open.
+  useLayoutEffect(() => {
+    const root = ref.current;
+    const sc = root?.closest("section");
+    if (!root || !sc) return;
+    setDetail(null);
+    busy.current = false;
+    sc.style.overflowY = "";
+    sc.scrollTop = 0;
+    root
+      .querySelectorAll<HTMLElement>("[data-cover]")
+      .forEach((c) => (c.style.visibility = ""));
+  }, []);
+
+  // A link to one project (/?p=2): its card in the middle, and it opens.
+  const openAsked = useEffectEvent((i: number) => {
+    const cover = ref.current?.querySelector<HTMLElement>(
+      `[data-cover="${i}"]`,
+    );
+    if (!cover) return;
+    cover.scrollIntoView({ block: "center", behavior: "instant" });
+    void openAt(i, cover);
+  });
+  useEffect(() => {
+    const asked = new URLSearchParams(location.search).get("p");
+    const i = Number(asked);
+    if (!asked || !projects[i] || isDesktop()) return;
+    let wait: gsap.core.Tween | null = null;
+    const off = whenLoaded(() => {
+      wait = gsap.delayedCall(MOTION() ? 0.3 : 0, () => {
+        // Only now (a setup run twice must still see it).
+        window.history.replaceState(null, "", location.pathname);
+        openAsked(i);
+      });
+    });
+    return () => {
+      off();
+      wait?.kill();
+    };
+  }, []);
+
+  // Phones and tablets: a card swings in from the left as it comes up from
+  // the foot: aslant and fading in, then straight, by itself, wherever the
+  // scroll stops. Every time: off the foot again, it's set back. What's in
+  // view from the start is straight already.
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_OK, () => {
+        const root = ref.current;
+        const scroller = root?.closest("section");
+        if (!root || !scroller || desktop) return;
+        swings.current = gsap.utils
+          .toArray<HTMLElement>("[data-card-in]", root)
+          .map((li) => {
+            const card = li.firstElementChild;
+            const tween = gsap
+              .timeline({ paused: true })
+              .fromTo(
+                card,
+                { xPercent: -30, rotation: 12, transformOrigin: "0% 0%" },
+                { xPercent: 0, rotation: 0, duration: 1.1, ease: "power2.out" },
+                0,
+              )
+              .fromTo(
+                card,
+                { autoAlpha: 0 },
+                { autoAlpha: 1, duration: 0.35, ease: "none" },
+                0,
+              );
+            return { li, tween };
+          });
+        settle();
+        for (const { li, tween } of swings.current) {
+          const at = { trigger: li, scroller, end: "max" };
+          ScrollTrigger.create({
+            ...at,
+            start: `top bottom-=${PEEK}`,
+            onEnter: () => void tween.play(),
+          });
+          ScrollTrigger.create({
+            ...at,
+            start: "top bottom",
+            onLeaveBack: () => void tween.pause(0),
+          });
+        }
+      });
+      return () => {
+        swings.current = [];
+        mm.revert();
+      };
+    },
+    { scope: ref, dependencies: [desktop], revertOnUpdate: true },
+  );
+  // A search moves the cards: what it brings into view is straight.
+  useEffect(() => {
+    if (!swings.current.length) return;
+    settle();
+    ScrollTrigger.refresh();
+  }, [query, settle]);
+
+  // Each card fades up the first time it comes into view (below desktop only
+  // those there from the start: the rest swing in, above).
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
@@ -339,7 +492,14 @@ export function AllWork() {
         const root = ref.current;
         const scroller = root?.closest("section");
         if (!root || !scroller) return;
-        const cards = gsap.utils.toArray<HTMLElement>("[data-card-in]", root);
+        let cards = gsap.utils.toArray<HTMLElement>("[data-card-in]", root);
+        // Sliding in, on a phone: what's in view is there already, the slide
+        // is its entrance.
+        if (arriving()) return;
+        if (!isDesktop()) {
+          const foot = scroller.getBoundingClientRect().bottom;
+          cards = cards.filter((c) => c.getBoundingClientRect().top < foot);
+        }
         gsap.set(cards, { autoAlpha: 0, y: 60 });
         // (after the preloader on a first load)
         return whenLoaded(
@@ -356,6 +516,8 @@ export function AllWork() {
                   ease: "power3.out",
                   stagger: 0.08,
                   overwrite: true,
+                  // (measured while they were lower down)
+                  onComplete: () => void ScrollTrigger.refresh(),
                 }),
             }),
         );
@@ -430,7 +592,7 @@ export function AllWork() {
             play("close");
             leave(e, "/");
           }}
-          className="pointer-events-auto absolute top-3 right-3 flex size-10 min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-[calc(var(--u)*10)] transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="pointer-events-auto absolute top-3 right-3 flex size-10 min-h-[40px] min-w-[40px] items-center justify-center rounded-full glass text-black transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
             <path
@@ -446,8 +608,11 @@ export function AllWork() {
       </div>
 
       {/* Below lg the cards run to the panel's sides and top, as wide as
-          the header and the tab bar */}
-      <div className="flex flex-1 items-start gap-1 pb-1 max-lg:grid max-lg:grid-cols-1 max-lg:gap-1.5 sm:max-lg:grid-cols-2">
+          the header, and, at every width, end clear of the search */}
+      <div
+        data-list-in
+        className="flex flex-1 items-start gap-1 pb-[calc(max(44px,var(--u)*50)+var(--u)*32)] max-lg:content-start max-lg:pt-2 max-lg:pb-18 max-lg:grid max-lg:grid-cols-1 max-lg:gap-1.5 sm:max-lg:grid-cols-2"
+      >
         {columns.map((col, c) => (
           <ul
             key={c}
@@ -456,7 +621,12 @@ export function AllWork() {
             {col.map(({ p, i, n }, k) => {
               const h = HEIGHTS[c][k % HEIGHTS[c].length];
               return (
-                <li key={n} data-card-in style={{ order: n }}>
+                <li
+                  key={n}
+                  data-card-in
+                  hidden={!found[i]}
+                  style={{ order: n }}
+                >
                   <Link
                     href={`/?p=${i}`}
                     data-card-link
@@ -507,18 +677,15 @@ export function AllWork() {
                     <span className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr] [@media(hover:none)]:grid-rows-[1fr]">
                       <span className="min-h-0 overflow-hidden">
                         <span className="flex items-center gap-2 pt-2 pb-[calc(var(--u)*16)] max-lg:pb-2 sm:max-lg:px-2 font-ui text-[max(12px,calc(var(--u)*14))] sm:max-lg:text-[clamp(14px,1.75vw,18px)] leading-[1.3] whitespace-nowrap text-ink opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-hover:delay-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100">
-                          <span className="flex min-w-0 flex-1 items-center gap-1 max-lg:flex-col max-lg:items-start max-lg:gap-0">
-                            <span className="max-w-full truncate font-medium">
+                          <span className="flex min-w-0 flex-1 items-center gap-1">
+                            <span className="max-w-full truncate font-medium max-lg:shrink-0">
                               {p.name}
                             </span>
                             <span className="max-w-full truncate opacity-40 max-lg:text-black max-lg:opacity-50">
                               {kindOf(p)}
                             </span>
                           </span>
-                          <span className="flex min-w-0 flex-1 items-center justify-between gap-2 max-lg:flex-none max-lg:flex-col max-lg:items-end max-lg:gap-0">
-                            <span>{p.year}</span>
-                            <span className="truncate">{p.role}</span>
-                          </span>
+                          <span className="max-lg:text-black">{p.year}</span>
                         </span>
                       </span>
                     </span>
@@ -529,6 +696,12 @@ export function AllWork() {
           </ul>
         ))}
       </div>
+      {count === 0 && (
+        <p className="absolute inset-x-6 top-[30%] m-0 text-center font-ui text-[14px] leading-[1.3] text-black/50">
+          No projects for “{query.trim()}”
+        </p>
+      )}
+      <WorkSearch value={query} onChange={search} found={count} />
       {detail !== null &&
         panel &&
         createPortal(

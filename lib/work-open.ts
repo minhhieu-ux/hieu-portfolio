@@ -68,12 +68,3 @@ export function useWorkFoot() {
     () => false,
   );
 }
-
-/** The open project (a slot of `reel`), or null. */
-export function useWorkOpen() {
-  return useSyncExternalStore(
-    subscribe,
-    () => open,
-    () => null,
-  );
-}

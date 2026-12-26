@@ -29,7 +29,8 @@ export function Reveal({
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
         const root = ref.current;
-        if (!root) return;
+        // (sliding in, on a phone: the slide is the entrance)
+        if (!root || arriving()) return;
         const rise = gsap.utils.toArray<HTMLElement>("[data-rise]", root);
         const lines = gsap.utils.toArray<HTMLElement>("[data-flip]", root);
         const tl = gsap.timeline({
@@ -73,8 +74,7 @@ export function Reveal({
             },
             0.45,
           );
-        // (sliding in, on a phone: already under way, never an empty page)
-        return whenLoaded(() => tl.play(arriving() ? 0.45 : 0));
+        return whenLoaded(() => tl.play());
       });
       mm.add(`${MOTION_OK} and (hover: hover)`, () => {
         const root = ref.current;

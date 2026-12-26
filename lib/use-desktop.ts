@@ -15,10 +15,11 @@ const subscribe = (fn: () => void) => {
   return () => mq.removeEventListener("change", fn);
 };
 
-export function useDesktop() {
+/** `server`: what the server renders, until hydration. */
+export function useDesktop(server = true) {
   return useSyncExternalStore(
     subscribe,
     () => window.matchMedia(DESKTOP).matches,
-    () => true,
+    () => server,
   );
 }

@@ -2,7 +2,6 @@
 
 import { play } from "@/lib/sound";
 import { illustrationBox, type Game, type GameApi } from "./game-shell";
-import { isDesktop } from "@/lib/screen";
 
 // Game 3 — a brick-breaker. The character carries the paddle over its head;
 // steer with the mouse, a drag, or ← → (A / D). Space / tap launches.
@@ -242,9 +241,7 @@ export function createBreakout({ ctx, hero, setScore, gameOver }: GameApi): Game
       cell = Math.max(1, Math.round(hero.box(w, h).cell * CHAR_SCALE));
       const wallW = (COLS * BRICK_W + (COLS - 1) * BRICK_GAP) * p;
       wallLeft = (W - wallW) / 2;
-      // Clear of the logo; on phones and tablets 24 under the score, whose
-      // digits end 36 from the top (game-shell.tsx, hudPlaceRef).
-      wallTop = isDesktop() ? 0.13 * H : 36 + 24;
+      wallTop = 0.13 * H; // clear of the logo
       // The character stands at the bottom of the card, its feet as far
       // from the edge as the wall is from the sides.
       paddleY = H - wallLeft - (hero.feet - hero.head) * cell - PADDLE_H * p;

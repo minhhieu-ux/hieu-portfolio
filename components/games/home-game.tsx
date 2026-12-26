@@ -6,16 +6,15 @@ import { createBreakout } from "./breakout";
 import { GameShell, type Game, type GameApi, type Hero } from "./game-shell";
 import { createSnake } from "./snake";
 import { StartIdle } from "./start-idle";
-import { isDesktop } from "@/lib/screen";
 
 // The sidebar's game card, the same on every page: the mascot with a
 // "▶ Start game" pill below it (start-idle.tsx). Start
 // (the button only, not the card) opens one of the three site games — falling blocks, snake,
-// brick breaker — picked at random, never the same one twice in a row (phones
-// and tablets: always the falling blocks). The
+// brick breaker — picked at random, never the same one twice in a row. Desktop
+// only: phones and tablets have no game. The
 // mascot is the hero of the brick breaker (the grid games have none).
 
-const ALL_GAMES = [
+const GAMES = [
   { id: "blocks", create: createBlocks },
   { id: "snake", create: createSnake },
   { id: "breakout", create: createBreakout },
@@ -37,8 +36,7 @@ function buddyHero(): Hero {
     feet: BUDDY.rows,
     head: 0,
     box: (W, H) => {
-      // As the idle drawing: --u on desktop, real pixels below it.
-      const u = isDesktop() ? W / CARD_W : 1;
+      const u = W / CARD_W; // as the idle drawing
       const cell = (WIDTH * u) / BUDDY.cols;
       return {
         x: W / 2 - (WIDTH * u) / 2,
@@ -52,10 +50,6 @@ function buddyHero(): Hero {
 function createRandomGame(api: GameApi): Game {
   let W = 0;
   let H = 0;
-  // Phones and tablets: only the falling blocks.
-  const GAMES = isDesktop()
-    ? ALL_GAMES
-    : ALL_GAMES.filter((g) => g.id === "blocks");
   let pick = Math.floor(Math.random() * GAMES.length);
   let game = GAMES[pick].create(api);
   return {

@@ -39,6 +39,7 @@ const GAP = 4; // px between cards, as on All projects (none round the edge: the
 const DRIFT = 16; // Figma px per second, every column
 const SCROLL = 0.8; // scroll speed, the same for every column (every other one goes the other way)
 const WHEEL = 2.5; // px/s of push per px of wheel (moves about 1.1× the wheel distance)
+const FOLLOW = 20; // 1/s: how closely the wall keeps up with a finger (as lib/smooth-touch.ts)
 const RATIO = 3 / 4; // every shot is 4:3
 const FADE = 0; // share of the height kept clear at the top and bottom (no fade)
 const CAPTION = 72; // Figma px kept clear at the top for the caption
@@ -391,6 +392,7 @@ export function Showreel() {
       // ── drift + scroll ──────────────────────────────────────────
       let hoverCol = -1;
       let push = 0; // px/s from the wheel
+      let owed = 0; // px a finger has dragged that the wall has yet to make up
       const setSpeeds = () => {
         cols.forEach((c, i) => {
           const hold = calm || O !== null || move !== null || i === hoverCol;
@@ -427,7 +429,11 @@ export function Showreel() {
         } else for (const c of cols) c.off -= (px * c.par) / step;
       };
 
+      let laid = false;
       const tick = (_t: number, deltaMs: number) => {
+        // Still while the page slides in or out, on a phone (lib/leave.ts).
+        if (laid && arriving()) return;
+        laid = step > 0;
         const dt = Math.min(deltaMs / 1000, 0.05);
         push *= Math.exp(-dt * 2.2);
         if (Math.abs(push) < 0.5) push = 0;
@@ -437,7 +443,9 @@ export function Showreel() {
           if (!O && !drag && performance.now() > heldUntil)
             for (const c of cols)
               c.off += (DRIFT * u * c.dir * c.speed.m * dt) / step;
-          scrollBy(push * dt);
+          const now = owed * (1 - Math.exp(-dt * FOLLOW));
+          owed -= now;
+          scrollBy(push * dt + now);
         }
         render();
       };
@@ -647,7 +655,7 @@ export function Showreel() {
           moved: false,
         };
         dragged = false;
-        push = 0;
+        push = owed = 0;
       };
       const onDrag = (e: PointerEvent) => {
         if (!drag || e.pointerId !== drag.id) return;
@@ -659,7 +667,8 @@ export function Showreel() {
         drag.v = drag.v * 0.6 + (-dy / dt) * 0.4;
         drag.y = e.clientY;
         drag.t = now;
-        scrollBy(-dy * drag.way);
+        if (calm) scrollBy(-dy * drag.way);
+        else owed -= dy * drag.way;
       };
       const onUp = (e: PointerEvent) => {
         if (!drag || e.pointerId !== drag.id) return;
@@ -787,6 +796,10 @@ export function Showreel() {
         return v ? [{ v, i }] : [];
       });
       const playVideos = () => {
+        if (arriving()) {
+          watch = gsap.delayedCall(0.3, playVideos);
+          return;
+        }
         for (const { v, i } of videos) {
           const on = seen(shown[i]);
           if (on && v.paused) {
