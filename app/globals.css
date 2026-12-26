@@ -132,6 +132,13 @@
     inset calc(var(--u) * 2) calc(var(--u) * 4) calc(var(--u) * 4) 0 #0000001f;
 }
 
+/* A line of two copies running by for ever (components/vietson-footer.tsx). */
+@keyframes run-by {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 /* Selected text: the accent behind it, the text keeps its own colour. */
 ::selection {
   background-color: var(--accent);

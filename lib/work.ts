@@ -138,7 +138,6 @@ import vietsonLogistics03 from "@/public/images/work/vietson-logistics/03.webp";
 import vietsonLogistics04 from "@/public/images/work/vietson-logistics/04.webp";
 import vietsonLogistics05 from "@/public/images/work/vietson-logistics/05.webp";
 import vietsonLogistics07 from "@/public/images/work/vietson-logistics/07.webp";
-import vietsonLogistics08 from "@/public/images/work/vietson-logistics/08.webp";
 import ourMomentsCover from "@/public/images/work/our-moments/cover.webp";
 import ourMoments01 from "@/public/images/work/our-moments/01.webp";
 import ourMoments02 from "@/public/images/work/our-moments/02.webp";
@@ -195,12 +194,12 @@ export const sites: Record<string, string> = {
  *  proportions, or something to play with: a website to click through
  *  (components/site-mockup.tsx), an app to tap through (app-mockup.tsx) or
  *  Orée's wordmark and stickers (oree-play.tsx) or EVA#2's artists
- *  (eva-play.tsx). */
+ *  (eva-play.tsx) or Vietson's footer (vietson-footer.tsx). */
 export type Picture =
   | { img: StaticImageData }
   | { site: Site }
   | { app: App }
-  | { play: "oree" | "eva" };
+  | { play: "oree" | "eva" | "vietson" };
 export type Project = {
   name: string;
   cover: StaticImageData;
@@ -562,7 +561,7 @@ export const projects: Project[] = [
       { img: vietsonLogistics04 },
       { img: vietsonLogistics05 },
       { img: vietsonLogistics07 },
-      { img: vietsonLogistics08 },
+      { play: "vietson" },
     ],
   },
   {

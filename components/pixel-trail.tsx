@@ -8,7 +8,8 @@ import { isDesktop } from "@/lib/screen";
 // shrink away — a trail of brick-game pixels following the (normal) cursor.
 // Lit cells use the brick-game look of the games (frame + core) in the site's
 // orange and ink. Mouse / pen only; off with reduced motion and while a game
-// is being played (the trail would cover the board).
+// is being played (the trail would cover the board), or over something with
+// a trail or hover show of its own ([data-no-trail]).
 
 const CELL = 14; // Figma px per cell (scaled by the viewport unit)
 const RADIUS = 3.2; // cells round the trail's centre that may light
@@ -113,7 +114,7 @@ export function PixelTrail() {
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === "touch" || !fine.matches || calm.matches) return;
-      const playing = e.target instanceof Element && e.target.closest('[data-game-status="running"]');
+      const playing = e.target instanceof Element && e.target.closest('[data-game-status="running"], [data-no-trail]');
       if (playing) {
         last = null;
         return;

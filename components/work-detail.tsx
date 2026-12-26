@@ -11,6 +11,7 @@ import { AppMockup } from "@/components/app-mockup";
 import { EvaPlay } from "@/components/eva-play";
 import { OreePlay } from "@/components/oree-play";
 import { linked, RunLink } from "@/components/run-link";
+import { VietsonFooter } from "@/components/vietson-footer";
 import { SiteMockup } from "@/components/site-mockup";
 
 // A project's case study, over the Work reel once its cover has opened out
@@ -590,7 +591,7 @@ export function WorkDetail({
         >
           <div
             data-pic={k}
-            className={`${CARD_CORNER} relative w-full overflow-clip bg-[#e4e4e4] ${"img" in pic ? "" : "site" in pic && pic.site.desktopOnly ? "aspect-[16/10] max-lg:aspect-[4/3]" : "aspect-[16/10] max-lg:aspect-[3/4.6] sm:max-lg:aspect-[4/3]"}`}
+            className={`${CARD_CORNER} relative w-full overflow-clip bg-[#e4e4e4] ${"img" in pic ? "" : "play" in pic && pic.play === "vietson" ? "aspect-[16/10]" : "site" in pic && pic.site.desktopOnly ? "aspect-[16/10] max-lg:aspect-[4/3]" : "aspect-[16/10] max-lg:aspect-[3/4.6] sm:max-lg:aspect-[4/3]"}`}
             style={
               "img" in pic
                 ? { aspectRatio: `${pic.img.width} / ${pic.img.height}` }
@@ -605,6 +606,8 @@ export function WorkDetail({
               ) : "play" in pic ? (
                 pic.play === "eva" ? (
                   <EvaPlay />
+                ) : pic.play === "vietson" ? (
+                  <VietsonFooter />
                 ) : (
                   <OreePlay />
                 )

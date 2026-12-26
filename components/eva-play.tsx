@@ -80,6 +80,7 @@ export function EvaPlay() {
     <div
       ref={stage}
       role="group"
+      data-no-trail
       aria-label="EVA#2: Featured artists, interactive"
       className="@container-size absolute inset-0 overflow-clip bg-[#020126]"
     >
