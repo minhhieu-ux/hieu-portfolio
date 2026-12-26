@@ -281,7 +281,7 @@ export const projects: Project[] = [
     name: "Arctos",
     cover: arctosCover,
     tint: "#c81e0f",
-    year: 2026, // from the dates in the demo store: check
+    year: 2026,
     role: "Designer",
     studio: "Bearplus",
     services: [
@@ -345,7 +345,7 @@ export const projects: Project[] = [
     cover: infilogisCover,
     tint: "#f04523",
     client: "InfiLogis",
-    year: 2024, // from the dates in the design: check
+    year: 2024,
     role: "Designer",
     services: ["Website", "UI design", "Design system", "Responsive"],
     intro:
@@ -427,7 +427,7 @@ export const projects: Project[] = [
     cover: lamluuCover,
     tint: "#3a4150",
     client: "Lam Luu",
-    year: 2026, // from the films' dates: check
+    year: 2026,
     role: "Designer",
     services: ["Website", "Framer", "Responsive"],
     intro:
@@ -454,7 +454,7 @@ export const projects: Project[] = [
     flat: "#ff235b",
     tint: "#ff2559",
     client: "Tidi Express",
-    year: 2024, // from the file's name (12-24): check
+    year: 2024,
     role: "Designer",
     services: ["Mobile app", "UI design", "Design system"],
     intro:
@@ -476,7 +476,7 @@ export const projects: Project[] = [
     cover: ctvtlCover,
     tint: "#0f85ff",
     client: "C-TVTL",
-    year: 2025, // from the dates in the design: check
+    year: 2025,
     role: "Designer",
     services: ["Mobile app", "UI design", "User flow"],
     intro:
@@ -497,7 +497,7 @@ export const projects: Project[] = [
     cover: vuonuomCover,
     tint: "#7a78f0",
     client: "Yesi Ventures",
-    year: 2025, // from its footer
+    year: 2025,
     role: "Designer",
     services: ["Website", "UI design", "Responsive"],
     intro:
@@ -648,6 +648,7 @@ export const projects: Project[] = [
     cover: animeCover,
     flat: "#222231",
     tint: "#3b36c9",
+    client: "Private client, Morocco",
     year: 2025,
     role: "Designer",
     services: ["Mobile app", "UI design", "Prototype"],

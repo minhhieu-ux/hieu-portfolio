@@ -140,6 +140,22 @@ const COPY_MID = Math.floor(COPIES / 2);
 const FADE =
   "linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.4) 44.95%, #000 50%, rgb(0 0 0 / 0.38) 55.35%, rgb(0 0 0 / 0.4) 69.5%, transparent 100%)";
 
+// The way in, first the pile: how many covers land on each other in the
+// middle, how long after one another (s), and how long each takes to land.
+const PILE = 9;
+const PILE_STEP = 0.12;
+const PILE_TIME = 0.5;
+const PILE_ALL = (PILE - 1) * PILE_STEP + PILE_TIME;
+const pileEase = gsap.parseEase("power3.out");
+// Then the spread: how long each cover slides (s), and how much later each
+// one further out leaves (up to ENTER_FAR out).
+const ENTER_TIME = 1.2;
+const ENTER_STEP = 0.09;
+const ENTER_FAR = 4;
+const ENTER_GLIDE = ENTER_TIME * 0.8; // the glide sets off as the spread slows down
+const ENTER_ALL = ENTER_TIME + (ENTER_FAR - 1) * ENTER_STEP;
+const enterEase = gsap.parseEase("power3.inOut");
+
 const unit = () =>
   isDesktop()
     ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080)
@@ -248,6 +264,9 @@ export function WorkReel() {
       // cover's while there is one, else the one on the centre line.
       const shown = () => (focused >= 0 ? focused : at(Math.round(pos)));
       const open = { i: -1, p: 0 }; // the cover opened out, and how far (0–1)
+      // The way in, in seconds: `pile` lands the covers on each other in the
+      // middle, `out` spreads them to their places. At rest both are done.
+      const enter = { on: false, pile: PILE_ALL, out: ENTER_ALL };
       const layer = strip?.parentElement ?? null;
       const last = frames.map(() => ({
         t: "",
@@ -369,6 +388,41 @@ export function WorkReel() {
           ys[j] = ys[j - 1] + (hs[j - 1] + hs[j]) / 2;
         for (let j = z0 - 1; j >= 0; j--)
           ys[j] = ys[j + 1] - (hs[j + 1] + hs[j]) / 2;
+        // On the way in the covers land on each other in the middle, all the
+        // active one's size, the furthest first and the active one last (on
+        // top); then they spread up and down to their places, the nearest
+        // first.
+        if (enter.on)
+          for (let j = 0; j < N; j++) {
+            const m = lo + j;
+            const rank = m > 0 ? 2 * m - 1 : -2 * m; // 0 = the active one
+            const landed =
+              rank < PILE
+                ? pileEase(
+                    gsap.utils.clamp(
+                      0,
+                      1,
+                      (enter.pile - (PILE - 1 - rank) * PILE_STEP) / PILE_TIME,
+                    ),
+                  )
+                : enter.out > 0 // (too far out for the pile: under it)
+                  ? 1
+                  : 0;
+            const late =
+              Math.max(0, Math.min(Math.abs(m - t), ENTER_FAR) - 1) *
+              ENTER_STEP;
+            const e = enterEase(
+              gsap.utils.clamp(0, 1, (enter.out - late) / ENTER_TIME),
+            );
+            // (All narrow together, so none sticks out beside a nearer one.)
+            const slim = enterEase(Math.min(1, enter.out / ENTER_TIME));
+            const w0 = sizes[0][0] * s;
+            ys[j] = H / 2 + (ys[j] - H / 2) * e;
+            ws[j] = Math.max(0.01, (w0 + (ws[j] - w0) * slim) * landed);
+            hs[j] = ws[j] * shape;
+            const i = at(k + m);
+            if (i !== open.i) frames[i].style.zIndex = String(N - rank);
+          }
 
         for (let j = 0; j < N; j++) {
           const m = lo + j;
@@ -470,7 +524,8 @@ export function WorkReel() {
           if (h !== c.h) el.style.height = c.h = h;
           el.style.visibility = c.o = "";
           el.style.filter = c.f = "";
-          el.style.zIndex = Z_OPEN;
+          // (above the way in's own stacking too)
+          el.style.zIndex = enter.on ? String(N + 1) : Z_OPEN;
         }
         // The list holds five copies; the middle one is centred, so the
         // names above and below run on round the loop. Figma centres the
@@ -513,6 +568,7 @@ export function WorkReel() {
             open.i < 0 &&
             !held &&
             !document.hidden &&
+            (!enter.on || enter.out > ENTER_GLIDE) &&
             (performance.now() - touchedAt) / 1000 > AUTO_REST;
           if (gliding && !free) touched();
           else if (!free || (hovering && !gliding)) speed = 0;
@@ -671,9 +727,9 @@ export function WorkReel() {
         tagY?.(y);
       };
       const aim = (frame: HTMLElement | null) => {
-        // The open cover fills the panel: it stays put.
+        // The open cover fills the panel: it stays put. (Nor on the way in.)
         const sway =
-          frame && Number(frame.dataset.frame) !== open.i
+          frame && !enter.on && Number(frame.dataset.frame) !== open.i
             ? frame.querySelector<HTMLElement>("[data-sway]")
             : null;
         showTag(!!sway);
@@ -998,31 +1054,57 @@ export function WorkReel() {
           : () => {};
 
       const mm = gsap.matchMedia();
-      // The way in (after the preloader on a first load): the strip comes
-      // up out of a blur, as if from a distance, then the names slide in
-      // and what's round it (counter, intro, minimap, the corners) rises
-      // into place, one after another.
+      // The way in (after the preloader on a first load): the covers land
+      // one after another on a pile in the middle, then spread from it, up
+      // and down to their places; then the names slide in and what's round
+      // the strip (counter, intro, minimap, the corners) rises.
       mm.add(MOTION_OK, () => {
+        // (sliding in, on a phone: the slide is the entrance)
+        if (arriving()) return;
+        const redraw = () => void (drawn = NaN);
+        const done = () => {
+          enter.on = false;
+          enter.pile = PILE_ALL;
+          enter.out = ENTER_ALL;
+          frames.forEach((f, i) => {
+            if (i !== open.i) f.style.zIndex = "";
+          });
+          redraw();
+        };
+        enter.on = true;
+        enter.pile = 0;
+        touchedAt = -Infinity; // no 3 s wait: it glides as soon as it's spread
+        enter.out = 0;
+        redraw();
+        render();
         const tl = gsap
           .timeline({ paused: true })
-          .from(
-            "[data-strip]",
+          .to(
+            enter,
             {
-              autoAlpha: 0,
-              yPercent: 14,
-              scale: 0.9,
-              // (not on phones and tablets: see blurNow)
-              ...(isDesktop() ? { filter: "blur(12px)" } : {}),
-              duration: 1.4,
-              ease: "expo.out",
-              clearProps: "filter,scale",
+              pile: PILE_ALL,
+              duration: PILE_ALL,
+              ease: "none",
+              onUpdate: redraw,
             },
-            0.05,
+            0.3,
+          )
+          .addLabel("spread", ">-0.35") // (as the last one lands: no pause)
+          .to(
+            enter,
+            {
+              out: ENTER_ALL,
+              duration: ENTER_ALL,
+              ease: "none",
+              onUpdate: redraw,
+              onComplete: done,
+            },
+            "spread",
           )
           .from(
             "[data-list]",
             { autoAlpha: 0, x: -16 * u, duration: 1, ease: "expo.out" },
-            0.25,
+            "spread+=0.7",
           )
           .from(
             "[data-enter]",
@@ -1033,11 +1115,14 @@ export function WorkReel() {
               ease: "expo.out",
               stagger: 0.07,
             },
-            0.35,
+            "spread+=0.8",
           );
-        // (sliding in, on a phone: the slide is the entrance)
-        if (arriving()) return void tl.progress(1);
-        return whenLoaded(() => tl.play());
+        // (A case study opens straight away: no pile first.)
+        const off = whenLoaded(() => tl.play(start >= 0 ? "spread" : 0));
+        return () => {
+          off();
+          done();
+        };
       });
 
       return () => {
