@@ -419,7 +419,6 @@ export const projects: Project[] = [
   {
     name: "Tidi Express",
     cover: tidiExpress,
-    flat: "#ff235b",
     tint: "#ff2559",
     client: "Tidi Express",
     year: 2024,
