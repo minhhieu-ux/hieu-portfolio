@@ -132,6 +132,11 @@
     inset calc(var(--u) * 2) calc(var(--u) * 4) calc(var(--u) * 4) 0 #0000001f;
 }
 
+/* Selected text: the accent behind it, the text keeps its own colour. */
+::selection {
+  background-color: var(--accent);
+}
+
 /* Raised card on the page background (Work frame). */
 @utility neu {
   background: var(--background);

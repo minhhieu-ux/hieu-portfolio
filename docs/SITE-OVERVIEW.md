@@ -121,6 +121,7 @@ Theo [gsap-skills](https://github.com/greensock/gsap-skills), cài tại [.claud
 - Luôn import từ `@/lib/gsap`; dùng `useGSAP` + `scope`; chỉ animate `x / y / scale / autoAlpha`.
 - **EVA#2, thẻ "Featured artists"** ([components/eva-play.tsx](../components/eva-play.tsx)): dựng lại đúng phần này của web thật; hover một thẻ thì vòng tròn đổi sang phim (public/videos/eva) hiện ra nghệ sĩ, rời chuột thì trở lại. Màn cảm ứng: các phim lần lượt tự chạy khi thẻ trong khung nhìn, chạm để chọn.
 - **Lam Luu**: tạm gỡ khỏi site (chưa final, 2026-12-26); ảnh và code để khôi phục nằm ở `.image-originals/on-hold/lam-luu` (có RESTORE.md, chỉ trên máy).
+- **Bôi đen chữ**: nền màu primary (#fa5620), chữ giữ nguyên màu (`::selection` trong globals.css).
 - **Link trong trang chi tiết** ([components/run-link.tsx](../components/run-link.tsx)): trong đoạn giới thiệu và Live demo luôn có gạch chân, hover thì gạch chân chạy lại từ trái (như "All project"); ở các cột thông tin (Art Direction, Designer…) để trơn, hover mới vẽ gạch chân. Tên có website (khai báo ở `sites` trong lib/work.ts, hiện có Gydient → gydient.com) tự thành link ở mọi chỗ nhắc tới trong trang chi tiết.
 - Mọi hiệu ứng nằm trong `gsap.matchMedia()` và tôn trọng *prefers-reduced-motion*.
 
