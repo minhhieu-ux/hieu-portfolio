@@ -3,6 +3,9 @@
 // from Figma and cut into tiles (public/<base>/<page>-<view>-<n>.webp), its
 // header apart (<page>-<view>-bar.webp) so it stays put while the page
 // scrolls under it. d: desktop, 1920 wide; m: mobile, 375 wide at 2x.
+// A site that's online and lets itself be framed is shown for real instead
+// (`live`). Webflow's demo addresses and Shopify refuse to be framed, so
+// Tesla and Arctos stay as pictures.
 export type View = "d" | "m";
 export type SitePage = {
   id: string;
@@ -15,6 +18,9 @@ export type Site = {
   name: string;
   url: string;
   base: string;
+  /** The real website, running in the window. Of its pages only the first
+   *  tile of the first one is used, until the site has loaded. */
+  live?: string;
   /** Its own colour, on the menu's page in use. */
   color: string;
   /** Behind the browser: the project's cover, blurred. */
@@ -341,82 +347,175 @@ export const arctosSite: Site = {
 export const lamluuSite: Site = {
   name: "Lam Luu",
   url: "lamsaving.com",
+  live: "https://lamsaving.com/",
   base: "/images/work/lam-luu/site",
   color: "#c8201f",
   backdrop: "/images/work/lam-luu/blur.webp",
   width: { d: 1920, m: 786 },
   bar: { d: 76, m: 330 },
   float: true,
-  pages: [
-    {
-      id: "home",
-      label: "Home",
-      d: tiles(2400, 1, 1363),
-      m: tiles(3000, 1, 2010),
-    },
-    {
-      id: "hunter",
-      label: "Hunter x Hunter",
-      d: tiles(2400, 2, 503),
-      m: tiles(3000, 2, 328),
-    },
-    {
-      id: "onair",
-      label: "On Air",
-      d: tiles(2400, 2, 499),
-      m: tiles(3000, 2, 124),
-    },
-    {
-      id: "sculpture",
-      label: "Sculpture",
-      d: tiles(2400, 2, 1182),
-      m: tiles(3000, 2, 690),
-    },
-  ],
-  links: {
-    d: [
-      ["home", 0.5, 7],
-      ["home", 77.5, 4],
-      ["hunter", 83.5, 4],
-    ],
-    m: [["home", 2, 32]],
-  },
-  menu: [50, 48],
+  pages: [{ id: "home", label: "Home", d: [2400], m: [3000] }],
+  links: { d: [], m: [] },
 };
 
 export const evaSite: Site = {
   name: "EVA",
   url: "eva-identity.com",
+  live: "https://eva-identity.com/",
   base: "/images/work/eva/site",
   color: "#0b1fd0",
   backdrop: "/images/work/eva/blur.webp",
   width: { d: 1920, m: 786 },
   bar: { d: 110, m: 160 },
   float: true,
+  pages: [{ id: "home", label: "Home", d: [2400], m: [3000] }],
+  links: { d: [], m: [] },
+};
+
+export const spinSite: Site = {
+  name: "Spin Industry",
+  url: "Spin Industry",
+  base: "/images/work/spin-industry/site",
+  color: "#14161a",
+  backdrop: "/images/work/spin-industry/blur.webp",
+  width: { d: 1729, m: 750 },
+  bar: { d: 108, m: 150 },
+  float: true,
   pages: [
     {
       id: "home",
-      label: "English",
-      d: tiles(2400, 3, 1185),
-      m: tiles(3000, 4, 174),
+      label: "Home",
+      d: tiles(2400, 4, 1258),
+      m: tiles(3000, 7, 1832),
     },
     {
-      id: "vie",
-      label: "Vietnamese",
-      d: tiles(2400, 3, 1268),
-      m: tiles(3000, 4, 444),
+      id: "capital",
+      label: "SpinCapital",
+      d: tiles(2400, 2, 699),
+      m: tiles(3000, 3, 1061),
+    },
+    {
+      id: "nft",
+      label: "SpinNFT",
+      d: tiles(2400, 2, 659),
+      m: tiles(3000, 3, 773),
+    },
+    {
+      id: "game",
+      label: "SpinGame",
+      d: tiles(2400, 2, 595),
+      m: tiles(3000, 3, 661),
+    },
+    {
+      id: "wallet",
+      label: "SpinWallet",
+      d: tiles(2400, 2, 595),
+      m: tiles(3000, 3, 489),
     },
   ],
   links: {
     d: [
-      ["home", 3, 10],
-      ["home", 92, 3],
-      ["vie", 95, 3],
+      ["home", 11, 11.5],
+      ["home", 37, 6],
+      ["capital", 43.3, 6.2],
     ],
-    m: [
-      ["home", 3, 40],
-      ["home", 70, 13],
-      ["vie", 83, 13],
+    m: [["home", 3, 17]],
+  },
+  menu: [83.5, 12],
+};
+
+export const balloonSite: Site = {
+  name: "The Balloon House",
+  url: "The Balloon House",
+  base: "/images/work/balloon-house/site",
+  color: "#d4622a",
+  backdrop: "/images/work/balloon-house/blur.webp",
+  width: { d: 1920, m: 750 },
+  bar: { d: 48, m: 0 },
+  float: true,
+  desktopOnly: true,
+  pages: [
+    { id: "home", label: "Product", d: [2400, 2400, 1731], m: [] },
+    { id: "about", label: "About us", d: [2400, 1684], m: [] },
+    { id: "cart", label: "Cart", d: [1270], m: [] },
+    { id: "payment", label: "Payment", d: [1696], m: [] },
+    { id: "contact", label: "Contact", d: [1355], m: [] },
+  ],
+  links: {
+    d: [
+      ["about", 79.5, 5.3],
+      ["home", 86.4, 3.1],
+      ["contact", 91, 4.8],
     ],
+    m: [],
+  },
+};
+
+export const sonicLoansSite: Site = {
+  name: "Sonic Loans",
+  url: "Sonic Loans",
+  base: "/images/work/sonic-loans/site",
+  color: "#ff6a13",
+  backdrop: "/images/work/sonic-loans/blur.webp",
+  width: { d: 1920, m: 750 },
+  bar: { d: 96, m: 0 },
+  float: true,
+  desktopOnly: true,
+  pages: [{ id: "home", label: "Home", d: tiles(2400, 4, 1950), m: [] }],
+  jumps: [
+    { id: "top", label: "Home", d: 0, m: 0 },
+    { id: "types", label: "Loans", d: 2212, m: 0 },
+    { id: "faq", label: "FAQ", d: 3552, m: 0 },
+    { id: "steps", label: "How to apply", d: 5976, m: 0 },
+    { id: "docs", label: "Documents", d: 6838, m: 0 },
+    { id: "why", label: "Why us", d: 7726, m: 0 },
+    { id: "footer", label: "Contact", d: 10664, m: 0 },
+  ],
+  links: {
+    d: [
+      ["top", 8.2, 13.3],
+      ["top", 38.5, 3],
+      ["types", 43, 4.2],
+      ["why", 49, 4.3],
+      ["steps", 55, 4],
+      ["footer", 60.5, 4],
+      ["steps", 81.5, 10.3],
+    ],
+    m: [],
+  },
+};
+
+export const vietsonLogisticsSite: Site = {
+  name: "Vietson Logistics",
+  url: "vietson-logistics.webflow.io",
+  base: "/images/work/vietson-logistics/site",
+  color: "#006bb8",
+  backdrop: "/images/work/vietson-logistics/blur.webp",
+  width: { d: 1712, m: 750 },
+  bar: { d: 75, m: 0 },
+  float: true,
+  desktopOnly: true,
+  pages: [{ id: "home", label: "Home", d: tiles(2400, 4, 1280), m: [] }],
+  jumps: [
+    { id: "top", label: "Home", d: 0, m: 0 },
+    { id: "intro", label: "About us", d: 1080, m: 0 },
+    { id: "service", label: "Services", d: 2160, m: 0 },
+    { id: "solutions", label: "Solutions", d: 3240, m: 0 },
+    { id: "figures", label: "In numbers", d: 4560, m: 0 },
+    { id: "careers", label: "Careers", d: 7146, m: 0 },
+    { id: "news", label: "News", d: 8162, m: 0 },
+    { id: "partners", label: "Partners", d: 9170, m: 0 },
+    { id: "contact", label: "Contact", d: 9800, m: 0 },
+  ],
+  links: {
+    d: [
+      ["top", 3, 8],
+      ["intro", 15, 5.5],
+      ["service", 21.3, 4],
+      ["careers", 26, 4.5],
+      ["news", 32.3, 3.5],
+      ["contact", 90, 6.5],
+    ],
+    m: [],
   },
 };

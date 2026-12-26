@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
-import { CREDITS, kindOf, reel } from "@/lib/work";
+import { coverFit, CREDITS, kindOf, reel } from "@/lib/work";
 import { tie } from "@/lib/tie";
 import { workOpen } from "@/lib/work-open";
 import { isDesktop } from "@/lib/screen";
@@ -68,13 +68,18 @@ export function WorkDetail({
     () => {
       const scroller = ref.current;
       if (!scroller) return;
-      // The study starts out see-through and fades in over its cover, which
-      // already fills the panel underneath — but only once its own copy of
-      // the picture is ready to paint, or the panel would flash. Opacity
-      // only: never hidden, so it keeps the focus and the wheel.
+      // The study starts out see-through over its cover, which already fills
+      // the panel underneath, and takes its place in one go once its own
+      // copy of the picture (the same, on the same spot) is painted: nothing
+      // to see. Only what's new on it then fades in. (A cross-fade of the
+      // whole study made it blink on Android.) A trace of opacity, not
+      // none: the browser gets it drawn beforehand. Never hidden, so it
+      // keeps the focus and the wheel.
       let gone = false;
       if (MOTION_OK_NOW()) {
-        gsap.set(scroller, { opacity: 0 });
+        gsap.set(scroller, { opacity: 0.01 });
+        const fresh = gsap.utils.toArray<HTMLElement>("[data-fresh]");
+        gsap.set(fresh, { opacity: 0 });
         const cover =
           scroller.querySelector<HTMLImageElement>("[data-study-cover]");
         const ready = cover?.decode().catch(() => {});
@@ -82,12 +87,18 @@ export function WorkDetail({
         // slow one than to show the study without it.)
         const late = new Promise((r) => window.setTimeout(r, 5000));
         void Promise.race([ready, late]).then(() => {
-          if (!gone)
-            gsap.to(scroller, {
-              opacity: 1,
-              duration: 0.4,
-              ease: "power1.out",
-            });
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              if (gone) return;
+              gsap.set(scroller, { opacity: 1 });
+              gsap.to(fresh, {
+                opacity: 1,
+                duration: 0.5,
+                ease: "power1.out",
+                clearProps: "opacity",
+              });
+            }),
+          );
         });
       } else gsap.set(scroller, { opacity: 1 });
       // The wheel that filled the last ring may still be running (a
@@ -425,13 +436,15 @@ export function WorkDetail({
       className="absolute inset-0 z-10 touch-pan-y overflow-x-hidden overflow-y-auto overscroll-none bg-background outline-none [scrollbar-width:none]"
     >
       {/* Back, pinned top left over the pictures (the sidebar stays as on
-          every page, so it's here at every width) */}
+          every page, so it's here at every width). The glass darkens what is
+          behind it, so the white arrow shows on white too */}
       <div className="pointer-events-none sticky top-0 z-10 h-0">
         <button
           type="button"
+          data-fresh
           onClick={onClose}
           aria-label="Back to work"
-          className="pointer-events-auto absolute top-3 left-3 flex size-10 max-lg:size-12 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-[calc(var(--u)*10)] transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="pointer-events-auto absolute top-3 left-3 flex size-10 max-lg:size-12 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-[calc(var(--u)*10)] backdrop-brightness-[.6] transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
             <path
@@ -448,7 +461,7 @@ export function WorkDetail({
 
       {/* The cover, as it opened out. Every picture is a card running to
           the panel's sides (no frame round them; the panel's own corners
-          clip the outer ones), 4 apart, on the panel's grey, above the
+          clip the outer ones), 4 (below lg 6) apart, on the panel's grey, above the
           foot, which waits underneath, pinned to the bottom */}
       <section className="relative z-[1] h-full bg-background">
         <div className={CARD}>
@@ -460,20 +473,23 @@ export function WorkDetail({
             loading="eager"
             decoding="sync"
             sizes={STUDY_SIZES}
-            className="object-cover"
+            style={coverFit(p)}
           />
-          <div className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black/40 to-transparent" />
+          <div
+            data-fresh
+            className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black/40 to-transparent"
+          />
           {/* Figma 60:2703: 16 in from the card's left and bottom */}
           <div
             data-hero-text
             className="absolute inset-x-[max(12px,calc(var(--u)*16))] bottom-[max(12px,calc(var(--u)*16))] text-white"
           >
-            <p className="font-ui text-[max(14px,calc(var(--u)*20))] leading-none tracking-[-0.01em]">
+            <p className="font-ui text-[max(14px,calc(var(--u)*20))] max-lg:text-[clamp(14px,1.9vw,20px)] leading-none max-lg:leading-[1.43] tracking-[-0.01em]">
               {[p.year, p.ongoing && "In progress", kindOf(p)]
                 .filter(Boolean)
                 .join(" · ")}
             </p>
-            <h2 className="mt-[max(6px,calc(var(--u)*8))] font-pixel text-[max(32px,calc(var(--u)*64))] leading-none font-bold tracking-[calc(var(--u)*-2)] uppercase">
+            <h2 className="mt-[max(6px,calc(var(--u)*8))] max-lg:mt-3 font-pixel text-[max(32px,calc(var(--u)*64))] max-lg:text-[clamp(40px,13vw,56px)] sm:max-lg:text-[64px] leading-none font-bold tracking-[calc(var(--u)*-2)] uppercase">
               {p.name}
             </h2>
           </div>
@@ -482,14 +498,17 @@ export function WorkDetail({
 
       {/* The details (Figma 60:2706): a white card, 16 in, two halves 32
           apart — "Project overview" with the intro at its foot; the facts
-          and the team in two columns, level at the top, the pair at the foot. Below lg they stack, the overview spaced
-          as one more fact: 4 under its label, 16 to the next */}
-      <section className="relative z-[1] bg-background pt-1">
+          and the team in two columns. The card is as tall as the facts, which
+          then start level with the label; only when they're shorter than the
+          intro does it set the height, 16 under its label, and they sit at
+          the foot. Below lg they stack, the intro 8 under its label, the
+          facts 32 under it */}
+      <section className="relative z-[1] bg-background pt-1 max-lg:pt-1.5">
         <div
           data-info
-          className={`${CARD_CORNER} flex flex-col gap-4 bg-white p-[max(12px,calc(var(--u)*16))] font-ui leading-[1.2] tracking-[-0.01em] lg:min-h-[calc(var(--u)*237)] lg:flex-row lg:gap-[calc(var(--u)*32)]`}
+          className={`${CARD_CORNER} flex flex-col gap-8 bg-white p-[max(12px,calc(var(--u)*16))] font-ui leading-[1.2] tracking-[-0.01em] max-lg:leading-[1.3] max-lg:tracking-normal lg:flex-row lg:gap-[calc(var(--u)*32)]`}
         >
-          <div className="flex flex-1 flex-col justify-between gap-[max(16px,calc(var(--u)*16))] max-lg:gap-1">
+          <div className="flex flex-1 flex-col justify-between gap-[max(16px,calc(var(--u)*16))] max-lg:gap-2">
             <p
               data-flip
               className="text-[max(11px,calc(var(--u)*12))] sm:max-lg:text-[clamp(13px,1.6vw,16px)] font-medium text-black/40"
@@ -524,7 +543,7 @@ export function WorkDetail({
                     </dt>
                     <dd
                       data-flip
-                      className="text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,1.9vw,19px)] whitespace-pre-line text-black"
+                      className="text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,1.9vw,19px)] font-medium whitespace-pre-line text-black"
                     >
                       {v}
                     </dd>
@@ -543,7 +562,7 @@ export function WorkDetail({
                       <dd
                         key={url}
                         data-flip
-                        className="text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,1.9vw,19px)] text-black"
+                        className="text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,1.9vw,19px)] font-medium text-black"
                       >
                         <a
                           href={url}
@@ -572,7 +591,7 @@ export function WorkDetail({
         // last one's (whose fade, reverted, would leave them hidden).
         <section
           key={`${index}-${k}`}
-          className="relative z-[1] bg-background pt-1"
+          className="relative z-[1] bg-background pt-1 max-lg:pt-1.5"
         >
           <div
             data-pic={k}
@@ -611,7 +630,7 @@ export function WorkDetail({
           it, revealing it */}
       <section
         data-foot
-        className="sticky bottom-0 z-0 h-[60%] max-lg:h-[70%] bg-background pt-1"
+        className="sticky bottom-0 z-0 h-[60%] max-lg:h-[70%] bg-background pt-1 max-lg:pt-1.5"
       >
         {/* Figma 60:2726 (but 60% of the panel high), edge to edge in the
             panel: once it's in view the panel's own frame shows round it
@@ -619,7 +638,7 @@ export function WorkDetail({
             cards: one row — "Next project", the ring (120,
             its percentage Sixrow 32), the project's name — 32 apart. Below lg they stack: "Next
             project" over the ring, the name under it, the ring centred */}
-        <div className="flex size-full items-center justify-center gap-[max(16px,calc(var(--u)*32))] px-4 max-lg:flex-col max-lg:gap-6">
+        <div className="flex size-full items-center justify-center gap-[max(16px,calc(var(--u)*32))] px-4 max-lg:flex-col max-lg:gap-8">
           <p className="flex-1 text-right max-lg:flex max-lg:items-end font-ui text-[max(12px,calc(var(--u)*14))] leading-none tracking-[-0.01em] text-black/40">
             Next project
           </p>

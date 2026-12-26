@@ -19,7 +19,7 @@ import { Sidebar } from "@/components/sidebar";
 // tab bar at the foot (components/mobile-chrome.tsx); no sidebar.
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
-    <BentoIntro className="flex h-dvh flex-col gap-2 overflow-clip p-2 lg:grid lg:grid-cols-[calc(467*var(--u))_minmax(0,1fr)] lg:gap-3">
+    <BentoIntro className="flex h-dvh flex-col gap-1.5 overflow-clip p-2 lg:grid lg:grid-cols-[calc(467*var(--u))_minmax(0,1fr)] lg:gap-3">
       <MobileTopBar />
       <Sidebar />
       <PanelFrame>

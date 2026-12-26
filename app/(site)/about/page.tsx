@@ -10,21 +10,22 @@ import portrait from "@/public/images/about/portrait.webp";
 // tracking 2%) starts 264 down, its first line indented 260 so it sits
 // beside the portrait's foot. At the bottom, 24 in from the sides and the
 // foot: on the left, rows of label (40% black; the column as wide as the
-// longest) and, 16 on, its value, 32 apart, 538 wide; on the right (500 wide), the statement (32, leading 1.1)
-// on top and Capabilities at the bottom. Every text Medium, tracking 2%.
+// longest) and, 16 on, its value, 40 apart, 538 wide; on the right (500 wide), the statement (32, leading 1.1)
+// on top and Capabilities at the bottom. Every text Medium; labels 12, values 14
+// (16 between the lines of a list); headline, statement and labels tracked 2%.
 // Narrow panels stack it all (and scroll): the sidebar's clock and disc on
 // top, the portrait and headline, the statement, then
-// Contact, Social media, Experience, Clients, Capabilities, the links 44
-// tall to tap; at the end the sidebar's game; wide ones are locked: no scrolling
+// Contact, Social media, Experience, Clients, Capabilities (Figma 97:4131); at the end the sidebar's game; wide ones are locked: no scrolling
 // (the lines flipping in at the foot can't push it either). On the way in, the portrait slides up and
 // every line flips up into place, top to bottom (components/reveal.tsx).
 
 const TEXT =
-  "font-ui text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,2vw,20px)] leading-[1.2] font-medium tracking-[0.02em]";
-const LABEL = `${TEXT} grid shrink-0 text-black/40`;
+  "font-ui text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,2vw,20px)] leading-[1.3] font-medium";
+const LABEL =
+  "font-ui text-[max(11px,calc(var(--u)*12))] sm:max-lg:text-[clamp(13px,1.7vw,17px)] leading-[1.2] max-lg:leading-[1.3] font-medium tracking-[0.02em] max-lg:tracking-normal grid shrink-0 text-black/40";
 // Labels on the left: on desktop their values start under the "H" of "Hey"
 // (LEAD in, and its side bearing); a label too long for that breaks before
-// its "&". Below lg the column is as wide as the longest one, broken there.
+// its "&". Below lg label and value share the width 162 : 212, 8 apart.
 const LONGEST = "&\u00a0collaborations";
 const LEAD = "lg:w-[calc(var(--u)*264-max(16px,var(--u)*16))]";
 const TRIM = "[text-box:trim-both_cap_alphabetic]";
@@ -78,16 +79,10 @@ function Row({
 }) {
   return (
     <div
-      className={`flex items-start gap-[max(16px,calc(var(--u)*16))] ${className}`}
+      className={`flex items-start gap-[max(16px,calc(var(--u)*16))] max-lg:grid max-lg:grid-cols-[minmax(0,162fr)_minmax(0,212fr)] max-lg:gap-2 ${className}`}
     >
       <p data-flip className={`m-0 ${LABEL} ${lead}`}>
         <span className={`[grid-area:1/1] ${TRIM}`}>{label}</span>
-        <span
-          aria-hidden
-          className={`invisible [grid-area:1/1] lg:hidden ${TRIM}`}
-        >
-          {LONGEST}
-        </span>
       </p>
       <div className={`min-w-0 flex-1 ${TEXT} text-black`}>{children}</div>
     </div>
@@ -97,9 +92,9 @@ function Row({
 // The link look: on hover (or keyboard focus) an underline draws in from
 // the left; below lg the hit area is padded out for a finger (LINKS takes
 // the first and last one's padding back, so the text lines up with its label).
-const UNDERLINE = `w-fit relative max-lg:py-[7px] max-lg:after:bottom-[3px] after:absolute after:inset-x-0 after:-bottom-[0.25em] after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-500 after:ease-[cubic-bezier(0.22,1,0.36,1)] after:content-[""] hover:after:scale-x-100 focus-visible:outline-none focus-visible:after:scale-x-100`;
+const UNDERLINE = `w-fit relative max-lg:py-2 max-lg:after:bottom-1 after:absolute after:inset-x-0 after:-bottom-[0.25em] after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-500 after:ease-[cubic-bezier(0.22,1,0.36,1)] after:content-[""] hover:after:scale-x-100 focus-visible:outline-none focus-visible:after:scale-x-100`;
 
-const LINKS = "max-lg:-my-[7px]";
+const LINKS = "max-lg:-my-2";
 
 // A value line: a link when it has somewhere to go; on hover its
 // underline draws in from the left.
@@ -128,13 +123,13 @@ export default function AboutPage() {
   return (
     <Panel
       label="About"
-      className="max-lg:-inset-2 max-lg:snap-y max-lg:snap-mandatory max-lg:p-2 max-lg:[scroll-padding:8px] max-lg:[scrollbar-width:none] lg:overflow-y-hidden! lg:overscroll-none"
+      className="max-lg:-inset-x-2 max-lg:-inset-y-1.5 max-lg:snap-y max-lg:snap-mandatory max-lg:px-2 max-lg:py-1.5 max-lg:[scroll-padding:6px] max-lg:[scrollbar-width:none] lg:overflow-y-hidden! lg:overscroll-none"
     >
       {/* Phones and tablets: two cards, the dials and the words, scrolling
           together; at the end, the next swipe goes on to the game's card */}
       <div className="max-lg:snap-start lg:contents">
         <AboutDials />
-        <Reveal className="max-lg:neu max-lg:mt-2 max-lg:overflow-clip relative flex lg:min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] max-lg:px-4 pt-[max(56px,calc(var(--u)*72))] max-lg:gap-[clamp(32px,5vw,52px)] max-lg:pt-4 pb-[max(16px,calc(var(--u)*24))]">
+        <Reveal className="max-lg:neu max-lg:mt-1.5 max-lg:overflow-clip relative flex lg:min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] max-lg:px-4 pt-[max(56px,calc(var(--u)*72))] max-lg:gap-[clamp(30px,4.5vw,44px)] max-lg:pt-4 pb-[max(16px,calc(var(--u)*24))] max-lg:pb-5">
           <div className="relative lg:min-h-[calc(var(--u)*400)]">
             <div
               data-rise
@@ -168,8 +163,8 @@ export default function AboutPage() {
             </h1>
           </div>
 
-          <div className="mt-auto flex flex-col gap-10 max-lg:mt-0 max-lg:gap-[clamp(32px,4.4vw,48px)] lg:flex-row lg:items-end lg:justify-between">
-            <div className="flex flex-col gap-8 max-lg:contents lg:w-[calc(var(--u)*538)]">
+          <div className="mt-auto flex flex-col gap-10 max-lg:mt-0 max-lg:gap-[clamp(40px,5vw,52px)] lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex flex-col gap-[calc(var(--u)*40)] max-lg:contents lg:w-[calc(var(--u)*538)]">
               <Row
                 label={
                   <>
@@ -181,15 +176,15 @@ export default function AboutPage() {
               >
                 {/* (text-pretty: with the plain wrap Chrome sets the
                   trimmed first line 3px off from the rest) */}
-                <p className={`m-0 leading-[1.32] max-lg:text-pretty ${TRIM}`}>
+                <p className={`m-0 max-lg:text-pretty ${TRIM}`}>
                   <Lines
                     lines={[
                       "Tesla Education, Viettel, FPT,",
                       "Ministry of National Defense of Vietnam,",
-                      "CORE, Vietson Group, Infilogis,",
-                      "PowerShop Thailand, Virical, Educhain",
-                      <span key="more" className="text-black/40">
-                        and more
+                      "CORE, Vietson Group, Infilogis, PowerShop",
+                      <span key="more">
+                        Thailand, Virical, Educhain{" "}
+                        <span className="text-black/40">and more</span>
                       </span>,
                     ]}
                   />
@@ -197,7 +192,7 @@ export default function AboutPage() {
               </Row>
               <Row label="Experience" className="max-lg:order-4">
                 <ul
-                  className={`m-0 flex list-none flex-col gap-3 p-0 max-lg:gap-0 ${LINKS}`}
+                  className={`m-0 flex list-none flex-col gap-[calc(var(--u)*16)] p-0 max-lg:gap-0 ${LINKS}`}
                 >
                   {experience.map(([place, years, href]) => (
                     <li
@@ -213,13 +208,13 @@ export default function AboutPage() {
                       >
                         {place}
                       </a>
-                      <span className={`text-black/40 ${TRIM}`}>{years}</span>
+                      <span className={`text-black/40 max-lg:font-normal ${TRIM}`}>{years}</span>
                     </li>
                   ))}
                 </ul>
               </Row>
               <Row label="Social media" className="max-lg:order-3">
-                <div className={`flex flex-col gap-3 max-lg:gap-0 ${LINKS}`}>
+                <div className={`flex flex-col gap-[calc(var(--u)*16)] max-lg:gap-0 ${LINKS}`}>
                   {socials.map((s) => (
                     <Item key={s.name} href={s.href}>
                       {s.name}
@@ -228,7 +223,7 @@ export default function AboutPage() {
                 </div>
               </Row>
               <Row label="Contact" className="max-lg:order-2">
-                <div className={`flex flex-col gap-3 max-lg:gap-0 ${LINKS}`}>
+                <div className={`flex flex-col gap-[calc(var(--u)*16)] max-lg:gap-0 ${LINKS}`}>
                   <Item href={`mailto:${email}`}>{email}</Item>
                   <Item href={`tel:${phone.replace(/\s/g, "")}`}>{phone}</Item>
                 </div>
@@ -236,7 +231,7 @@ export default function AboutPage() {
             </div>
 
             <div className="flex flex-col justify-between gap-12 self-stretch max-lg:contents lg:w-[calc(var(--u)*500)]">
-              <p className="m-0 max-lg:order-1 max-lg:mb-8 font-ui text-[max(22px,calc(var(--u)*32))] max-lg:text-[clamp(22px,4vw,40px)] max-lg:text-balance leading-[1.1] font-medium tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]">
+              <p className="m-0 max-lg:order-1 max-lg:mb-[19px] font-ui text-[max(22px,calc(var(--u)*32))] max-lg:text-[clamp(22px,4vw,40px)] max-lg:text-balance leading-[1.1] max-lg:leading-[1.3] font-medium tracking-[0.02em] max-lg:tracking-normal text-black [text-box:trim-both_cap_alphabetic]">
                 <Lines
                   lines={[
                     "I\u00a0start by listening, sketch",

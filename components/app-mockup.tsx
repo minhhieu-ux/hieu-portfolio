@@ -15,7 +15,7 @@ import { useNear } from "@/components/use-near";
 //   taller than the phone pans down to its foot by itself.
 // Sizes are in cq units: the card scales as one piece.
 
-const PHONE = 832; // the phone's height in the design's px
+const PHONE = 832; // the phone's height in the design's px, unless the app says
 const STAY = 3200; // ms on a screen
 const PAN = 2.6; // s for a tall screen to pan down
 
@@ -28,6 +28,9 @@ export function AppMockup({ app }: { app: App }) {
   const [at, setAt] = useState(0);
   const [taken, setTaken] = useState(false); // the visitor has taken over
   const last = app.screens.length - 1;
+  const phone = app.phone ?? PHONE;
+  // As wide as makes a screen fill it: its height less the frame round it.
+  const wide = (0.98 * 375) / phone + 0.02;
 
   const go = (i: number) => {
     setTaken(true);
@@ -42,7 +45,7 @@ export function AppMockup({ app }: { app: App }) {
     const el = layers.current[at];
     if (!seen || !el) return;
     const moves = window.matchMedia(MOTION_OK).matches;
-    const over = app.screens[at].h - PHONE;
+    const over = app.screens[at].h - phone;
     const pan =
       over > 20
         ? gsap.to(el, {
@@ -64,7 +67,7 @@ export function AppMockup({ app }: { app: App }) {
       pan?.kill();
       if (pan) gsap.to(el, { yPercent: 0, duration: 0.5 });
     };
-  }, [app, at, last, seen, taken]);
+  }, [app, at, last, phone, seen, taken]);
 
   // The step in use stays in sight in its row (which scrolls on phones).
   useEffect(() => {
@@ -111,8 +114,9 @@ export function AppMockup({ app }: { app: App }) {
                 <div
                   key={s.id}
                   aria-hidden={off !== 0}
-                  className="absolute top-[calc(50%+1.5cqh)] left-1/2 h-(--h) w-[calc(var(--h)*0.462)] overflow-clip rounded-[calc(var(--h)*0.06)] border-[calc(var(--h)*0.01)] border-black bg-white shadow-[0_3cqmin_7cqmin_rgba(0,0,0,0.22)] transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                  className="absolute top-[calc(50%+1.5cqh)] left-1/2 h-(--h) overflow-clip rounded-[calc(var(--h)*0.06)] border-[calc(var(--h)*0.01)] border-black bg-white shadow-[0_3cqmin_7cqmin_rgba(0,0,0,0.22)] transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
                   style={{
+                    width: `calc(var(--h) * ${wide.toFixed(4)})`,
                     transform: `translate(calc(-50% + ${off} * var(--h) * 0.5), -50%) scale(${off ? 0.86 : 1})`,
                     opacity: Math.abs(off) > 2 ? 0 : 1,
                   }}

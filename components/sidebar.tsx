@@ -143,13 +143,14 @@ export function Sidebar() {
       </nav>
 
       {/* Widgets (Home 19:1352) — live clock + "now playing" dot; two
-          200×200 dials at 28,28 and 252,28 of the 467×256 card (Figma 62:3256) */}
+          200×200 dials in the 467×256 card (Figma 62:3256), centred: the same
+          room left, right and between them */}
       <section
         data-card
         className="neu relative aspect-[467/256] shrink-0 overflow-clip"
       >
-        <Clock className="absolute top-[10.94%] left-[6%] aspect-square w-[42.83%]" />
-        <MusicDisc className="absolute top-[10.94%] left-[53.96%] aspect-square w-[42.83%]" />
+        <Clock className="absolute top-[10.94%] left-[4.78%] aspect-square w-[42.83%]" />
+        <MusicDisc className="absolute top-[10.94%] left-[52.39%] aspect-square w-[42.83%]" />
       </section>
     </div>
   );

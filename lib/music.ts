@@ -4,20 +4,24 @@ import { audioContext } from "@/lib/sound";
 
 // Background music for the record player in the sidebar: a short lo-fi loop
 // composed in code — no audio files. 76 BPM, four bars over
-// Fmaj7 → Em7 → Dm7 → Cmaj7: warm electric-piano chords, a round bass, soft
-// drums with a little swing, a sparse pentatonic melody with echo, and
-// vinyl crackle, all through a gentle low-pass for that worn-tape feel.
+// Fmaj7 → Em7 → Dm7 → Cmaj7: warm electric-piano chords, a round bass, a
+// soft beat with a little swing and a sparse pentatonic melody with echo,
+// all through a gentle low-pass. Clean on purpose: no vinyl crackle and no
+// noise in the drums (it sounded like a broken speaker), and nothing under
+// 60 Hz, which small ones rattle on.
 //
-// Scheduled ahead with the Web Audio clock (the usual lookahead pattern),
-// so timing stays tight even if the page is busy.
+// The loop is rendered once, off the page's thread, the first time it's
+// switched on; then it's one buffer going round. So a busy page can't make
+// it stutter or click, and playing it costs next to nothing.
 
 const BPM = 76;
 const STEP = 60 / BPM / 4; // one 16th note, s
 const STEPS_PER_BAR = 16;
 const BARS = 4;
+const LENGTH = STEP * STEPS_PER_BAR * BARS; // s
+const TAIL = 4; // s left to ring at the end, folded back onto the start
+const RATE = 44100;
 const SWING = 0.18; // delay of every off-beat 16th, as a share of a step
-const LOOKAHEAD = 0.25; // s scheduled ahead
-const TICK_MS = 60;
 const VOLUME = 0.098; // kept low: background under the sound effects
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
@@ -44,113 +48,19 @@ const MELODY: [number, number, number][] = [
   [3, 6, 79],
   [3, 12, 76],
 ];
-// Drums per 16th step of a bar: kick, snare, hat.
+// The beat per 16th step of a bar: kick, knock, tick.
 const KICK = [0, 7, 10];
-const SNARE = [4, 12];
-const HAT = [0, 2, 4, 6, 8, 10, 12, 14];
+const KNOCK = [4, 12];
+const TICK = [2, 6, 10, 14];
 
-type Graph = {
-  ctx: AudioContext;
-  out: GainNode; // music volume / fades
+type Mix = {
+  ctx: OfflineAudioContext;
   bus: BiquadFilterNode; // everything goes through the warm low-pass
   echo: GainNode; // send into the delay
-  crackle: AudioBufferSourceNode;
 };
-
-// All playback state lives in ONE object on the page (globalThis), never in
-// this module's own variables. If the module is ever loaded twice (a hot
-// reload while developing keeps older copies alive inside components that
-// imported them), every copy still drives the same single sound, so the disc
-// and the music can't drift apart.
-type State = {
-  graph: Graph | null;
-  playing: boolean; // the visitor's choice; what the disc shows
-  away: boolean; // the tab / window isn't in front
-  timer: number | null; // the scheduler
-  stopTimer: number | null; // ends the scheduler after a fade-out
-  step: number;
-  nextTime: number;
-  listeners: Set<() => void>;
-  watching: boolean;
-  held: boolean; // a game is running: music silent, the disc stays on
-  resumeTimer: number | null;
-  disarm?: (() => void) | null; // stops waiting to switch on by itself
-};
-const S: State = ((
-  globalThis as typeof globalThis & { __music?: State }
-).__music ??= {
-  graph: null,
-  playing: false,
-  away: false,
-  timer: null,
-  stopTimer: null,
-  step: 0,
-  nextTime: 0,
-  listeners: new Set(),
-  watching: false,
-  held: false,
-  resumeTimer: null,
-});
-
-export const isPlaying = () => S.playing;
-export function onMusicChange(fn: () => void) {
-  S.listeners.add(fn);
-  return () => {
-    S.listeners.delete(fn);
-  };
-}
-const notify = () => S.listeners.forEach((fn) => fn());
-
-function build(): Graph {
-  const ctx = audioContext();
-  const out = ctx.createGain();
-  out.gain.value = 0;
-  out.connect(ctx.destination);
-
-  const bus = ctx.createBiquadFilter();
-  bus.type = "lowpass";
-  bus.frequency.value = 3200;
-  bus.Q.value = 0.3;
-  bus.connect(out);
-
-  // Echo: a soft feedback delay, darker on every repeat.
-  const echo = ctx.createGain();
-  echo.gain.value = 0.35;
-  const delay = ctx.createDelay(1);
-  delay.delayTime.value = STEP * 3;
-  const feedback = ctx.createGain();
-  feedback.gain.value = 0.35;
-  const dark = ctx.createBiquadFilter();
-  dark.type = "lowpass";
-  dark.frequency.value = 1800;
-  echo.connect(delay).connect(dark).connect(feedback).connect(delay);
-  dark.connect(bus);
-
-  // Vinyl crackle: looped noise with sparse pops, very quiet.
-  const len = ctx.sampleRate * 2;
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) {
-    data[i] =
-      (Math.random() * 2 - 1) * 0.015 +
-      (Math.random() < 0.0006 ? (Math.random() * 2 - 1) * 0.6 : 0);
-  }
-  const crackle = ctx.createBufferSource();
-  crackle.buffer = buf;
-  crackle.loop = true;
-  const hiss = ctx.createBiquadFilter();
-  hiss.type = "highpass";
-  hiss.frequency.value = 1200;
-  const crackleGain = ctx.createGain();
-  crackleGain.gain.value = 0.5;
-  crackle.connect(hiss).connect(crackleGain).connect(out);
-  crackle.start();
-
-  return { ctx, out, bus, echo, crackle };
-}
 
 // ── instruments ──────────────────────────────────────────────────────────
-function keys(g: Graph, midi: number, t: number, dur: number, vel: number) {
+function keys(g: Mix, midi: number, t: number, dur: number, vel: number) {
   const { ctx } = g;
   const env = ctx.createGain();
   env.gain.setValueAtTime(0.0001, t);
@@ -175,7 +85,7 @@ function keys(g: Graph, midi: number, t: number, dur: number, vel: number) {
   env.connect(g.bus);
 }
 
-function bass(g: Graph, midi: number, t: number, dur: number) {
+function bass(g: Mix, midi: number, t: number, dur: number) {
   const { ctx } = g;
   const osc = ctx.createOscillator();
   osc.type = "triangle";
@@ -189,7 +99,7 @@ function bass(g: Graph, midi: number, t: number, dur: number) {
   osc.stop(t + dur + 0.05);
 }
 
-function bell(g: Graph, midi: number, t: number) {
+function bell(g: Mix, midi: number, t: number) {
   const { ctx } = g;
   const osc = ctx.createOscillator();
   osc.type = "triangle";
@@ -205,50 +115,36 @@ function bell(g: Graph, midi: number, t: number) {
   osc.stop(t + 1);
 }
 
-function kick(g: Graph, t: number) {
+function kick(g: Mix, t: number) {
   const { ctx } = g;
   const osc = ctx.createOscillator();
   osc.frequency.setValueAtTime(110, t);
   osc.frequency.exponentialRampToValueAtTime(42, t + 0.14);
   const env = ctx.createGain();
   env.gain.setValueAtTime(0.0001, t);
-  env.gain.exponentialRampToValueAtTime(0.5, t + 0.005);
+  env.gain.exponentialRampToValueAtTime(0.4, t + 0.008);
   env.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
   osc.connect(env).connect(g.bus);
   osc.start(t);
   osc.stop(t + 0.32);
 }
 
-let noiseBuf: AudioBuffer | null = null;
-function noise(
-  g: Graph,
-  t: number,
-  dur: number,
-  gain: number,
-  type: BiquadFilterType,
-  freq: number,
-) {
+// A short wooden tap, in place of a snare and hats made of noise.
+function tap(g: Mix, t: number, from: number, to: number, vel: number) {
   const { ctx } = g;
-  if (!noiseBuf) {
-    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
-    const d = noiseBuf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  }
-  const src = ctx.createBufferSource();
-  src.buffer = noiseBuf;
-  const filter = ctx.createBiquadFilter();
-  filter.type = type;
-  filter.frequency.value = freq;
+  const osc = ctx.createOscillator();
+  osc.frequency.setValueAtTime(from, t);
+  osc.frequency.exponentialRampToValueAtTime(to, t + 0.05);
   const env = ctx.createGain();
-  env.gain.setValueAtTime(gain, t);
-  env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(filter).connect(env).connect(g.bus);
-  src.start(t);
-  src.stop(t + dur + 0.02);
+  env.gain.setValueAtTime(0.0001, t);
+  env.gain.exponentialRampToValueAtTime(vel, t + 0.004);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  osc.connect(env).connect(g.bus);
+  osc.start(t);
+  osc.stop(t + 0.1);
 }
 
-// ── sequencer ────────────────────────────────────────────────────────────
-function scheduleStep(g: Graph, s: number, t: number) {
+function scheduleStep(g: Mix, s: number, t: number) {
   const bar = Math.floor(s / STEPS_PER_BAR) % BARS;
   const i = s % STEPS_PER_BAR;
   const chord = CHORDS[bar];
@@ -260,22 +156,110 @@ function scheduleStep(g: Graph, s: number, t: number) {
   if (i === 14) bass(g, chord.root + 7, t, STEP * 2);
 
   if (KICK.includes(i)) kick(g, t);
-  if (SNARE.includes(i)) noise(g, t, 0.18, 0.12, "bandpass", 1800);
-  if (HAT.includes(i))
-    noise(g, t, 0.04, i % 4 === 2 ? 0.05 : 0.03, "highpass", 7000);
+  if (KNOCK.includes(i)) tap(g, t, 420, 230, 0.13);
+  if (TICK.includes(i)) tap(g, t, 1500, 1100, 0.018);
 
   for (const [b, st, n] of MELODY) if (b === bar && st === i) bell(g, n, t);
 }
 
-function pump() {
-  const g = S.graph;
-  if (!g) return;
-  while (S.nextTime < g.ctx.currentTime + LOOKAHEAD) {
-    const swing = S.step % 2 === 1 ? STEP * SWING : 0;
-    scheduleStep(g, S.step, S.nextTime + swing);
-    S.nextTime += STEP;
-    S.step = (S.step + 1) % (STEPS_PER_BAR * BARS);
-  }
+async function render(live: AudioContext): Promise<AudioBuffer> {
+  const frames = Math.round(LENGTH * RATE);
+  const ctx = new OfflineAudioContext(1, frames + TAIL * RATE, RATE);
+  const floor = ctx.createBiquadFilter();
+  floor.type = "highpass";
+  floor.frequency.value = 60;
+  floor.connect(ctx.destination);
+  const bus = ctx.createBiquadFilter();
+  bus.type = "lowpass";
+  bus.frequency.value = 3200;
+  bus.Q.value = 0.3;
+  bus.connect(floor);
+
+  // Echo: a soft feedback delay, darker on every repeat.
+  const echo = ctx.createGain();
+  echo.gain.value = 0.35;
+  const delay = ctx.createDelay(1);
+  delay.delayTime.value = STEP * 3;
+  const feedback = ctx.createGain();
+  feedback.gain.value = 0.35;
+  const dark = ctx.createBiquadFilter();
+  dark.type = "lowpass";
+  dark.frequency.value = 1800;
+  echo.connect(delay).connect(dark).connect(feedback).connect(delay);
+  dark.connect(bus);
+
+  const g: Mix = { ctx, bus, echo };
+  for (let s = 0; s < STEPS_PER_BAR * BARS; s++)
+    scheduleStep(g, s, s * STEP + (s % 2 === 1 ? STEP * SWING : 0));
+
+  // What still rings past the end goes under the start: the loop has no seam.
+  const raw = (await ctx.startRendering()).getChannelData(0);
+  const loop = live.createBuffer(1, frames, RATE);
+  const d = loop.getChannelData(0);
+  d.set(raw.subarray(0, frames));
+  for (let i = frames; i < raw.length; i++) d[i - frames] += raw[i];
+  return loop;
+}
+
+type Graph = {
+  ctx: AudioContext;
+  out: GainNode; // music volume / fades
+  piece: AudioBuffer | null; // once rendered
+  player: AudioBufferSourceNode | null; // while it sounds
+};
+
+// All playback state lives in ONE object on the page (globalThis), never in
+// this module's own variables. If the module is ever loaded twice (a hot
+// reload while developing keeps older copies alive inside components that
+// imported them), every copy still drives the same single sound, so the disc
+// and the music can't drift apart.
+type State = {
+  graph: Graph | null;
+  playing: boolean; // the visitor's choice; what the disc shows
+  away: boolean; // the tab / window isn't in front
+  stopTimer: number | null; // stops the player after a fade-out
+  listeners: Set<() => void>;
+  watching: boolean;
+  held: boolean; // a game is running: music silent, the disc stays on
+  resumeTimer: number | null;
+  disarm?: (() => void) | null; // stops waiting to switch on by itself
+};
+const S: State = ((
+  globalThis as typeof globalThis & { __tune?: State }
+).__tune ??= {
+  graph: null,
+  playing: false,
+  away: false,
+  stopTimer: null,
+  listeners: new Set(),
+  watching: false,
+  held: false,
+  resumeTimer: null,
+});
+
+export const isPlaying = () => S.playing;
+export function onMusicChange(fn: () => void) {
+  S.listeners.add(fn);
+  return () => {
+    S.listeners.delete(fn);
+  };
+}
+const notify = () => S.listeners.forEach((fn) => fn());
+
+function build(): Graph {
+  const ctx = audioContext();
+  const out = ctx.createGain();
+  out.gain.value = 0;
+  out.connect(ctx.destination);
+  const g: Graph = { ctx, out, piece: null, player: null };
+  render(ctx).then(
+    (piece) => {
+      g.piece = piece;
+      if (audible()) startSound();
+    },
+    () => {}, // no music then; the other sounds still work
+  );
+  return g;
 }
 
 const FADE_IN = 1.6; // s, from silence to full
@@ -297,29 +281,31 @@ function fadeTo(target: number, dur: number) {
 }
 
 function startSound() {
-  if (!S.graph) return;
-  // Coming back during a fade-out: keep the loop going, just turn it up.
+  const g = S.graph;
+  if (!g?.piece) return; // it starts once it's rendered (build)
+  // Coming back during a fade-out: it's still going, just turn it up.
   if (S.stopTimer !== null) window.clearTimeout(S.stopTimer);
   S.stopTimer = null;
-  if (S.timer === null) {
-    S.step = 0;
-    S.nextTime = S.graph.ctx.currentTime + 0.08;
-    pump();
-    S.timer = window.setInterval(pump, TICK_MS);
+  if (!g.player) {
+    g.player = g.ctx.createBufferSource();
+    g.player.buffer = g.piece;
+    g.player.loop = true;
+    g.player.connect(g.out);
+    g.player.start();
   }
   fadeTo(VOLUME, FADE_IN);
 }
 
 function stopSound() {
   if (!S.graph) return;
-  // Keep the notes coming while the volume falls, then stop scheduling.
   fadeTo(0, FADE_OUT);
   if (S.stopTimer !== null) window.clearTimeout(S.stopTimer);
   S.stopTimer = window.setTimeout(
     () => {
       S.stopTimer = null;
-      if (S.timer !== null) window.clearInterval(S.timer);
-      S.timer = null;
+      S.graph?.player?.stop();
+      S.graph?.player?.disconnect();
+      if (S.graph) S.graph.player = null;
     },
     FADE_OUT * 1000 + 100,
   );
@@ -407,13 +393,6 @@ export function toggleMusic() {
     playMusic();
   }
 }
-
-// Older builds of this file kept their state inside the module and left a
-// stop switch here; if one is still around (open since before this version),
-// turn it off once.
-const legacy = globalThis as typeof globalThis & { __stopMusic?: () => void };
-legacy.__stopMusic?.();
-delete legacy.__stopMusic;
 
 const CHOICE = "sound"; // "off" once the visitor has switched it off
 const GESTURES = ["pointerup", "touchend", "click", "keydown"] as const;

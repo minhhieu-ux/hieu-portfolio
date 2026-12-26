@@ -3,8 +3,8 @@
 import { useEffect, useRef } from "react";
 
 // Phones and tablets: the falling blocks' controls, a row of raised buttons
-// under the well (the field itself takes no touches). ← → step once, then run
-// on while held; between them, ↓ speeds the piece up while held, and turn.
+// under the well (the field itself takes no touches): ↓ (speeds the piece up
+// while held), turn, ← → (step once, then run on while held).
 // The game leaves PAD_H free at the card's foot for it (blocks.tsx).
 
 export const PAD_H = 76; // CSS px: the buttons (60) and 16 under them
@@ -13,14 +13,14 @@ const HOLD = 220; // ms held before ← → run on
 const REPEAT = 70; // ms between steps then
 
 const KEYS = [
-  // (left and right at the two ends, a thumb each)
-  { code: "ArrowLeft", label: "Move left", d: "M14.5 5 7.5 12l7 7" },
+  // (down at the left end; left and right side by side at the right end)
   { code: "ArrowDown", label: "Down faster", d: "m5 9.5 7 7 7-7" },
   {
     code: "Turn",
     label: "Turn",
     d: "M19 12a7 7 0 1 1-2.05-4.95L19 9.1M19 4.6v4.5h-4.5",
   },
+  { code: "ArrowLeft", label: "Move left", d: "M14.5 5 7.5 12l7 7" },
   { code: "ArrowRight", label: "Move right", d: "m9.5 5 7 7-7 7" },
 ] as const;
 

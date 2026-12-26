@@ -3,7 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { HomeGame } from "@/components/games/home-game";
 import { Clock } from "@/components/widgets/clock";
 import { MusicDisc } from "@/components/widgets/music-disc";
@@ -19,7 +24,7 @@ import logo from "@/public/images/logo.svg";
 // matters comes first and what's touched gets the room. The page fills the
 // screen between two bars and is the only thing that scrolls (no page
 // scroll round a scrolling panel):
-//  - the top bar (56): the logo (back to Work), "Available for freelance", and two 44 buttons,
+//  - the top bar (60): the logo (back to Work), "Available for freelance", and two 44 buttons,
 //    email and sound (the same switch as the disc); on small screens held
 //    sideways the menu sits in it too, as three 44-tall tabs;
 //  - on phones and tablets held upright, the menu is a tab bar at the foot instead (56 tall, a third
@@ -54,7 +59,7 @@ function Dot() {
 // pinned flat at both ends, running to the left; `amp` 0 is a flat line.
 // On a small canvas: an SVG path rewritten every frame made the browser lay
 // the page out again each time, on every page, for as long as music played.
-const WAVE_AMP = 3.4;
+const WAVE_AMP = 3.8;
 const WAVE_SPEED = 5; // rad/s
 const WAVE_BOX = 18; // CSS px
 function drawWave(canvas: HTMLCanvasElement, amp: number, phase: number) {
@@ -62,17 +67,17 @@ function drawWave(canvas: HTMLCanvasElement, amp: number, phase: number) {
   if (!ctx) return;
   const px = Math.round(WAVE_BOX * Math.min(window.devicePixelRatio || 1, 3));
   if (canvas.width !== px) canvas.width = canvas.height = px;
-  ctx.setTransform(px / 16, 0, 0, px / 16, 0, 0);
-  ctx.clearRect(0, 0, 16, 16);
+  ctx.setTransform(px / WAVE_BOX, 0, 0, px / WAVE_BOX, 0, 0);
+  ctx.clearRect(0, 0, WAVE_BOX, WAVE_BOX);
   ctx.strokeStyle = "#14161a";
-  ctx.lineWidth = 1.4;
+  ctx.lineWidth = 1; // as the envelope's (Figma 97:3482)
   ctx.lineCap = ctx.lineJoin = "round";
   ctx.beginPath();
   for (let i = 0; i <= 28; i++) {
     const k = i / 28;
     ctx.lineTo(
-      1 + 14 * k,
-      8 - amp * Math.sin(Math.PI * k) * Math.sin(k * 3 * Math.PI + phase),
+      1.125 + 15.75 * k,
+      9 - amp * Math.sin(Math.PI * k) * Math.sin(k * 3 * Math.PI + phase),
     );
   }
   ctx.stroke();
@@ -124,7 +129,7 @@ function SoundButton() {
       onClick={toggleMusic}
       aria-pressed={on}
       aria-label="Sound and music"
-      className="group -ml-1.5 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white transition-colors active:bg-accent"
+      className="group -ml-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white transition-colors active:bg-accent"
     >
       {/* (white while pressed) */}
       <canvas
@@ -143,7 +148,7 @@ export function MobileTopBar() {
   return (
     <header
       data-card
-      className="neu flex h-14 shrink-0 items-center gap-3 pr-1.5 pl-4 lg:hidden"
+      className="neu flex h-15 shrink-0 items-center gap-3 pr-2 pl-4 lg:hidden"
     >
       <Link
         href="/work"
@@ -199,26 +204,18 @@ export function MobileTopBar() {
       <a
         href={`mailto:${email}`}
         aria-label={`Email ${email}`}
-        className="ml-1 grid size-11 shrink-0 place-items-center rounded-full bg-white text-black transition-colors active:bg-accent active:text-white"
+        className="ml-2 max-[389px]:ml-0 grid size-11 shrink-0 place-items-center rounded-full bg-white text-black transition-colors active:bg-accent active:text-white"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
-          <rect
-            x="3"
-            y="5.5"
-            width="18"
-            height="13"
-            rx="2.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-          />
-          <path
-            d="m4 7.5 8 6 8-6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 18 18"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden
+        >
+          <rect x="2.25" y="4.125" width="13.5" height="9.75" rx="1.875" />
+          <path d="m3 5 6 5 6-5" strokeLinejoin="round" />
         </svg>
       </a>
       <SoundButton />
@@ -236,12 +233,31 @@ export function MobileTabs() {
   // starts back.
   const study = useWorkOpen() !== null;
   const folded = useWorkAside() && study;
+  // The room changes hands at once (the panel is laid out only the one time);
+  // the bar itself slides out, or back in, over it.
+  const nav = useRef<HTMLElement>(null);
+  const was = useRef(folded);
+  useLayoutEffect(() => {
+    const el = nav.current;
+    if (!el || was.current === folded) return;
+    was.current = folded;
+    if (!el.offsetHeight || !window.matchMedia(MOTION_OK).matches) return;
+    const room = el.offsetHeight + 6;
+    const slide = gsap.fromTo(
+      el,
+      { y: folded ? -room : room },
+      { y: 0, duration: 0.5, ease: "power3.out", clearProps: "transform" },
+    );
+    return () => void slide.kill();
+  }, [folded]);
   return (
     <nav
+      ref={nav}
+      data-tabs
       inert={folded}
       data-folded={folded || undefined}
       aria-label="Main"
-      className="hidden shrink-0 grid-cols-3 gap-2 pb-[env(safe-area-inset-bottom)] transition-[margin] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] data-folded:-mb-[calc(4rem+env(safe-area-inset-bottom))] motion-reduce:transition-none foot:grid"
+      className="hidden shrink-0 grid-cols-3 gap-2 pb-[env(safe-area-inset-bottom)] data-folded:-mb-[calc(62px+env(safe-area-inset-bottom))] foot:grid"
     >
       {tabs.map((t) => (
         <Link
@@ -269,11 +285,11 @@ export function AboutDials() {
   const desktop = useDesktop();
   return (
     <section aria-label="Clock and music" className="neu lg:hidden">
-      <div className="relative mx-auto aspect-[467/256] w-full max-w-[467px]">
+      <div className="mx-auto grid aspect-[414/216] w-full max-w-[467px] grid-cols-2 items-center gap-4 p-4">
         {!desktop && (
           <>
-            <Clock className="absolute top-[10.94%] left-[6%] aspect-square w-[42.83%]" />
-            <MusicDisc className="absolute top-[10.94%] left-[53.96%] aspect-square w-[42.83%]" />
+            <Clock className="relative aspect-square w-full" />
+            <MusicDisc className="relative aspect-square w-full" />
           </>
         )}
       </div>
@@ -289,7 +305,7 @@ export function AboutGame() {
   return (
     <section
       aria-label="Game"
-      className="neu relative mt-2 h-full snap-start overflow-clip lg:hidden"
+      className="neu relative mt-1.5 h-full snap-start overflow-clip lg:hidden"
     >
       <HomeGame />
     </section>

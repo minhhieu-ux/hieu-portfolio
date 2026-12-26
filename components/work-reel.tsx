@@ -7,11 +7,12 @@ import { WorkDetail } from "@/components/work-detail";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { arriving, useLeave } from "@/lib/leave";
 import { whenLoaded } from "@/lib/preload";
-import { FEATURED, projects, reel } from "@/lib/work";
+import { coverFit, FEATURED, projects, reel } from "@/lib/work";
 import { tie } from "@/lib/tie";
 import { workOpen } from "@/lib/work-open";
 import { allProjects } from "@/lib/site";
 import { play } from "@/lib/sound";
+import { grow, isWhole, ratioOf, tabsRoom, ungrow } from "@/lib/grow";
 import { isDesktop } from "@/lib/screen";
 
 // Work (Figma 36:1789): the projects as one vertical strip of covers down
@@ -87,7 +88,8 @@ const TICK_GAP = 60; // ms between two scroll ticks
 const HOVER_AFTER = 250; // ms after one before a hover ticks again
 const DOT_SIZE = [16, 12, 8, 0]; // Figma px at 0, 1, 2, 3 places out
 const DOT_AT = [0, 30, 56, 72]; // centre offset at 0, 1, 2, 3 places out (16 apart)
-const DOT_AT_NARROW = [0, 26, 48, 64]; // phones and tablets: 12 apart
+const DOT_SIZE_NARROW = [14, 10, 6, 0]; // phones and tablets (Figma 90:312)
+const DOT_AT_NARROW = [0, 18, 32, 41]; // …6 apart
 const DOTS = 7; // drawn: three either side of the middle
 const lerpAt = (table: number[], d: number) => {
   const a = Math.min(Math.abs(d), table.length - 1);
@@ -138,10 +140,6 @@ const COPY_MID = Math.floor(COPIES / 2);
 const FADE =
   "linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.4) 44.95%, #000 50%, rgb(0 0 0 / 0.38) 55.35%, rgb(0 0 0 / 0.4) 69.5%, transparent 100%)";
 
-// The study's pictures run edge to edge in the panel (no frame round
-// them): the open cover grows to the first one, the whole panel.
-const INSET = 0;
-
 const unit = () =>
   isDesktop()
     ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080)
@@ -187,6 +185,7 @@ export function WorkReel() {
       const unround = (i: number) => {
         const sway = zooms[i]?.parentElement;
         if (sway) sway.style.borderRadius = "";
+        ungrow(zooms[i]);
       };
       const zooms = frames.map((f) =>
         f.querySelector<HTMLElement>("[data-zoom]"),
@@ -211,6 +210,7 @@ export function WorkReel() {
       let across = false; // the minimap runs across the top (narrow panels)
       let W = 0;
       let H = 0;
+      let full = 0; // an open cover's height: the panel's, tab bar folded away
       let BW = 0; // every frame's own size (the active cover's); scaled to its place
       let BH = 0;
       let fit = 1; // shrinks the strip when the panel is narrower than the active cover
@@ -279,6 +279,7 @@ export function WorkReel() {
           ) * u;
         W = stage.clientWidth;
         H = stage.clientHeight;
+        full = H + tabsRoom();
         const small = !isDesktop();
         across = small;
         sizes = small ? SIZES_NARROW : SIZES;
@@ -417,7 +418,7 @@ export function WorkReel() {
           if (zoom && z !== c.z) zoom.style.transform = c.z = z;
         }
         // The open cover: from its place in the strip out to the study's
-        // first card (8 in from the panel's sides and top, rounded to match).
+        // first card, the whole panel (lib/grow.ts).
         if (open.i >= 0) {
           const j = (((open.i - (k + lo)) % N) + N) % N;
           const el = frames[open.i];
@@ -434,26 +435,42 @@ export function WorkReel() {
                   ((ys[j] - H / 2) * bend || 1)) -
             h0 / 2;
           const x0 = (W - w0) / 2;
-          const ins = INSET * u;
-          const x1 = ins;
-          const y1 = ins;
-          const w1 = W - ins * 2;
-          const h1 = H - ins;
-          const tr = `translate3d(${(x0 + (x1 - x0) * p).toFixed(2)}px, ${(y0 + (y1 - y0) * p).toFixed(2)}px, 0)`;
-          const w = `${(w0 + (w1 - w0) * p).toFixed(2)}px`;
-          const h = `${(h0 + (h1 - h0) * p).toFixed(2)}px`;
-          const sway = zooms[open.i]?.parentElement;
-          if (sway) sway.style.borderRadius = `${(rIn * p).toFixed(2)}px`;
-          el.style.transform = c.t = tr;
-          el.style.width = c.w = w;
-          el.style.height = c.h = h;
+          const zoom = zooms[open.i];
+          const m = gsap.utils.wrap(-N / 2, N / 2, open.i - pos);
+          const z = 1 + ZOOM * Math.max(0, 1 - Math.abs(m)) * (1 - p);
+          const img = zoom?.querySelector("img");
+          const { sx, sy, transform, pic } = grow(
+            el,
+            zoom,
+            { w: W, h: full },
+            {
+              x: x0 * (1 - p),
+              y: y0 * (1 - p),
+              w: w0 + (W - w0) * p,
+              h: h0 + (full - h0) * p,
+            },
+            ratioOf(img),
+            z,
+            isWhole(img),
+          );
+          c.t = transform;
+          c.z = pic;
+          const sway = zoom?.parentElement;
+          // Phones and tablets: square on the way (the panel's own corners
+          // clip it once there), rounded at the end.
+          if (sway)
+            sway.style.borderRadius = across
+              ? p < 1
+                ? ""
+                : `${rIn.toFixed(2)}px`
+              : `${((rIn * p) / sx).toFixed(2)}px / ${((rIn * p) / sy).toFixed(2)}px`;
+          const w = `${W}px`;
+          const h = `${full}px`;
+          if (w !== c.w) el.style.width = c.w = w;
+          if (h !== c.h) el.style.height = c.h = h;
           el.style.visibility = c.o = "";
           el.style.filter = c.f = "";
           el.style.zIndex = Z_OPEN;
-          const zoom = zooms[open.i];
-          const m = gsap.utils.wrap(-N / 2, N / 2, open.i - pos);
-          const z = `scale(${(1 + ZOOM * Math.max(0, 1 - Math.abs(m)) * (1 - p)).toFixed(4)})`;
-          if (zoom) zoom.style.transform = c.z = z;
         }
         // The list holds five copies; the middle one is centred, so the
         // names above and below run on round the loop. Figma centres the
@@ -468,15 +485,16 @@ export function WorkReel() {
           const m = j - (DOTS - 1) / 2;
           const d = m - tp;
           // Scaled from the largest (16), no layout; the radius is scaled
-          // back so the corners stay 4 at every size.
-          const sc = Math.max(lerpAt(DOT_SIZE, d) / DOT_SIZE[0], 0.001);
+          // back so the corners stay 4 (narrow: 2, and 1 off the middle) at every size.
+          const size = lerpAt(across ? DOT_SIZE_NARROW : DOT_SIZE, d);
+          const sc = Math.max(size / DOT_SIZE[0], 0.001);
           const y = Math.sign(d) * lerpAt(across ? DOT_AT_NARROW : DOT_AT, d);
           // Down the right edge; across the top on phones and tablets.
           const off = `calc(-50% + ${(y * u).toFixed(2)}px)`;
           const tr = `translate3d(${across ? `${off}, -50%` : `-50%, ${off}`}, 0) scale(${sc.toFixed(4)})`;
           const c = dotLast[j];
           if (tr !== c.t) el.style.transform = c.t = tr;
-          const rad = `${((4 / sc) * u).toFixed(2)}px`;
+          const rad = `${(((across ? 1 + Math.max(0, 1 - Math.abs(d)) : 4) / sc) * u).toFixed(2)}px`;
           if (rad !== c.s) el.style.borderRadius = c.s = rad;
           const slot = at(kp + m);
           const tint = projects[slot % projects.length].tint;
@@ -1069,6 +1087,20 @@ export function WorkReel() {
       <div
         ref={stageRef}
         data-quiet-hover
+        // Beside the active cover on desktop: `--room` runs from it to the
+        // minimap, `--intro` is the intro's width in there (Figma 261; on
+        // small screens, where the type stops at 14, 228 or what leaves
+        // some air), `--beside` how far the intro and, on the other side,
+        // the counter stand from the cover (Figma 112; closer when the room
+        // is short, so the intro keeps clear of the minimap too).
+        style={
+          {
+            "--room": "(50% - var(--u) * 231 - 20px)",
+            "--intro": "max(var(--u) * 261, min(228px, var(--room) - 88px))",
+            "--beside":
+              "min(var(--u) * 112, (var(--room) - var(--intro)) * 0.55)",
+          } as React.CSSProperties
+        }
         className="sticky top-0 h-full overflow-clip"
       >
         {/* "View project" (Figma 61:3007): a white pill that follows the
@@ -1096,6 +1128,7 @@ export function WorkReel() {
                   <div
                     data-sway
                     className="absolute inset-0 overflow-clip bg-white [corner-shape:squircle]"
+                    style={{ backgroundColor: p.flat }}
                   >
                     {/* While a cover is hovered, the others' pictures blur
                         (6 Figma px) by CSS: [data-hover] on the stage,
@@ -1113,7 +1146,7 @@ export function WorkReel() {
                         loading="eager" // ready before the glide brings them in (5 pictures, each twice)
                         decoding="sync" // never drawn blank first
                         fetchPriority={i === FEATURED ? "high" : undefined}
-                        className="object-cover"
+                        style={coverFit(p)}
                       />
                     </div>
                   </div>
@@ -1195,21 +1228,21 @@ export function WorkReel() {
         {/* Minimap (Figma 62:3250): the projects' squares, 21 from the
             right edge. Click one to go there; the names
             list does this for keyboards and screen readers. Narrow panels:
-            across the top, centred, 8 down, on clear glass (covers pass under), at 67.5%: only a hint. */}
+            across the top, centred, 8 down, on clear glass (covers pass under), 86×22: only a hint. */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 right-[calc(var(--u)*21)] z-[2] flex items-center narrow:inset-x-0 narrow:top-2 narrow:bottom-auto narrow:origin-top narrow:scale-[0.675] narrow:justify-center"
+          className="pointer-events-none absolute inset-y-0 right-[calc(var(--u)*21)] z-[2] flex items-center narrow:inset-x-0 narrow:top-2 narrow:bottom-auto narrow:justify-center"
         >
           <div
             data-enter
-            className="pointer-events-auto narrow:rounded-full narrow:bg-white/25 narrow:px-1"
+            className="pointer-events-auto narrow:rounded-full narrow:bg-white/25"
           >
-            <div className="relative h-[calc(var(--u)*176)] w-5 narrow:h-9 narrow:w-32">
+            <div className="relative h-[calc(var(--u)*176)] w-5 narrow:h-5.5 narrow:w-[86px]">
               {Array.from({ length: DOTS }, (_, j) => (
                 <span
                   key={j}
                   data-dot
-                  className="absolute top-1/2 left-1/2 size-4 cursor-pointer rounded-[calc(var(--u)*4)] [corner-shape:squircle] transition-[filter] duration-200 will-change-transform hover:brightness-110 narrow:before:absolute narrow:before:-inset-x-1.5 narrow:before:-inset-y-4"
+                  className="absolute top-1/2 left-1/2 size-4 cursor-pointer rounded-[calc(var(--u)*4)] [corner-shape:squircle] transition-[filter] duration-200 will-change-transform hover:brightness-110 narrow:before:absolute narrow:before:-inset-x-1.5 narrow:before:-inset-y-6"
                 />
               ))}
             </div>
@@ -1227,7 +1260,7 @@ export function WorkReel() {
             corner instead, 16 in and up. (Placed by its wrapper, without
             transforms: GSAP animates the inner one and would keep the
             desktop's centring after a resize.) */}
-        <div className="pointer-events-none absolute inset-y-0 left-[calc(50%-var(--u)*(210+112+53))] z-[2] flex items-center narrow:bottom-4 narrow:left-4 narrow:items-end">
+        <div className="pointer-events-none absolute inset-y-0 left-[calc(50%-var(--u)*210-var(--beside)-max(var(--u)*53,46px))] z-[2] flex items-center narrow:bottom-4 narrow:left-4 narrow:items-end">
           <div
             data-enter
             className="flex flex-col items-start gap-[calc(var(--u)*4)] whitespace-nowrap"
@@ -1235,17 +1268,17 @@ export function WorkReel() {
             <span className="flex items-start">
               <span
                 data-count
-                className="font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.4] tracking-[0.02em] tabular-nums text-black [text-box:trim-both_cap_alphabetic]"
+                className="font-ui text-[max(12px,calc(var(--u)*14))] narrow:text-[12px] leading-[1.4] tracking-[0.02em] tabular-nums text-black [text-box:trim-both_cap_alphabetic]"
               >
                 {String((FEATURED % projects.length) + 1).padStart(2, "0")}
               </span>
-              <span className="font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.4] tracking-[0.02em] tabular-nums text-black/30 [text-box:trim-both_cap_alphabetic]">
+              <span className="font-ui text-[max(12px,calc(var(--u)*14))] narrow:text-[12px] leading-[1.4] tracking-[0.02em] tabular-nums text-black/30 [text-box:trim-both_cap_alphabetic]">
                 /{String(projects.length).padStart(2, "0")}
               </span>
             </span>
             <span
               data-year
-              className="ml-[max(13.3px,calc(var(--u)*15.2))] font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.4] tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]"
+              className="ml-[max(13.3px,calc(var(--u)*15.2))] narrow:ml-[13.3px] font-ui text-[max(12px,calc(var(--u)*14))] narrow:text-[12px] leading-[1.4] tracking-[0.02em] text-black [text-box:trim-both_cap_alphabetic]"
             >
               {yearOf(FEATURED)}
             </span>
@@ -1269,7 +1302,7 @@ export function WorkReel() {
           href={allProjects}
           data-enter
           onClick={(e) => leave(e, allProjects)}
-          className="group absolute right-[calc(var(--u)*20)] bottom-[calc(var(--u)*16)] z-[2] flex items-center gap-[calc(var(--u)*6)] narrow:right-4 narrow:bottom-4 narrow:text-[14px] narrow:before:absolute narrow:before:-inset-4 font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-black outline-none focus-visible:text-accent"
+          className="group absolute right-[calc(var(--u)*20)] bottom-[calc(var(--u)*16)] z-[2] flex items-center gap-[calc(var(--u)*6)] narrow:right-4 narrow:bottom-4 narrow:text-[14px] narrow:leading-[1.3] narrow:tracking-[-1px] narrow:before:absolute narrow:before:-inset-4 font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-black outline-none focus-visible:text-accent"
         >
           <svg
             viewBox="0 0 24 24"
@@ -1292,12 +1325,12 @@ export function WorkReel() {
 
         {/* The project's intro (Figma 62:3297): 112 clear of the
             active cover (as the counter on the other side), 16, four lines at
-            most */}
+            most (closer on small screens: see --beside) */}
         <p
           data-intro
           data-enter
           data-for={FEATURED % projects.length}
-          className="pointer-events-none absolute top-1/2 left-[calc(50%+var(--u)*(210+112))] z-[2] m-0 line-clamp-4 w-[calc(var(--u)*261)] -translate-y-1/2 font-ui text-[max(14px,calc(var(--u)*16))] leading-[1.2] font-medium tracking-[-0.01em] text-black/60 narrow:hidden"
+          className="pointer-events-none absolute top-1/2 left-[calc(50%+var(--u)*210+var(--beside))] z-[2] m-0 line-clamp-4 w-(--intro) -translate-y-1/2 font-ui text-[max(14px,calc(var(--u)*16))] leading-[1.2] font-medium tracking-[-0.01em] text-black/60 narrow:hidden"
         >
           {tie(reel[FEATURED].intro)}
         </p>
@@ -1306,11 +1339,11 @@ export function WorkReel() {
             name of the project in the middle, in a pill on its cover. (Plain
             fills here and behind the squares above: a backdrop blur over
             the moving covers flickers on iOS.) */}
-        <p className="pointer-events-none absolute top-1/2 left-1/2 z-[2] flex h-11 max-w-[calc(100%-2rem)] -translate-1/2 items-center gap-3 rounded-full bg-white/90 px-4 whitespace-nowrap text-black wide:hidden">
+        <p className="pointer-events-none absolute top-1/2 left-1/2 z-[2] flex h-10 max-w-[calc(100%-2rem)] -translate-1/2 items-center gap-3 rounded-full bg-white/90 px-5 whitespace-nowrap text-black wide:hidden">
           <span
             data-name
             // (room above the caps, or truncating cuts Vietnamese accents off)
-            className="-my-2 truncate py-2 font-pixel text-pixel font-bold uppercase [text-box:trim-both_cap_alphabetic]"
+            className="-my-2 truncate py-2 font-pixel text-pixel font-medium uppercase [text-box:trim-both_cap_alphabetic]"
           />
         </p>
 

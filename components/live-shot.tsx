@@ -56,7 +56,8 @@ export function Live({ m, face }: { m: Motion; face: number }) {
       {m.counts.map((c) => (
         <span
           key={`${c.at[0]},${c.at[1]}`}
-          className={`absolute flex items-center leading-none whitespace-nowrap tabular-nums ${c.mono ? "font-mono" : "font-[system-ui,-apple-system,'Segoe_UI',Inter,sans-serif]"}`}
+          // (contained: a counting figure never lays out the page)
+          className={`absolute flex items-center leading-none [contain:strict] whitespace-nowrap tabular-nums ${c.mono ? "font-mono" : "font-[system-ui,-apple-system,'Segoe_UI',Inter,sans-serif]"}`}
           style={{
             left: px(c.at[0] - 3),
             top: px(c.at[1] - 3),

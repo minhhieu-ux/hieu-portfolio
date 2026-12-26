@@ -6,8 +6,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { play } from "@/lib/sound";
-import { kindOf, projects } from "@/lib/work";
+import { coverFit, kindOf, projects } from "@/lib/work";
 import { useLeave } from "@/lib/leave";
+import { grow, isWhole, ratioOf, tabsRoom, type Box } from "@/lib/grow";
 import { whenLoaded } from "@/lib/preload";
 import { workOpen } from "@/lib/work-open";
 import { STUDY_SIZES, WorkDetail } from "./work-detail";
@@ -107,8 +108,10 @@ export function AllWork() {
       zIndex: "9",
       pointerEvents: "none",
     });
-    copy.style.background = "none"; // the card shows through until it paints
     const img = copy.querySelector("img");
+    // The card shows through until it paints (a logo keeps its colour, which
+    // fills the frame round it)
+    if (!isWhole(img)) copy.style.background = "none";
     if (img) {
       img.style.transform = "none";
       img.loading = "eager";
@@ -116,6 +119,62 @@ export function AllWork() {
     }
     host.appendChild(copy);
     return copy;
+  };
+
+  // A copy at the panel's full size, taken from one place to another by
+  // transforms (lib/grow.ts); `end` once it's there.
+  const glide = (
+    copy: HTMLElement,
+    host: HTMLElement,
+    card: Box & { r: number },
+    out: boolean,
+    duration: number,
+    end: () => void,
+  ) => {
+    const full = { w: host.clientWidth, h: host.clientHeight + tabsRoom() };
+    const img = copy.querySelector("img");
+    const ratio = ratioOf(img);
+    const r1 = corner(host);
+    Object.assign(copy.style, {
+      left: "0",
+      top: "0",
+      width: `${full.w}px`,
+      height: `${full.h}px`,
+      willChange: "transform",
+    });
+    if (img) {
+      img.style.willChange = "transform";
+      img.style.transition = "none"; // (the card's hover zoom eases its own)
+    }
+    const at = { p: out ? 0 : 1 };
+    const place = () => {
+      const { p } = at;
+      const { sx, sy } = grow(
+        copy,
+        img,
+        full,
+        {
+          x: card.x * (1 - p),
+          y: card.y * (1 - p),
+          w: card.w + (full.w - card.w) * p,
+          h: card.h + (full.h - card.h) * p,
+        },
+        ratio,
+        1,
+        isWhole(img),
+      );
+      const r = card.r + (r1 - card.r) * p;
+      copy.style.borderRadius = `${(r / sx).toFixed(2)}px / ${(r / sy).toFixed(2)}px`;
+    };
+    place();
+    gsap.to(at, {
+      p: out ? 1 : 0,
+      duration: MOTION() ? duration : 0,
+      ease: "expo.inOut",
+      onUpdate: place,
+      onComplete: end,
+    });
+    return full;
   };
 
   // Fills the panel, where the study's own cover will be.
@@ -159,21 +218,25 @@ export function AllWork() {
     await painted(copy);
     if (under.current !== copy) return; // left the page meanwhile
     cover.style.visibility = "hidden";
-    gsap.to(copy, {
-      left: 0,
-      top: 0,
-      width: host.clientWidth,
-      height: host.clientHeight,
-      borderRadius: corner(host), // the study's cover (rounded-card)
-      duration: MOTION() ? OPEN_TIME : 0,
-      ease: "expo.inOut",
-      onComplete: () => {
-        gsap.set(copy, fill(host)); // keeps to the panel if it resizes
-        setPanel(host);
-        setDetail(i);
-        cover.style.visibility = "";
-        busy.current = false;
-      },
+    const h = host.getBoundingClientRect();
+    const r = cover.getBoundingClientRect();
+    const card = {
+      x: r.left - h.left,
+      y: r.top - h.top,
+      w: r.width,
+      h: r.height,
+      r: parseFloat(getComputedStyle(cover).borderTopLeftRadius) || 0,
+    };
+    const full = glide(copy, host, card, true, OPEN_TIME, () => {
+      // Keeps to the panel if it resizes (never shorter than it got: the tab
+      // bar is still to fold).
+      copy.style.width = "100%";
+      copy.style.height = `max(100%, ${full.h}px)`;
+      copy.style.borderRadius = `${corner(host)}px`;
+      setPanel(host);
+      setDetail(i);
+      cover.style.visibility = "";
+      busy.current = false;
     });
   };
 
@@ -205,13 +268,7 @@ export function AllWork() {
     const study = host.querySelector<HTMLElement>("[role=dialog]");
     const copy = fly(cover, host);
     const r = cover.getBoundingClientRect();
-    gsap.set(copy, {
-      left: 0,
-      top: 0,
-      width: host.clientWidth,
-      height: host.clientHeight,
-      borderRadius: corner(host),
-    });
+    gsap.set(copy, fill(host));
     copy.style.zIndex = "11"; // over the study, which steps aside
     await painted(copy);
     if (!root.isConnected) return copy.remove(); // left the page meanwhile
@@ -222,24 +279,23 @@ export function AllWork() {
     }
     cover.style.visibility = "hidden";
     play("close");
+    const card = {
+      x: r.left - h.left,
+      y: r.top - h.top,
+      w: r.width,
+      h: r.height,
+      r: parseFloat(getComputedStyle(cover).borderTopLeftRadius) || 0,
+    };
+    // (measured with the tab bar still folded, before it comes back)
+    glide(copy, host, card, false, OPEN_TIME * 0.85, () => {
+      cover.style.visibility = "";
+      copy.remove();
+      sc.style.overflowY = "";
+      setDetail(null);
+      busy.current = false;
+    });
     workOpen.aside(false);
     workOpen.foot(false);
-    gsap.to(copy, {
-      left: r.left - h.left,
-      top: r.top - h.top,
-      width: r.width,
-      height: r.height,
-      borderRadius: getComputedStyle(cover).borderTopLeftRadius,
-      duration: MOTION() ? OPEN_TIME * 0.85 : 0,
-      ease: "expo.inOut",
-      onComplete: () => {
-        cover.style.visibility = "";
-        copy.remove();
-        sc.style.overflowY = "";
-        setDetail(null);
-        busy.current = false;
-      },
-    });
   }, [detail, panel]);
 
   // The sidebar's Work item and Esc close it; leaving the page, it's gone.
@@ -357,8 +413,8 @@ export function AllWork() {
         View project
       </div>
       {/* Close, back to Work: glass over the pictures, as the case study's
-          back button */}
-      <div className="pointer-events-none sticky top-0 z-10 h-0">
+          back button. Desktop only: phones and tablets have the Work tab */}
+      <div className="pointer-events-none sticky top-0 z-10 h-0 max-lg:hidden">
         <Link
           href="/work"
           aria-label="Close all projects"
@@ -366,7 +422,7 @@ export function AllWork() {
             play("close");
             leave(e, "/work");
           }}
-          className="pointer-events-auto absolute top-3 right-3 max-lg:top-4 max-lg:right-4 flex size-10 items-center max-lg:size-12 max-lg:bg-white max-lg:text-black max-lg:shadow-[0_2px_8px_rgba(0,0,0,0.12)] justify-center rounded-full bg-white/10 text-white backdrop-blur-[calc(var(--u)*10)] transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="pointer-events-auto absolute top-3 right-3 flex size-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-[calc(var(--u)*10)] transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
             <path
@@ -382,8 +438,8 @@ export function AllWork() {
       </div>
 
       {/* Below lg the cards run to the panel's sides and top, as wide as
-          the header and the tab bar; the close button lies over them */}
-      <div className="flex flex-1 items-start gap-1 pb-1 max-lg:grid max-lg:grid-cols-1 max-lg:gap-2 sm:max-lg:grid-cols-2">
+          the header and the tab bar */}
+      <div className="flex flex-1 items-start gap-1 pb-1 max-lg:grid max-lg:grid-cols-1 max-lg:gap-1.5 sm:max-lg:grid-cols-2">
         {columns.map((col, c) => (
           <ul
             key={c}
@@ -420,6 +476,7 @@ export function AllWork() {
                     <span
                       data-cover={i}
                       className="relative block min-h-0 flex-1 max-lg:aspect-[4/3] max-lg:flex-none overflow-clip rounded-card bg-white [corner-shape:squircle]"
+                      style={{ backgroundColor: p.flat }}
                     >
                       <Image
                         src={p.cover}
@@ -427,22 +484,23 @@ export function AllWork() {
                         fill
                         decoding="sync" // no blank flash when it's drawn again (iOS)
                         sizes="(min-width: 1024px) and (orientation: landscape) 25vw, 100vw"
-                        className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
+                        style={coverFit(p)}
+                        className="transition-transform duration-700 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
                       />
                     </span>
                     {/* The line: folded away at rest, opens on hover */}
                     <span className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr] [@media(hover:none)]:grid-rows-[1fr]">
                       <span className="min-h-0 overflow-hidden">
-                        <span className="flex items-center gap-2 pt-2 pb-[calc(var(--u)*16)] max-lg:flex-col max-lg:items-start max-lg:gap-0.5 max-lg:pb-3 font-ui text-[max(12px,calc(var(--u)*14))] sm:max-lg:text-[clamp(14px,1.75vw,18px)] leading-[1.3] whitespace-nowrap text-ink opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-hover:delay-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100">
-                          <span className="flex min-w-0 flex-1 items-center gap-1 max-lg:w-full">
-                            <span className="truncate font-medium">
+                        <span className="flex items-center gap-2 pt-2 pb-[calc(var(--u)*16)] max-lg:pb-2 sm:max-lg:px-2 font-ui text-[max(12px,calc(var(--u)*14))] sm:max-lg:text-[clamp(14px,1.75vw,18px)] leading-[1.3] whitespace-nowrap text-ink opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-hover:delay-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100">
+                          <span className="flex min-w-0 flex-1 items-center gap-1 max-lg:flex-col max-lg:items-start max-lg:gap-0">
+                            <span className="max-w-full truncate font-medium">
                               {p.name}
                             </span>
-                            <span className="truncate opacity-40">
+                            <span className="max-w-full truncate opacity-40 max-lg:text-black max-lg:opacity-50">
                               {kindOf(p)}
                             </span>
                           </span>
-                          <span className="flex min-w-0 flex-1 items-center justify-between gap-2 max-lg:w-full max-lg:justify-start max-lg:text-black/50">
+                          <span className="flex min-w-0 flex-1 items-center justify-between gap-2 max-lg:flex-none max-lg:flex-col max-lg:items-end max-lg:gap-0">
                             <span>{p.year}</span>
                             <span className="truncate">{p.role}</span>
                           </span>

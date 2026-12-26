@@ -42,3 +42,4 @@ next-env.d.ts
 
 # originals kept off the site: full-size images, commercial fonts
 /.image-originals/
+/playground-video/

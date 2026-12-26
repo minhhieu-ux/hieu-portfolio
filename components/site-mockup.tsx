@@ -10,6 +10,9 @@ import type { Site, View } from "@/lib/sites";
 // - At rest the page drifts down by itself and lets the wheel and swipes
 //   through, so the case study scrolls on over it. Click (tap) the page and
 //   it's yours to scroll; leave it, press Esc or touch outside to let go.
+// - A site that's online (site.live) is the real one, in a frame: it can't be
+//   made to drift, so at rest it just plays its first screen. It starts about
+//   when it's reached and is dropped when it's far off, so it never runs unseen.
 // - The header's own links work, and so do the page names below, any time. On
 //   a one-page site they go to its sections (site.jumps).
 // Sizes are in cq units: the card scales as one piece. Its shape follows the
@@ -18,14 +21,94 @@ import type { Site, View } from "@/lib/sites";
 const DRIFT = 0.045; // of the window's width per second
 const REST = 1600; // ms still before it drifts (again), and at the page's end
 
+// The real site is laid out this wide, then scaled to the window.
+const WEB = { d: 1440, m: 390 };
+const WAIT = 3000; // ms at most behind the picture
+const AHEAD = 1500; // ms after the project opens, once that's done moving
+
+/** The website itself, over a picture of its first screen until it's loaded. */
+function Web({
+  site,
+  view,
+  on,
+  live,
+  frame,
+}: {
+  site: Site;
+  view: View;
+  on: boolean;
+  live: boolean;
+  frame: React.RefObject<HTMLIFrameElement | null>;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<[w: number, h: number]>();
+  const [ready, setReady] = useState(false);
+  const page = site.pages[0];
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const watch = new ResizeObserver(() =>
+      setSize([el.clientWidth, el.clientHeight]),
+    );
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+
+  // "Loaded" waits for every last film and font: by then it has long been
+  // worth looking at.
+  useEffect(() => {
+    if (!on) return;
+    const t = window.setTimeout(() => setReady(true), WAIT);
+    return () => window.clearTimeout(t);
+  }, [on]);
+
+  if (!on && ready) setReady(false); // dropped: the picture until it's back
+
+  const scale = size ? size[0] / WEB[view] : 0;
+  return (
+    <div ref={box} className="absolute inset-0 overflow-clip">
+      <Image
+        src={`${site.base}/${page.id}-${view}-0.webp`}
+        alt=""
+        width={site.width[view]}
+        height={page[view][0]}
+        unoptimized
+        loading="eager"
+        className="block h-auto w-full"
+      />
+      {on && size && (
+        <iframe
+          ref={frame}
+          src={site.live}
+          title={`${site.name} website`}
+          // No way out of the frame: its links can open tabs, not replace us
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+          referrerPolicy="strict-origin-when-cross-origin"
+          tabIndex={live ? 0 : -1}
+          onLoad={() => setReady(true)}
+          className={`absolute top-0 left-0 origin-top-left border-0 transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"} ${live ? "" : "pointer-events-none"}`}
+          style={{
+            width: WEB[view],
+            height: size[1] / scale,
+            transform: `scale(${scale})`,
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 export function SiteMockup({ site }: { site: Site }) {
   const stage = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const web = useRef<HTMLIFrameElement>(null);
   const [view, setView] = useState<View>("d");
   const [at, setAt] = useState(site.pages[0].id);
   const [near, setNear] = useState(false); // close enough to load the pages
   const [seen, setSeen] = useState(false); // on screen: it drifts
+  const [up, setUp] = useState(false); // the real site is running
   const [live, setLive] = useState(false); // the visitor is scrolling it
   const [menu, setMenu] = useState(false); // the mobile menu is open
   const [part, setPart] = useState(site.jumps?.[0].id); // section in view
@@ -66,15 +149,30 @@ export function SiteMockup({ site }: { site: Site }) {
     const shows = new IntersectionObserver(
       ([e]) => {
         setSeen(e.isIntersecting);
-        if (!e.isIntersecting) setLive(false);
+        if (e.isIntersecting) setUp(true);
+        else setLive(false);
       },
       { threshold: 0.25 },
     );
+    // With a mouse it starts a little ahead; phones wait until it's seen.
+    const ahead = window.matchMedia("(hover: hover)").matches;
+    let soon = 0;
+    const leaves = new IntersectionObserver(
+      ([e]) => {
+        window.clearTimeout(soon);
+        if (!e.isIntersecting) setUp(false);
+        else if (ahead) soon = window.setTimeout(() => setUp(true), AHEAD);
+      },
+      { root: el.closest("[role=dialog]"), rootMargin: "100% 0px" },
+    );
     loads.observe(el);
     shows.observe(el);
+    leaves.observe(el);
     return () => {
       loads.disconnect();
       shows.disconnect();
+      leaves.disconnect();
+      window.clearTimeout(soon);
     };
   }, [site]);
 
@@ -127,7 +225,7 @@ export function SiteMockup({ site }: { site: Site }) {
   useEffect(() => {
     if (!live) return;
     const study = stage.current?.closest<HTMLElement>("[role=dialog]");
-    const inside = scroller.current;
+    const inside = scroller.current ?? web.current;
     inside?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -244,38 +342,48 @@ export function SiteMockup({ site }: { site: Site }) {
                   </div>
                 )}
                 <div className="relative min-h-0 flex-1">
-                  <div
-                    ref={scroller}
-                    onScroll={onScroll}
-                    tabIndex={live ? 0 : -1}
-                    aria-label={`${page.label} page`}
-                    style={{ right: railWidth }}
-                    className={`absolute inset-0 overflow-x-hidden overscroll-contain outline-none [scrollbar-width:none] ${live ? "overflow-y-auto" : "overflow-y-hidden"}`}
-                  >
-                    {/* Over the page, above the press that starts it */}
-                    {site.float && (
-                      <div
-                        className="absolute inset-x-0 top-0 z-[2]"
-                        style={{ aspectRatio: `${w}/${site.bar[view]}` }}
-                      >
-                        {header}
-                      </div>
-                    )}
-                    {page[view].map((h, i) => (
-                      <Image
-                        key={`${at}-${view}-${i}`}
-                        src={`${site.base}/${at}-${view}-${i}.webp`}
-                        alt=""
-                        width={w}
-                        height={h}
-                        unoptimized
-                        loading="eager" // lazy would leave them blank until scrolled to
-                        decoding="async"
-                        draggable={false}
-                        className="block h-auto w-full"
-                      />
-                    ))}
-                  </div>
+                  {site.live ? (
+                    <Web
+                      site={site}
+                      view={view}
+                      on={up}
+                      live={live}
+                      frame={web}
+                    />
+                  ) : (
+                    <div
+                      ref={scroller}
+                      onScroll={onScroll}
+                      tabIndex={live ? 0 : -1}
+                      aria-label={`${page.label} page`}
+                      style={{ right: railWidth }}
+                      className={`absolute inset-0 overflow-x-hidden overscroll-contain outline-none [scrollbar-width:none] ${live ? "overflow-y-auto" : "overflow-y-hidden"}`}
+                    >
+                      {/* Over the page, above the press that starts it */}
+                      {site.float && (
+                        <div
+                          className="absolute inset-x-0 top-0 z-[2]"
+                          style={{ aspectRatio: `${w}/${site.bar[view]}` }}
+                        >
+                          {header}
+                        </div>
+                      )}
+                      {page[view].map((h, i) => (
+                        <Image
+                          key={`${at}-${view}-${i}`}
+                          src={`${site.base}/${at}-${view}-${i}.webp`}
+                          alt=""
+                          width={w}
+                          height={h}
+                          unoptimized
+                          loading="eager" // lazy would leave them blank until scrolled to
+                          decoding="async"
+                          draggable={false}
+                          className="block h-auto w-full"
+                        />
+                      ))}
+                    </div>
+                  )}
                   {rail && (
                     <div
                       aria-hidden
@@ -338,17 +446,19 @@ export function SiteMockup({ site }: { site: Site }) {
         {/* The pages, and desktop / mobile */}
         <div className="flex w-full shrink-0 items-center justify-between gap-4 p-[max(12px,calc(var(--u)*16))] text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-white">
           <div className="flex min-w-0 touch-pan-x overflow-x-auto [scrollbar-width:none]">
-            {places.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                aria-current={p.id === here ? "page" : undefined}
-                onClick={() => go(p.id)}
-                className={`${pill} px-[max(12px,calc(var(--u)*14))] py-[max(9px,calc(var(--u)*9))] ${p.id === here ? "bg-white text-black" : "hover:bg-white/15"}`}
-              >
-                {p.label}
-              </button>
-            ))}
+            {/* The real site has its own menu */}
+            {!site.live &&
+              places.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-current={p.id === here ? "page" : undefined}
+                  onClick={() => go(p.id)}
+                  className={`${pill} px-[max(12px,calc(var(--u)*14))] py-[max(9px,calc(var(--u)*9))] ${p.id === here ? "bg-white text-black" : "hover:bg-white/15"}`}
+                >
+                  {p.label}
+                </button>
+              ))}
           </div>
           {!site.desktopOnly && (
             <div className="flex shrink-0 rounded-full bg-black/15 p-[max(2px,calc(var(--u)*3))]">

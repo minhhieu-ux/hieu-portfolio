@@ -14,8 +14,8 @@ import { isDesktop } from "@/lib/screen";
 // - Scroll (wheel / trackpad; drag on touch screens): neighbouring columns
 //   run opposite ways (the left one up, the next one down), at the same
 //   speed. A finger always takes the column it's on along with it.
-// - Hover a column: it eases to a stop and the card zooms a touch. Each
-//   card shows its year. No hover tick here (it would be constant noise).
+// - Hover a column: it eases to a stop and the card zooms a touch. No
+//   hover tick here (it would be constant noise).
 // - Click a card: it opens to two columns wide and two cards tall (the 4:3
 //   shot ratio). Its column makes room below it; in the column it grows over,
 //   the cards part round it and the one or two it covers fade away. Scrolling
@@ -24,6 +24,7 @@ import { isDesktop } from "@/lib/screen";
 // - Four dashboards are live: figures count up and charts draw in (on a
 //   timer while in view, as a dashboard flips theme, and when opened); the
 //   other shots stay still.
+// - Six cards are screen recordings: they play, silent, only while in view.
 // - Dashboards drawn in both themes slide between Light and Dark: the other theme wipes over in a circle growing from the
 //   cursor (from the dark-mode switch corner when it runs on its own),
 //   every few seconds and when hovered.
@@ -78,7 +79,7 @@ function ShotCard({
       type="button"
       data-reel={index}
       aria-expanded={open}
-      aria-label={`${shot.title}, ${shot.year}${shot.faces ? " (light and dark)" : ""}`}
+      aria-label={`${shot.title}${shot.faces ? " (light and dark)" : ""}`}
       onClick={(e) => onToggle(index, e)}
       className="group absolute top-0 left-0 block cursor-pointer rounded-card will-change-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
@@ -111,6 +112,33 @@ function ShotCard({
               {shot.backMotion && <Live m={shot.backMotion} face={1} />}
             </span>
           </span>
+        ) : shot.video ? (
+          <span className={face} style={{ background: shot.video.bg }}>
+            <span
+              className={`absolute inset-x-[6%] top-1/2 block aspect-[1280/746] -translate-y-1/2 overflow-clip rounded-[1.6cqw] ${zoom}`}
+            >
+              <Image
+                src={shot.image}
+                alt=""
+                fill
+                sizes={sizes}
+                className="object-cover"
+              />
+              {/* No file until the card first comes into view (see
+                  "recordings" below); then it fades in over its still. */}
+              <video
+                data-video={shot.video.file}
+                muted
+                loop
+                playsInline
+                preload="none"
+                disablePictureInPicture
+                tabIndex={-1}
+                aria-hidden
+                className="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-300"
+              />
+            </span>
+          </span>
         ) : (
           <span className={face}>
             <span className={`absolute inset-0 block ${zoom}`}>
@@ -126,12 +154,6 @@ function ShotCard({
             </span>
           </span>
         )}
-
-        {/* Year tag, always shown (touch screens have no hover). Solid, not
-            frosted: a backdrop blur on every moving card costs each frame. */}
-        <span className="pointer-events-none absolute bottom-2 left-2 z-10 flex h-7 items-center rounded-full bg-white/80 px-3 font-ui text-nav font-medium text-black">
-          {shot.year}
-        </span>
       </span>
     </button>
   );
@@ -143,6 +165,7 @@ type Card = {
   col: number;
   k: number; // place in its column
   last: { t: string; w: number; h: number; o: number; z: number };
+  away?: boolean; // resting out of sight (phones and tablets)
 };
 type Column = {
   n: number;
@@ -306,6 +329,14 @@ export function Showreel() {
       const write = (cd: Card, r: Rect, z: number) => {
         const L = cd.last;
         const st = cd.el.style;
+        // Phones and tablets: a card well out of sight rests, neither moved
+        // nor painted. (On desktop all stay, for the Tab key to reach.)
+        const away = !isDesktop() && (r.y > H + g || r.y + r.h < -g);
+        if (away !== (cd.away ?? false)) {
+          cd.away = away;
+          st.visibility = away || r.o === 0 ? "hidden" : "";
+        }
+        if (away) return;
         const t = `translate3d(${r.x.toFixed(1)}px, ${r.y.toFixed(1)}px, 0)`;
         if (t !== L.t) {
           st.transform = t;
@@ -743,6 +774,33 @@ export function Showreel() {
       const liveOf = (card: Element, face: number) =>
         card.querySelector(`[data-live="${face}"]`);
 
+      // ── recordings ──────────────────────────────────────────────
+      // A recording loads when its card first comes into view and plays only
+      // while it's there; out of sight it's paused, so at most a few run at
+      // once. Not with reduced motion: the still stays.
+      const videos = els.flatMap((el, i) => {
+        const v = el.querySelector<HTMLVideoElement>("[data-video]");
+        return v ? [{ v, i }] : [];
+      });
+      const playVideos = () => {
+        for (const { v, i } of videos) {
+          const on = seen(shown[i]);
+          if (on && v.paused) {
+            if (!v.getAttribute("src")) {
+              const wide = colW * window.devicePixelRatio > 800 ? 1280 : 800;
+              v.src = `/videos/playground/${v.dataset.video}-${wide}.mp4`;
+              v.onplaying = () => v.classList.remove("opacity-0");
+            }
+            // Refused (a phone saving power): the still stays.
+            v.play().catch(() => {});
+          } else if (!on && !v.paused) v.pause();
+        }
+        watch = gsap.delayedCall(0.3, playVideos);
+      };
+      let watch: gsap.core.Tween | null = calm
+        ? null
+        : gsap.delayedCall(0.3, playVideos);
+
       const offs: (() => void)[] = [];
       for (const el of flips) {
         const card = el.closest<HTMLElement>("[data-reel]");
@@ -839,6 +897,8 @@ export function Showreel() {
         timers.forEach((t) => t.kill());
         openCount?.kill();
         lives.forEach((t) => t.kill());
+        watch?.kill();
+        videos.forEach(({ v }) => v.pause());
         offs.forEach((fn) => fn());
         focusRef.current = () => {};
       };

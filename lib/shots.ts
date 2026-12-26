@@ -14,6 +14,8 @@ import landingHero from "@/public/images/shots/landing-hero.webp";
 import loginScreen from "@/public/images/shots/login-screen.webp";
 import myPortfolio from "@/public/images/shots/my-portfolio.webp";
 import notifications from "@/public/images/shots/notifications.webp";
+import portfolioLoader from "@/public/images/shots/portfolio-loader.webp";
+import portfolioMenu from "@/public/images/shots/portfolio-menu.webp";
 import psychologyAiApp from "@/public/images/shots/psychology-ai-app.webp";
 import sMoneyDashboardDark from "@/public/images/shots/s-money-dashboard-dark.webp";
 import sMoneyDashboardLight from "@/public/images/shots/s-money-dashboard-light.webp";
@@ -21,20 +23,25 @@ import sMoneyOnboarding from "@/public/images/shots/s-money-onboarding.webp";
 import sidebarMinimal from "@/public/images/shots/sidebar-minimal.webp";
 import signUp from "@/public/images/shots/sign-up.webp";
 import taskManagement from "@/public/images/shots/task-management.webp";
+import vietsonLogisticsFooter from "@/public/images/shots/vietson-logistics-footer.webp";
+import vietsonSteelHero from "@/public/images/shots/vietson-steel-hero.webp";
+import vietsonSteelLetter from "@/public/images/shots/vietson-steel-letter.webp";
+import vietsonSteelMenu from "@/public/images/shots/vietson-steel-menu.webp";
 
 // Shots from Hieu's Dribbble (https://dribbble.com/ngo-mhieu), for the
 // Playground showreel. Images saved at 1200×900 in public/images/shots. A shot with a
 // `back` is a dashboard drawn in both themes: its card flips between them.
 // `href` is the source shot, for reference: the showreel doesn't link out.
+//
+// Six more cards are screen recordings of his websites: silent loops in
+// public/videos/playground, each at two sizes (NAME-1280.mp4, NAME-800.mp4),
+// shown on a coloured card. `image` is the still shown until one plays.
 
 export const dribbble = "https://dribbble.com/ngo-mhieu";
 
 export type Shot = {
   title: string;
-  /** Shown on the card's tag. Estimated from the Dribbble shot id (ids rise
-   *  with time) — check against the posting dates and correct here. */
-  year: number;
-  href: string;
+  href?: string;
   image: StaticImageData;
   /** The same screen in the other theme: the card flips to it. */
   back?: StaticImageData;
@@ -43,6 +50,8 @@ export type Shot = {
   /** Makes the screen come alive (front face, and the back of a flipping card). */
   motion?: Motion;
   backMotion?: Motion;
+  /** A recording: its file name (less the size), and the card's colour. */
+  video?: { file: string; bg: string };
 };
 
 // Live dashboards: figures count up and charts draw in, over the still shot.
@@ -119,7 +128,6 @@ const S = {
   dashboard: {
     title: "Dashboard",
     href: shot("24224682-Dashboard-Light"),
-    year: 2024,
     image: dashboardLight,
     back: dashboardDark,
     faces: ["Light", "Dark"],
@@ -129,7 +137,6 @@ const S = {
   sMoney: {
     title: "S Money Dashboard",
     href: shot("22189342-S-Money-Dashboard-Light"),
-    year: 2023,
     image: sMoneyDashboardLight,
     back: sMoneyDashboardDark,
     faces: ["Light", "Dark"],
@@ -149,7 +156,6 @@ const S = {
   modernAdmin: {
     title: "Dashboard — Modern Admin UI",
     href: shot("26638262-Dashboard-Modern-Admin-UI"),
-    year: 2025,
     image: dashboardModernAdmin,
     motion: {
       bg: "#ffffff",
@@ -190,37 +196,31 @@ const S = {
   cinematic: {
     title: "Cinematic Streaming App",
     href: shot("26606842-Cinematic-Streaming-App-UI-Dark-Mode"),
-    year: 2025,
     image: cinematicStreaming,
   },
   cinematicMockup: {
     title: "Cinematic Streaming — Mockup",
     href: shot("26638287-Mockup-Cinematic-Streaming-App"),
-    year: 2025,
     image: cinematicStreamingMockup,
   },
   portfolio: {
     title: "My Portfolio",
     href: shot("25702781-My-Portfolio"),
-    year: 2025,
     image: myPortfolio,
   },
   generatePost: {
     title: "Generate post with AI",
     href: shot("25695412-Generate-post-with-AI"),
-    year: 2025,
     image: generatePostAi,
   },
   tasks: {
     title: "Task management",
     href: shot("25665700-Task-management"),
-    year: 2025,
     image: taskManagement,
   },
   crypto: {
     title: "Crypto Wallet",
     href: shot("23923345-Crypto-Wallet"),
-    year: 2024,
     image: cryptoWallet,
     motion: {
       bg: "#ffffff",
@@ -240,92 +240,118 @@ const S = {
   psychology: {
     title: "Psychology & AI — Mobile App",
     href: shot("23885966-Psychology-AI-Mobile-App"),
-    year: 2024,
     image: psychologyAiApp,
   },
   calendar: {
     title: "Calendar & To-do list",
     href: shot("23869107-Calendar-To-do-list-User-Interface"),
-    year: 2024,
     image: calendarTodo,
   },
   email: {
     title: "Email with AI",
     href: shot("23925791-Email-with-AI-UI-Design"),
-    year: 2024,
     image: emailWithAi,
   },
   checkout: {
     title: "Checkout — E-commerce",
     href: shot("22698912-Checkout-Ecommerce"),
-    year: 2023,
     image: checkoutEcommerce,
   },
   addCard: {
     title: "Add new card — Checkout",
     href: shot("22698226-Add-new-card-Checkout"),
-    year: 2023,
     image: addNewCard,
   },
   landing: {
     title: "Landing Page — Hero Header",
     href: shot("22708287-Landing-Page-Hero-Header"),
-    year: 2023,
     image: landingHero,
   },
   signUp: {
     title: "Sign up",
     href: shot("22688679-Sign-up-Screen"),
-    year: 2023,
     image: signUp,
   },
   login: {
     title: "Login",
     href: shot("24235634-Login-Screen"),
-    year: 2024,
     image: loginScreen,
   },
   onboarding: {
     title: "S Money — Onboarding",
     href: shot("22506445-S-Money-Onboading"),
-    year: 2023,
     image: sMoneyOnboarding,
   },
   notifications: {
     title: "Notifications",
     href: shot("22327233-Notifications-User-Interface"),
-    year: 2023,
     image: notifications,
   },
   sidebar: {
     title: "Sidebar — Minimal",
     href: shot("22170855-Sidebar-Minimal-S-Money"),
-    year: 2023,
     image: sidebarMinimal,
+  },
+  logisticsFooter: {
+    title: "Vietson Logistics — Footer",
+    image: vietsonLogisticsFooter,
+    video: { file: "vietson-logistics-footer", bg: "#0a63b0" },
+  },
+  steelHero: {
+    title: "Vietson — Hero",
+    image: vietsonSteelHero,
+    video: { file: "vietson-steel-hero", bg: "#c9d6e2" },
+  },
+  steelMenu: {
+    title: "Vietson — Menu",
+    image: vietsonSteelMenu,
+    video: { file: "vietson-steel-menu", bg: "#4fc65a" },
+  },
+  steelLetter: {
+    title: "Vietson — Testimonials",
+    image: vietsonSteelLetter,
+    video: { file: "vietson-steel-letter", bg: "#0b2a4a" },
+  },
+  portfolioLoader: {
+    title: "Hiếu — Loader",
+    image: portfolioLoader,
+    video: { file: "portfolio-loader", bg: "#14161a" },
+  },
+  portfolioMenu: {
+    title: "Hiếu — Menu",
+    image: portfolioMenu,
+    video: { file: "portfolio-menu", bg: "#dff064" },
   },
 } satisfies Record<string, Shot>;
 
 /** The showreel, in reading order: cards fill the columns row by row, so
- *  neighbours differ in tone and the two flipping dashboards sit apart. */
+ *  neighbours differ in tone, and the two flipping dashboards and the
+ *  recordings sit apart (few of them ever play at once). */
 export const showreel: Shot[] = [
   S.dashboard,
+  S.portfolioMenu,
   S.cinematic,
   S.portfolio,
   S.modernAdmin,
   S.tasks,
+  S.logisticsFooter,
   S.cinematicMockup,
   S.crypto,
   S.landing,
   S.sMoney,
+  S.steelHero,
   S.psychology,
   S.email,
   S.login,
+  S.portfolioLoader,
   S.generatePost,
   S.signUp,
   S.checkout,
+  S.steelMenu,
   S.calendar,
   S.addCard,
   S.onboarding,
+  S.steelLetter,
   S.notifications,
   S.sidebar,
 ];

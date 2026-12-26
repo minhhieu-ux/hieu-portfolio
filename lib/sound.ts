@@ -203,7 +203,7 @@ const SOUNDS: Record<Sound, () => void> = {
 // Read straight from the music's shared state (lib/music.ts imports this
 // file, so it can't be imported back).
 const switchedOn = () =>
-  (globalThis as typeof globalThis & { __music?: { playing: boolean } }).__music
+  (globalThis as typeof globalThis & { __tune?: { playing: boolean } }).__tune
     ?.playing === true;
 
 export function play(name: Sound) {
