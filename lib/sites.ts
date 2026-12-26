@@ -344,20 +344,6 @@ export const arctosSite: Site = {
   menu: [86, 11],
 };
 
-export const lamluuSite: Site = {
-  name: "Lam Luu",
-  url: "lamsaving.com",
-  live: "https://lamsaving.com/",
-  base: "/images/work/lam-luu/site",
-  color: "#c8201f",
-  backdrop: "/images/work/lam-luu/blur.webp",
-  width: { d: 1920, m: 786 },
-  bar: { d: 76, m: 330 },
-  float: true,
-  pages: [{ id: "home", label: "Home", d: [2400], m: [3000] }],
-  links: { d: [], m: [] },
-};
-
 export const evaSite: Site = {
   name: "EVA",
   url: "eva-identity.com",

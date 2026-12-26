@@ -102,21 +102,9 @@ import eva02 from "@/public/images/work/eva/02.webp";
 import eva03 from "@/public/images/work/eva/03.webp";
 import eva04 from "@/public/images/work/eva/04.webp";
 import eva05 from "@/public/images/work/eva/05.webp";
-import eva06 from "@/public/images/work/eva/06.webp";
 import eva09 from "@/public/images/work/eva/09.webp";
 import eva10 from "@/public/images/work/eva/10.webp";
 import eva14 from "@/public/images/work/eva/14.webp";
-import lamluuCover from "@/public/images/work/lam-luu/cover.webp";
-import lamluu01 from "@/public/images/work/lam-luu/01.webp";
-import lamluu02 from "@/public/images/work/lam-luu/02.webp";
-import lamluu03 from "@/public/images/work/lam-luu/03.webp";
-import lamluu04 from "@/public/images/work/lam-luu/04.webp";
-import lamluu05 from "@/public/images/work/lam-luu/05.webp";
-import lamluu06 from "@/public/images/work/lam-luu/06.webp";
-import lamluu11 from "@/public/images/work/lam-luu/11.webp";
-import lamluu12 from "@/public/images/work/lam-luu/12.webp";
-import lamluu14 from "@/public/images/work/lam-luu/14.webp";
-import lamluu17 from "@/public/images/work/lam-luu/17.webp";
 import spinCover from "@/public/images/work/spin-industry/cover.webp";
 import spin01 from "@/public/images/work/spin-industry/01.webp";
 import spin03 from "@/public/images/work/spin-industry/03.webp";
@@ -184,7 +172,6 @@ import {
   arctosSite,
   infilogisSite,
   evaSite,
-  lamluuSite,
   powershopSite,
   teslaSite,
   vuonuomSite,
@@ -199,12 +186,21 @@ import {
 // public/images/work/<slug> (2400 wide). A project whose case study isn't
 // ready yet is `soon`: its cover, a name and "coming soon", no pictures.
 
+/** Names with a website: linked wherever they come up in a case study. */
+export const sites: Record<string, string> = {
+  Gydient: "https://gydient.com/",
+};
+
 /** One card of the case study: a picture, shown whole in its own
  *  proportions, or something to play with: a website to click through
  *  (components/site-mockup.tsx), an app to tap through (app-mockup.tsx) or
- *  Orée's wordmark and stickers (oree-play.tsx). */
+ *  Orée's wordmark and stickers (oree-play.tsx) or EVA#2's artists
+ *  (eva-play.tsx). */
 export type Picture =
-  { img: StaticImageData } | { site: Site } | { app: App } | { play: "oree" };
+  | { img: StaticImageData }
+  | { site: Site }
+  | { app: App }
+  | { play: "oree" | "eva" };
 export type Project = {
   name: string;
   cover: StaticImageData;
@@ -412,40 +408,13 @@ export const projects: Project[] = [
     gallery: [
       { site: evaSite },
       { img: eva04 },
-      { img: eva10 },
+      { play: "eva" },
       { img: eva01 },
       { img: eva02 },
-      { img: eva06 },
       { img: eva03 },
       { img: eva05 },
       { img: eva14 },
       { img: eva09 },
-    ],
-  },
-  {
-    name: "Lam Luu",
-    cover: lamluuCover,
-    tint: "#3a4150",
-    client: "Lam Luu",
-    year: 2026,
-    role: "Designer",
-    services: ["Website", "Framer", "Responsive"],
-    intro:
-      "A portfolio for Lam Luu, a director of photography. Moving footage opens the page, and every film gets a page of its own: full-width stills, the whole crew's credits and nothing in the way of the picture.",
-    demo: [["Website", "https://lamsaving.com/"]],
-    loop: [[lamluu04], [lamluu02, "#1a1c1e"], [lamluu06], [lamluu12]],
-    gallery: [
-      { site: lamluuSite },
-      { img: lamluu01 },
-      { img: lamluu04 },
-      { img: lamluu17 },
-      { img: lamluu02 },
-      { img: lamluu05 },
-      { img: lamluu06 },
-      { img: lamluu03 },
-      { img: lamluu11 },
-      { img: lamluu14 },
-      { img: lamluu12 },
     ],
   },
   {

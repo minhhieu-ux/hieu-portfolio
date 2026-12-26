@@ -279,7 +279,8 @@ body {
   --text-pixel--line-height: 1;
 }
 
-/* Work's "All project" link (components/work-reel.tsx), on hover: the
+/* Work's "All project" link (components/work-reel.tsx) and the links in a
+   case study (components/run-link.tsx), on hover: the
    underline slides off to the right and runs in again from the left. */
 @keyframes underline-run {
   0% {

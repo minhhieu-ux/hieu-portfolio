@@ -8,7 +8,9 @@ import { tie } from "@/lib/tie";
 import { workOpen } from "@/lib/work-open";
 import { isDesktop } from "@/lib/screen";
 import { AppMockup } from "@/components/app-mockup";
+import { EvaPlay } from "@/components/eva-play";
 import { OreePlay } from "@/components/oree-play";
+import { linked, RunLink } from "@/components/run-link";
 import { SiteMockup } from "@/components/site-mockup";
 
 // A project's case study, over the Work reel once its cover has opened out
@@ -519,7 +521,7 @@ export function WorkDetail({
               data-flip
               className="max-w-[calc(var(--u)*498)] text-[max(17px,calc(var(--u)*20))] sm:max-lg:text-[clamp(20px,2.8vw,28px)] font-medium text-black max-lg:max-w-none"
             >
-              {tie(p.intro)}
+              {linked(tie(p.intro))}
             </p>
           </div>
           <div className="flex flex-1 gap-[max(16px,calc(var(--u)*32))] lg:self-end">
@@ -545,7 +547,7 @@ export function WorkDetail({
                       data-flip
                       className="text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,1.9vw,19px)] font-medium whitespace-pre-line text-black"
                     >
-                      {v}
+                      {linked(String(v), true)}
                     </dd>
                   </div>
                 ))}
@@ -564,14 +566,7 @@ export function WorkDetail({
                         data-flip
                         className="text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,1.9vw,19px)] font-medium text-black"
                       >
-                        <a
-                          href={url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="underline decoration-black/25 underline-offset-[0.2em] transition-colors duration-200 hover:text-accent hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                        >
-                          {label} ↗
-                        </a>
+                        <RunLink href={url}>{label} ↗</RunLink>
                       </dd>
                     ))}
                   </div>
@@ -608,7 +603,11 @@ export function WorkDetail({
               ) : "app" in pic ? (
                 <AppMockup app={pic.app} />
               ) : "play" in pic ? (
-                <OreePlay />
+                pic.play === "eva" ? (
+                  <EvaPlay />
+                ) : (
+                  <OreePlay />
+                )
               ) : (
                 <Image
                   src={pic.img}
