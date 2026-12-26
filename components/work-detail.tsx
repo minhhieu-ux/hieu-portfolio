@@ -444,7 +444,7 @@ export function WorkDetail({
           data-fresh
           onClick={onClose}
           aria-label="Back to work"
-          className="pointer-events-auto absolute top-3 left-3 flex size-10 max-lg:size-12 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-[calc(var(--u)*10)] backdrop-brightness-[.6] transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="pointer-events-auto absolute top-3 left-3 flex size-10 min-h-[40px] min-w-[40px] max-lg:size-12 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-[calc(var(--u)*10)] backdrop-brightness-[.6] transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
             <path

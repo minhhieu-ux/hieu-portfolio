@@ -5,7 +5,7 @@ import { allProjects } from "@/lib/site";
 import { useWorkAside, useWorkFoot } from "@/lib/work-open";
 
 // The right-hand panel's frame (the raised card). Bare — no shadow, the
-// content straight on the page's grey — on the Playground, All projects and while a Work
+// content straight on the page's grey — on the Gallery, All projects and while a Work
 // case study is open: there the pictures are the frame. The frame comes
 // back once the study's foot is in view: the foot fills the panel's edges,
 // so it reads as a card lined up with the sidebar's. On phones and tablets
@@ -16,7 +16,7 @@ export function PanelFrame({ children }: { children: React.ReactNode }) {
   const study = useWorkAside();
   const foot = useWorkFoot();
   const bare =
-    pathname === "/playground" || (study ? !foot : pathname === allProjects);
+    pathname === "/gallery" || (study ? !foot : pathname === allProjects);
   return (
     <div
       data-card

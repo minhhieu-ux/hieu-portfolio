@@ -990,7 +990,7 @@ export function WorkReel() {
           ? whenLoaded(() => {
               opening = gsap.delayedCall(calm ? 0 : 0.3, () => {
                 // Only now (a setup run twice must still see it).
-                window.history.replaceState(null, "", "/work");
+                window.history.replaceState(null, "", "/");
                 touched();
                 setOpen(start);
               });

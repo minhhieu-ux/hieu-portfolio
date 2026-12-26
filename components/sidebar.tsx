@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { useLeave } from "@/lib/leave";
 import { useDesktop } from "@/lib/use-desktop";
-import { email, navItems } from "@/lib/site";
+import { email, isActive, navItems } from "@/lib/site";
 import { workOpen } from "@/lib/work-open";
 import { FlipText } from "@/components/flip-text";
 import { HomeGame } from "@/components/games/home-game";
@@ -29,7 +29,7 @@ export function Sidebar() {
   const leave = useLeave(); // between pages: the panel's way out first
   const desktop = useDesktop();
   const toStart = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (pathname !== "/work") leave(e, "/work");
+    if (pathname !== "/") leave(e, "/");
     setFresh((n) => n + 1);
     workOpen.close(); // a case study open: back to the reel
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -67,7 +67,7 @@ export function Sidebar() {
         className="neu relative min-h-[60svh] flex-1 overflow-clip lg:min-h-0"
       >
         <Link
-          href="/work"
+          href="/"
           aria-label="Hiêu — work"
           onClick={toStart}
           className="absolute top-4 left-1/2 z-10 -translate-x-1/2"
@@ -107,7 +107,7 @@ export function Sidebar() {
       <nav ref={navRef} aria-label="Main" className="flex shrink-0 gap-2">
         {navItems.map(({ href, label }) => {
           // Work stays lit on its own pages (all projects).
-          const active = pathname === href || pathname.startsWith(`${href}/`);
+          const active = isActive(href, pathname);
           return (
             <Link
               key={href}

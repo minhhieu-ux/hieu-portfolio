@@ -1,9 +1,9 @@
 // Single source of truth for the site map.
 // Names follow the "UI Design" page in Figma (Web - VOL 2).
 export const navItems = [
-  { href: "/work", label: "Work", figmaNode: "10:1089" },
+  { href: "/", label: "Work", figmaNode: "10:1089" },
   { href: "/about", label: "About", figmaNode: "1:7" },
-  { href: "/playground", label: "Playground", figmaNode: "1:9" },
+  { href: "/gallery", label: "Gallery", figmaNode: "1:9" },
 ] as const;
 
 /** The browser tab's title, the same on every page. */
@@ -11,7 +11,14 @@ export const siteTitle = "Hiếu - Digital Creative Designer";
 export const email = "hi@minhhieu.design";
 
 // "All project" on Work (bottom right): every project (Figma 69:3939).
-export const allProjects = "/work/all";
+export const allProjects = "/all";
+
+/** Whether a menu item is lit on this page. Work ("/") stays lit on its own
+ *  pages (all projects). */
+export const isActive = (href: string, pathname: string) =>
+  href === "/"
+    ? pathname === "/" || pathname === allProjects
+    : pathname === href || pathname.startsWith(`${href}/`);
 
 // About (Figma 61:3010): the phone line under the email, and the social
 // profiles.

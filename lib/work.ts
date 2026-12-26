@@ -216,6 +216,10 @@ export type Project = {
   intro: string;
   services: string[];
   gallery: Picture[]; // in this order
+  /** All projects: what its card flicks through after the cover.
+   *  With a colour (the picture's own background) it shows whole on it, so
+   *  no phone is cut; without one it fills the card. */
+  loop?: [img: StaticImageData, bg?: string][];
   client?: string;
   year?: number;
   /** Still being worked on: "In progress" beside its year. */
@@ -258,6 +262,7 @@ export const projects: Project[] = [
     services: ["Brand identity", "Logo", "Packaging", "Poster"],
     intro:
       "An identity for Orée, a bakery, café and co-working space in Thanh Hoa. The O is an eye that looks around; big letters, the city's 36 and a handful of bright stickers carry it from tote bags to posters.",
+    loop: [[oree01], [oree14, "#2a271a"], [oree15], [oree12, "#ff8354"]],
     gallery: [
       { play: "oree" },
       { img: oree01 },
@@ -399,6 +404,11 @@ export const projects: Project[] = [
       Others:
         "Written and directed by Gydient and Thao Dan Nguyen Phan. Presented by Core Design. Co-organized by Zeit Media.",
     },
+    loop: [
+      [eva10, "#030220"],
+      [eva02, "#0c1fd1"],
+      [eva14, "#0a123f"],
+    ],
     gallery: [
       { site: evaSite },
       { img: eva04 },
@@ -423,6 +433,7 @@ export const projects: Project[] = [
     intro:
       "A portfolio for Lam Luu, a director of photography. Moving footage opens the page, and every film gets a page of its own: full-width stills, the whole crew's credits and nothing in the way of the picture.",
     demo: [["Website", "https://lamsaving.com/"]],
+    loop: [[lamluu04], [lamluu02, "#1a1c1e"], [lamluu06], [lamluu12]],
     gallery: [
       { site: lamluuSite },
       { img: lamluu01 },
@@ -616,6 +627,12 @@ export const projects: Project[] = [
     services: ["Mobile app", "UI design", "Logo", "Illustration"],
     intro:
       "The logo and mobile app of Virical, a smart home for every room. Lights, locks, gates and air conditioners in one place, with scenes to run them together.",
+    loop: [
+      [virical03, "#18c65c"],
+      [virical11, "#0a66c2"],
+      [virical06, "#d3f4e0"],
+      [virical08, "#f3f5f5"],
+    ],
     gallery: [
       { app: viricalApp },
       { img: virical03 },
@@ -636,6 +653,12 @@ export const projects: Project[] = [
     services: ["Mobile app", "UI design", "Prototype"],
     intro:
       "An app for finding your next anime. Swipe through titles like a deck of cards, keep the ones you love in a library, and pick up where you left off.",
+    loop: [
+      [anime02, "#3b36c9"],
+      [anime10, "#1a1436"],
+      [anime03, "#4a45c4"],
+      [anime04, "#d9ddff"],
+    ],
     gallery: [
       { app: animeApp },
       { img: anime02 },
@@ -657,6 +680,12 @@ export const projects: Project[] = [
     services: ["Mobile app", "UX design", "UI design"],
     intro:
       "A card game that helps couples and families talk. Draw a question, record the answer, and let AI write a new deck for the two of you.",
+    loop: [
+      [ourMoments02, "#ec098c"],
+      [ourMoments10, "#3b1f5d"],
+      [ourMoments06, "#cab5ff"],
+      [ourMoments01, "#eae0ff"],
+    ],
     gallery: [
       { app: ourMomentsApp },
       { img: ourMoments02 },
@@ -677,6 +706,11 @@ export const projects: Project[] = [
     services: ["E-commerce", "Website", "UI design"],
     intro:
       "An online shop for The Balloon House, a furniture brand with playful shapes. White space and a plain typewriter face leave the colour to the chairs.",
+    loop: [
+      [balloon10, "#e6e3d9"],
+      [balloon02, "#e6e3d9"],
+      [balloon07, "#d46229"],
+    ],
     gallery: [
       { site: balloonSite },
       { img: balloon10 },

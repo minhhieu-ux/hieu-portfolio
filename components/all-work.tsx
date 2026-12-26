@@ -11,6 +11,7 @@ import { useLeave } from "@/lib/leave";
 import { grow, isWhole, ratioOf, tabsRoom, type Box } from "@/lib/grow";
 import { whenLoaded } from "@/lib/preload";
 import { workOpen } from "@/lib/work-open";
+import { CardLoop } from "./card-loop";
 import { STUDY_SIZES, WorkDetail } from "./work-detail";
 
 // All projects (Figma 69:3939). Every project once, in three columns,
@@ -20,7 +21,8 @@ import { STUDY_SIZES, WorkDetail } from "./work-detail";
 // in order, every picture 4:3 with its line always shown (from the design
 // review: big tap targets, nothing behind a hover).
 // A card (Figma 70:5957): at rest only its cover, rounded
-// 16; on hover the cover gives up room at the bottom and one line comes in
+// 16 (some flick through a few pictures, card-loop.tsx); on
+// hover the cover gives up room at the bottom and one line comes in
 // 8 below it (Instrument Sans 14): the name (Medium) and, at 40%, the kind
 // of project on the left half; the year and the role on the right half.
 // (Touch screens, with no hover, always show the line.) Over a card the
@@ -217,6 +219,12 @@ export function AllWork() {
     lay(copy);
     await painted(copy);
     if (under.current !== copy) return; // left the page meanwhile
+    // Whatever picture the card's loop was on melts into the cover
+    gsap.to(copy.querySelectorAll("[data-loop]"), {
+      autoAlpha: 0,
+      duration: MOTION() ? 0.35 : 0,
+      ease: "none",
+    });
     cover.style.visibility = "hidden";
     const h = host.getBoundingClientRect();
     const r = cover.getBoundingClientRect();
@@ -416,13 +424,13 @@ export function AllWork() {
           back button. Desktop only: phones and tablets have the Work tab */}
       <div className="pointer-events-none sticky top-0 z-10 h-0 max-lg:hidden">
         <Link
-          href="/work"
+          href="/"
           aria-label="Close all projects"
           onClick={(e) => {
             play("close");
-            leave(e, "/work");
+            leave(e, "/");
           }}
-          className="pointer-events-auto absolute top-3 right-3 flex size-10 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-[calc(var(--u)*10)] transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="pointer-events-auto absolute top-3 right-3 flex size-10 min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-[calc(var(--u)*10)] transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
             <path
@@ -450,7 +458,7 @@ export function AllWork() {
               return (
                 <li key={n} data-card-in style={{ order: n }}>
                   <Link
-                    href={`/work?p=${i}`}
+                    href={`/?p=${i}`}
                     data-card-link
                     onClick={(e) => {
                       // A new tab / window: let the link do it
@@ -487,6 +495,13 @@ export function AllWork() {
                         style={coverFit(p)}
                         className="transition-transform duration-700 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
                       />
+                      {p.loop && (
+                        <CardLoop
+                          loop={p.loop}
+                          index={i}
+                          paused={detail !== null}
+                        />
+                      )}
                     </span>
                     {/* The line: folded away at rest, opens on hover */}
                     <span className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr] [@media(hover:none)]:grid-rows-[1fr]">

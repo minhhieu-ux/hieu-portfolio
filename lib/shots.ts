@@ -23,13 +23,16 @@ import sMoneyOnboarding from "@/public/images/shots/s-money-onboarding.webp";
 import sidebarMinimal from "@/public/images/shots/sidebar-minimal.webp";
 import signUp from "@/public/images/shots/sign-up.webp";
 import taskManagement from "@/public/images/shots/task-management.webp";
+import vetClinicEmpty from "@/public/images/shots/vet-clinic-empty.webp";
+import vetClinic from "@/public/images/shots/vet-clinic.webp";
 import vietsonLogisticsFooter from "@/public/images/shots/vietson-logistics-footer.webp";
 import vietsonSteelHero from "@/public/images/shots/vietson-steel-hero.webp";
 import vietsonSteelLetter from "@/public/images/shots/vietson-steel-letter.webp";
 import vietsonSteelMenu from "@/public/images/shots/vietson-steel-menu.webp";
+import zeuspostLogo from "@/public/images/shots/zeuspost-logo.webp";
 
 // Shots from Hieu's Dribbble (https://dribbble.com/ngo-mhieu), for the
-// Playground showreel. Images saved at 1200×900 in public/images/shots. A shot with a
+// Gallery showreel. Images saved at 1200×900 in public/images/shots. A shot with a
 // `back` is a dashboard drawn in both themes: its card flips between them.
 // `href` is the source shot, for reference: the showreel doesn't link out.
 //
@@ -50,8 +53,10 @@ export type Shot = {
   /** Makes the screen come alive (front face, and the back of a flipping card). */
   motion?: Motion;
   backMotion?: Motion;
+  /** Its content fades out, then in again piece by piece. */
+  fade?: Fade;
   /** A recording: its file name (less the size), and the card's colour. */
-  video?: { file: string; bg: string };
+  video?: { file: string; bg: string; full?: boolean }; // `full`: a 4:3 film, filling the card
 };
 
 // Live dashboards: figures count up and charts draw in, over the still shot.
@@ -73,6 +78,15 @@ export type Motion = {
   soft?: string; // ink for `dim`
   counts: Count[];
   draws?: [number, number, number, number][]; // charts that draw in left → right
+};
+
+// A screen whose content comes and goes: `empty` is the same shot with
+// nothing on the screen; each piece is a box of the shot itself (its own
+// pixels: [x, y, width, height]), in the order they come in.
+export type Fade = {
+  shot: StaticImageData;
+  empty: StaticImageData;
+  pieces: [number, number, number, number][];
 };
 
 const dashboardFigures = (bg: string, ink: string): Motion => ({
@@ -292,6 +306,39 @@ const S = {
     href: shot("22170855-Sidebar-Minimal-S-Money"),
     image: sidebarMinimal,
   },
+  vetClinic: {
+    title: "Vet Clinic — Mobile App",
+    image: vetClinic,
+    fade: {
+      shot: vetClinic,
+      empty: vetClinicEmpty,
+      pieces: [
+        [608, 209, 98, 52], // menu, avatar
+        [858, 209, 138, 52], // scan, alerts, chat
+        [610, 287, 128, 137], // the three counts
+        [738, 287, 128, 137],
+        [866, 287, 128, 137],
+        [610, 452, 80, 40], // filters
+        [690, 452, 106, 40],
+        [796, 452, 115, 40],
+        [911, 452, 97, 40],
+        [610, 504, 384, 80], // the queue
+        [610, 584, 384, 80],
+        [610, 664, 384, 80],
+        [610, 769, 136, 32], // the wards
+        [610, 808, 384, 87],
+        [610, 895, 384, 70],
+        [596, 965, 412, 93], // the menu, to the screen's foot
+      ],
+    },
+  },
+  // How the logo is made, in one move (drawn from the Figma vectors): two
+  // circles, the construction lines, the Z, its colours, the wordmark.
+  zeuspost: {
+    title: "Zeuspost — Making the logo",
+    image: zeuspostLogo,
+    video: { file: "zeuspost-logo", bg: "#ffffff", full: true },
+  },
   logisticsFooter: {
     title: "Vietson Logistics — Footer",
     image: vietsonLogisticsFooter,
@@ -335,11 +382,13 @@ export const showreel: Shot[] = [
   S.modernAdmin,
   S.tasks,
   S.logisticsFooter,
+  S.vetClinic,
   S.cinematicMockup,
   S.crypto,
   S.landing,
   S.sMoney,
   S.steelHero,
+  S.zeuspost,
   S.psychology,
   S.email,
   S.login,

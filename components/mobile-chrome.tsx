@@ -16,7 +16,7 @@ import { gsap, MOTION_OK } from "@/lib/gsap";
 import { useDesktop } from "@/lib/use-desktop";
 import { useLeave } from "@/lib/leave";
 import { isPlaying, onMusicChange, toggleMusic } from "@/lib/music";
-import { email, navItems } from "@/lib/site";
+import { email, isActive, navItems } from "@/lib/site";
 import { useWorkAside, useWorkOpen, workOpen } from "@/lib/work-open";
 import logo from "@/public/images/logo.svg";
 
@@ -40,7 +40,7 @@ function useTabs() {
   return navItems.map(({ href, label }) => ({
     href,
     label,
-    active: pathname === href || pathname.startsWith(`${href}/`),
+    active: isActive(href, pathname),
     onClick: (e: React.MouseEvent<HTMLAnchorElement>) =>
       pathname === href ? workOpen.close() : leave(e, href),
   }));
@@ -151,11 +151,9 @@ export function MobileTopBar() {
       className="neu flex h-15 shrink-0 items-center gap-3 pr-2 pl-4 lg:hidden"
     >
       <Link
-        href="/work"
+        href="/"
         aria-label="Hiếu — work"
-        onClick={(e) =>
-          pathname === "/work" ? workOpen.close() : leave(e, "/work")
-        }
+        onClick={(e) => (pathname === "/" ? workOpen.close() : leave(e, "/"))}
         className="-ml-2 flex h-11 shrink-0 items-center px-2"
       >
         <Image

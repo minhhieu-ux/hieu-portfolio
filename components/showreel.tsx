@@ -5,11 +5,11 @@ import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { arriving } from "@/lib/leave";
 import { whenLoaded } from "@/lib/preload";
-import { Live, liveTimeline } from "@/components/live-shot";
+import { Fading, Live, liveTimeline } from "@/components/live-shot";
 import { showreel, type Shot } from "@/lib/shots";
 import { isDesktop } from "@/lib/screen";
 
-// Playground showreel: Dribbble shots in three columns drifting slowly, alternate
+// Gallery showreel: Dribbble shots in three columns drifting slowly, alternate
 // columns in opposite directions, each column an endless loop.
 // - Scroll (wheel / trackpad; drag on touch screens): neighbouring columns
 //   run opposite ways (the left one up, the next one down), at the same
@@ -24,7 +24,9 @@ import { isDesktop } from "@/lib/screen";
 // - Four dashboards are live: figures count up and charts draw in (on a
 //   timer while in view, as a dashboard flips theme, and when opened); the
 //   other shots stay still.
-// - Six cards are screen recordings: they play, silent, only while in view.
+// - One app screen fades: all its content goes, then comes back piece by
+//   piece (on the same timer, when hovered, and when opened).
+// - Six cards are screen recordings, one a film of a logo being made: they play, silent, only while in view.
 // - Dashboards drawn in both themes slide between Light and Dark: the other theme wipes over in a circle growing from the
 //   cursor (from the dark-mode switch corner when it runs on its own),
 //   every few seconds and when hovered.
@@ -115,7 +117,7 @@ function ShotCard({
         ) : shot.video ? (
           <span className={face} style={{ background: shot.video.bg }}>
             <span
-              className={`absolute inset-x-[6%] top-1/2 block aspect-[1280/746] -translate-y-1/2 overflow-clip rounded-[1.6cqw] ${zoom}`}
+              className={`absolute block overflow-clip ${shot.video.full ? "inset-0" : "inset-x-[6%] top-1/2 aspect-[1280/746] -translate-y-1/2 rounded-[1.6cqw]"} ${zoom}`}
             >
               <Image
                 src={shot.image}
@@ -135,6 +137,7 @@ function ShotCard({
                 disablePictureInPicture
                 tabIndex={-1}
                 aria-hidden
+                data-full={shot.video.full}
                 className="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-300"
               />
             </span>
@@ -151,6 +154,7 @@ function ShotCard({
                 className="object-cover"
               />
               {shot.motion && <Live m={shot.motion} face={0} />}
+              {shot.fade && <Fading f={shot.fade} />}
             </span>
           </span>
         )}
@@ -787,9 +791,19 @@ export function Showreel() {
           const on = seen(shown[i]);
           if (on && v.paused) {
             if (!v.getAttribute("src")) {
-              const wide = colW * window.devicePixelRatio > 800 ? 1280 : 800;
+              // (a film's edges are sharp and its file small: sized for the
+              // card opened, two columns wide)
+              const w = colW * (v.dataset.full ? 2 : 1);
+              const wide = w * window.devicePixelRatio > 800 ? 1280 : 800;
               v.src = `/videos/playground/${v.dataset.video}-${wide}.mp4`;
-              v.onplaying = () => v.classList.remove("opacity-0");
+              v.onplaying = () => {
+                v.classList.remove("opacity-0");
+                // A film fills the card: its still goes once it's faded in,
+                // or its colour rims the card's edge.
+                const still = v.previousElementSibling;
+                if (v.dataset.full && still instanceof HTMLElement)
+                  gsap.set(still, { visibility: "hidden", delay: 0.35 });
+              };
             }
             // Refused (a phone saving power): the still stays.
             v.play().catch(() => {});
@@ -808,6 +822,16 @@ export function Showreel() {
         const enter = (e: PointerEvent) => {
           const r = el.getBoundingClientRect();
           flip(el, { x: e.clientX - r.left, y: e.clientY - r.top });
+        };
+        card.addEventListener("pointerenter", enter);
+        offs.push(() => card.removeEventListener("pointerenter", enter));
+      }
+      // The screen that fades: pointing at it plays it again.
+      for (const card of els) {
+        const live = card.querySelector("[data-piece]")?.parentElement;
+        if (!live) continue;
+        const enter = () => {
+          if (!lives.get(live)?.isActive()) playLive(live);
         };
         card.addEventListener("pointerenter", enter);
         offs.push(() => card.removeEventListener("pointerenter", enter));

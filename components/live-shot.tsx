@@ -1,11 +1,11 @@
 "use client";
 
 import { gsap } from "@/lib/gsap";
-import type { Motion } from "@/lib/shots";
+import type { Fade, Motion } from "@/lib/shots";
 
 // A live dashboard (see Motion in lib/shots.ts): over the still shot,
 // figures count up and charts draw in, then it hands back to the shot's own
-// pixels. Used by the Playground showreel. Its box must be
+// pixels. Used by the Gallery showreel. Its box must be
 // the shot's own (4:3), as a size container.
 
 const COUNT_TIME = 1.5; // s
@@ -85,8 +85,66 @@ export function Live({ m, face }: { m: Motion; face: number }) {
   );
 }
 
+// A screen whose content fades (see Fade in lib/shots.ts): the empty screen,
+// with every piece of the shot laid back over it in its place. It stays on:
+// these pixels are sharper than the card's own, resized picture.
+export function Fading({ f }: { f: Fade }) {
+  const { width: W, height: H } = f.shot;
+  const cq = (v: number) => `${((v / W) * 100).toFixed(4)}cqw`;
+  return (
+    <span
+      data-live={0}
+      aria-hidden
+      className="pointer-events-none absolute inset-0 block bg-size-[100%_100%]"
+      style={{ backgroundImage: `url(${f.empty.src})` }}
+    >
+      {f.pieces.map(([x, y, w, h]) => (
+        <span
+          key={`${x},${y}`}
+          data-piece
+          className="absolute block"
+          style={{
+            left: cq(x),
+            top: cq(y),
+            width: cq(w),
+            height: cq(h),
+            backgroundImage: `url(${f.shot.src})`,
+            backgroundSize: `${cq(W)} ${cq(H)}`,
+            backgroundPosition: `${cq(-x)} ${cq(-y)}`,
+          }}
+        />
+      ))}
+    </span>
+  );
+}
+
+// The whole content fades out together, then comes back from the top down,
+// each piece rising a little into place (the last, the menu, only fades: it
+// reaches the edge of the screen).
+function fadeTimeline(live: HTMLElement, pieces: HTMLElement[]) {
+  const rise = live.offsetWidth * 0.014;
+  const last = pieces.length - 1;
+  return gsap
+    .timeline()
+    .fromTo(
+      pieces,
+      { opacity: 1, y: 0 },
+      { opacity: 0, duration: 0.45, ease: "power1.inOut" },
+    )
+    .set(pieces, { y: (i: number) => (i === last ? 0 : rise) }, "+=0.15")
+    .to(pieces, {
+      opacity: 1,
+      y: 0,
+      duration: 0.8,
+      ease: "power2.out",
+      stagger: 0.09,
+    });
+}
+
 /** Plays a live layer once (from its start), and returns the timeline. */
 export function liveTimeline(live: HTMLElement) {
+  const pieces = Array.from(live.querySelectorAll<HTMLElement>("[data-piece]"));
+  if (pieces.length) return fadeTimeline(live, pieces);
   const counts = Array.from(live.querySelectorAll<HTMLElement>("[data-count]"));
   const draws = Array.from(live.querySelectorAll<HTMLElement>("[data-draw]"));
   // Our typeface (the system UI face, close to the shots' own) isn't

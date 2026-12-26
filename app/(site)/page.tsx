@@ -1,6 +1,15 @@
-import { redirect } from "next/navigation";
+import { Panel } from "@/components/panel";
+import { WorkReel } from "@/components/work-reel";
 
-// There is no Home page: the site opens on Work.
-export default function Root() {
-  redirect("/work");
+// Work, the site's front page ("/") — Figma 36:1789: a strip of project covers, names on the left.
+// The panel is the scroller; it snaps once per project.
+export default function WorkPage() {
+  return (
+    <Panel
+      label="Work"
+      className="snap-y snap-mandatory overscroll-none! [scrollbar-width:none]"
+    >
+      <WorkReel />
+    </Panel>
+  );
 }

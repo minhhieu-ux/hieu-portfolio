@@ -9,7 +9,7 @@ import { isDesktop } from "@/lib/screen";
 // page's own way, then the next page comes (and plays its own entrance).
 //  - Work: the reel sinks back, blurring, as if it drew away.
 //  - About: the words lift away, blurring.
-//  - Playground / All projects: the cards drop away.
+//  - Gallery / All projects: the cards drop away.
 // Only what belongs to the page goes (its panel and an open case study);
 // the clock and the "Available" tag stay, as the frame does.
 //
@@ -21,7 +21,7 @@ import { isDesktop } from "@/lib/screen";
 // it's shown again for the length of the slide.
 let leaving = false;
 
-const ORDER = ["/work", "/work/all", "/about", "/playground"];
+const ORDER = ["/", "/all", "/about", "/gallery"];
 let arrival = 0; // the side the next page comes in from: 1 right, -1 left
 
 /** The side this page slides in from (0: it isn't sliding in). */
@@ -101,7 +101,7 @@ function leaveTween(from: string, onDone: () => void) {
       getComputedStyle(document.documentElement).getPropertyValue("--u"),
     ) || 1;
   const look =
-    from === "/work"
+    from === "/"
       ? { scale: 0.94, filter: "blur(10px)" }
       : from === "/about"
         ? { y: -40 * u, filter: "blur(8px)" }

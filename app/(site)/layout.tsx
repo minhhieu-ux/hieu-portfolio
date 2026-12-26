@@ -5,13 +5,13 @@ import { MobileTabs, MobileTopBar } from "@/components/mobile-chrome";
 import { PanelFrame } from "@/components/panel-frame";
 import { Sidebar } from "@/components/sidebar";
 
-// Shell for Work, About, Playground (Figma section 14:1279).
+// Shell for Work, About, Gallery (Figma section 14:1279).
 // 1920×1080: padding 8, left column 467, 12 gap, right panel 1425
 // (Figma 62:3194).
 // Sizes are Figma px via --u (globals.css), so desktop scales as one.
 //
 // The right panel's frame (components/panel-frame.tsx; bare on the
-// Playground and in a Work case study) lives here, in the layout, so it never remounts:
+// Gallery and in a Work case study) lives here, in the layout, so it never remounts:
 // changing page swaps only what's inside it (see components/panel.tsx).
 // On desktop the shell is exactly one screen tall and the page itself never
 // scrolls; only the panel's content does. Phones and tablets: one screen
