@@ -4,7 +4,6 @@ import Image from "next/image";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { arriving } from "@/lib/leave";
-import { whenLoaded } from "@/lib/preload";
 import { Fading, Live, liveTimeline } from "@/components/live-shot";
 import { showreel, type Shot } from "@/lib/shots";
 import { isDesktop } from "@/lib/screen";
@@ -39,7 +38,6 @@ const GAP = 4; // px between cards, as on All projects (none round the edge: the
 const DRIFT = 16; // Figma px per second, every column
 const SCROLL = 0.8; // scroll speed, the same for every column (every other one goes the other way)
 const WHEEL = 2.5; // px/s of push per px of wheel (moves about 1.1× the wheel distance)
-const FOLLOW = 20; // 1/s: how closely the wall keeps up with a finger (as lib/smooth-touch.ts)
 const RATIO = 3 / 4; // every shot is 4:3
 const FADE = 0; // share of the height kept clear at the top and bottom (no fade)
 const CAPTION = 72; // Figma px kept clear at the top for the caption
@@ -67,8 +65,10 @@ function ShotCard({
   open: boolean;
   onToggle: (index: number, e: MouseEvent<HTMLButtonElement>) => void;
 }) {
+  // (plain round corners below lg, no different to the eye at 8: a squircle
+  // round a film is masked anew by the GPU for every frame)
   const face =
-    "@container absolute inset-0 overflow-clip rounded-card bg-[#e4e4e4]";
+    "@container absolute inset-0 overflow-clip rounded-card bg-[#e4e4e4] max-lg:rounded-[8px]! max-lg:[corner-shape:round]!";
   // Ask for a bigger file once the card is opened.
   const sizes = open
     ? "(min-width: 1024px) and (orientation: landscape) 50vw, 100vw"
@@ -392,7 +392,6 @@ export function Showreel() {
       // ── drift + scroll ──────────────────────────────────────────
       let hoverCol = -1;
       let push = 0; // px/s from the wheel
-      let owed = 0; // px a finger has dragged that the wall has yet to make up
       const setSpeeds = () => {
         cols.forEach((c, i) => {
           const hold = calm || O !== null || move !== null || i === hoverCol;
@@ -443,9 +442,7 @@ export function Showreel() {
           if (!O && !drag && performance.now() > heldUntil)
             for (const c of cols)
               c.off += (DRIFT * u * c.dir * c.speed.m * dt) / step;
-          const now = owed * (1 - Math.exp(-dt * FOLLOW));
-          owed -= now;
-          scrollBy(push * dt + now);
+          scrollBy(push * dt);
         }
         render();
       };
@@ -655,7 +652,7 @@ export function Showreel() {
           moved: false,
         };
         dragged = false;
-        push = owed = 0;
+        push = 0;
       };
       const onDrag = (e: PointerEvent) => {
         if (!drag || e.pointerId !== drag.id) return;
@@ -667,8 +664,7 @@ export function Showreel() {
         drag.v = drag.v * 0.6 + (-dy / dt) * 0.4;
         drag.y = e.clientY;
         drag.t = now;
-        if (calm) scrollBy(-dy * drag.way);
-        else owed -= dy * drag.way;
+        scrollBy(-dy * drag.way);
       };
       const onUp = (e: PointerEvent) => {
         if (!drag || e.pointerId !== drag.id) return;
@@ -850,7 +846,6 @@ export function Showreel() {
         offs.push(() => card.removeEventListener("pointerenter", enter));
       }
       const timers: gsap.core.Tween[] = [];
-      let offEnter = () => {};
       if (!calm) {
         flips.forEach((el, i) => {
           const again = () => {
@@ -880,15 +875,14 @@ export function Showreel() {
           timers[slot] = gsap.delayedCall(1.6 + i * 0.37, again);
         });
 
-        // The way in (after the preloader on a first load): a wave — each
+        // The way in: a wave — each
         // column rises up from below in turn, left to right, its cards one
         // after another, settling from a slight shrink.
         const inners = gsap.utils.toArray<HTMLElement>("[data-inner]", root);
         // (sliding in, on a phone: the slide is the entrance)
         const slide = arriving() !== 0;
         gsap.set(inners, { autoAlpha: slide ? 1 : 0 });
-        offEnter = whenLoaded(() => {
-          if (slide) return;
+        if (!slide) {
           const top = root.getBoundingClientRect().top;
           const at = (el: HTMLElement) => {
             const r = (el.parentElement ?? el).getBoundingClientRect();
@@ -913,11 +907,10 @@ export function Showreel() {
               clearProps: "scale",
             },
           );
-        });
+        }
       }
 
       return () => {
-        offEnter();
         gsap.ticker.remove(tick);
         ro.disconnect();
         move?.tween?.kill();

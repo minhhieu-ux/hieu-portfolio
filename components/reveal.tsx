@@ -3,7 +3,6 @@
 import { useRef } from "react";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { arriving } from "@/lib/leave";
-import { whenLoaded } from "@/lib/preload";
 
 // A page's way in (About): the picture marked [data-rise] is revealed as
 // GSAP demos do — inside its frame (corners fixed from the start) the
@@ -34,7 +33,6 @@ export function Reveal({
         const rise = gsap.utils.toArray<HTMLElement>("[data-rise]", root);
         const lines = gsap.utils.toArray<HTMLElement>("[data-flip]", root);
         const tl = gsap.timeline({
-          paused: true,
           defaults: { overwrite: "auto" },
         });
         if (rise.length) {
@@ -74,7 +72,6 @@ export function Reveal({
             },
             0.45,
           );
-        return whenLoaded(() => tl.play());
       });
       mm.add(`${MOTION_OK} and (hover: hover)`, () => {
         const root = ref.current;

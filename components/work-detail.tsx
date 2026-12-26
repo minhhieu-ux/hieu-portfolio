@@ -11,7 +11,6 @@ import { AppMockup } from "@/components/app-mockup";
 import { EvaPlay } from "@/components/eva-play";
 import { OreePlay } from "@/components/oree-play";
 import { linked, RunLink } from "@/components/run-link";
-import { useSmoothTouch } from "@/lib/smooth-touch";
 import { VietsonFooter } from "@/components/vietson-footer";
 import { SiteMockup } from "@/components/site-mockup";
 
@@ -346,16 +345,29 @@ export function WorkDetail({
         if (px > 0) pull(px / FILL_PX);
       };
       let touchY = 0;
+      // Only with the ring part-filled may a swipe be held back (it winds the
+      // ring back before the page moves). Otherwise the listener is passive: a
+      // blocking one makes every scroll wait for the page's scripts.
+      let blocking = false;
+      const listen = (block: boolean) => {
+        if (block === blocking) return;
+        blocking = block;
+        scroller.removeEventListener("touchmove", onTouchMove);
+        scroller.addEventListener("touchmove", onTouchMove, {
+          passive: !block,
+        });
+      };
       const onTouchStart = (e: TouchEvent) => {
         touchY = e.touches[0]?.clientY ?? 0;
       };
+      const onTouchEnd = () => listen(want > 0);
       const onTouchMove = (e: TouchEvent) => {
         const y = e.touches[0]?.clientY ?? 0;
         const by = touchY - y;
         touchY = y;
         if (!atEnd() || leaving || full) return;
         if (by < 0 && want > 0) {
-          e.preventDefault(); // winds the ring back before the page moves
+          if (e.cancelable) e.preventDefault();
           pull(by / FILL_TOUCH_PX);
         } else if (by > 0) pull(by / FILL_TOUCH_PX);
       };
@@ -371,11 +383,15 @@ export function WorkDetail({
       };
       // Scrolled back up off the end: it empties.
       const onScroll = () => {
-        if (want > 0 && !atEnd()) drain();
+        if (want > 0 && !atEnd()) {
+          drain();
+          listen(false);
+        }
       };
       scroller.addEventListener("wheel", onWheel, { passive: false });
       scroller.addEventListener("touchstart", onTouchStart, { passive: true });
-      scroller.addEventListener("touchmove", onTouchMove, { passive: false });
+      scroller.addEventListener("touchmove", onTouchMove, { passive: true });
+      scroller.addEventListener("touchend", onTouchEnd, { passive: true });
       scroller.addEventListener("keydown", onKey);
       scroller.addEventListener("scroll", onScroll, { passive: true });
       draw();
@@ -401,6 +417,7 @@ export function WorkDetail({
         scroller.removeEventListener("wheel", onWheel);
         scroller.removeEventListener("touchstart", onTouchStart);
         scroller.removeEventListener("touchmove", onTouchMove);
+        scroller.removeEventListener("touchend", onTouchEnd);
         scroller.removeEventListener("keydown", onKey);
         scroller.removeEventListener("scroll", onScroll);
         scroller.removeEventListener("wheel", onHold);
@@ -421,13 +438,22 @@ export function WorkDetail({
       ["Services", [p.role, ...p.services].filter(Boolean).join("\n")],
     ] as const
   ).filter(([, v]) => v);
-  useSmoothTouch(ref, index);
 
   // The team: only the roles filled in, but always a Designer (Minh Hiếu
   // himself until filled in).
   const credits = CREDITS.filter((k) => p.credits?.[k] || k === "Designer").map(
     (k) => [k, p.credits?.[k] || "Minh Hiếu"] as const,
   );
+
+  // Below lg the year heads the team's column, across from the client.
+  const year = details.filter(([k]) => k === "Year");
+  const columns = [
+    details.map(([k, v]) => [k, v, k === "Year" ? "max-lg:hidden" : ""]),
+    [
+      ...year.map(([k, v]) => [k, v, "lg:hidden"]),
+      ...credits.map(([k, v]) => [k, v, ""]),
+    ],
+  ];
 
   return (
     // overscroll-none: no rubber-band at the top or the foot (macOS);
@@ -441,16 +467,16 @@ export function WorkDetail({
       style={{ opacity: 0 }} // until its cover can paint (above)
       className="absolute inset-0 z-10 touch-pan-y overflow-x-hidden overflow-y-auto overscroll-none bg-background outline-none [scrollbar-width:none]"
     >
-      {/* Back, pinned top left over the pictures (the sidebar stays as on
-          every page, so it's here at every width): the same
-          glass as the search, black arrow */}
-      <div className="pointer-events-none sticky top-0 z-10 h-0">
+      {/* Back, pinned top left over the pictures: the same glass as the
+          search, black arrow. Below lg it's in the top bar
+          (components/mobile-chrome.tsx) */}
+      <div className="pointer-events-none sticky top-0 z-10 h-0 max-lg:hidden">
         <button
           type="button"
           data-fresh
           onClick={onClose}
           aria-label="Back to work"
-          className="pointer-events-auto absolute top-3 left-3 flex size-10 min-h-[40px] min-w-[40px] max-lg:size-12 cursor-pointer items-center justify-center rounded-full glass text-black transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="pointer-events-auto absolute top-3 left-3 flex size-10 min-h-[40px] min-w-[40px] cursor-pointer items-center justify-center rounded-full glass text-black transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
             <path
@@ -530,17 +556,17 @@ export function WorkDetail({
             </p>
           </div>
           <div className="flex flex-1 gap-[max(16px,calc(var(--u)*32))] lg:self-end">
-            {[details, credits].map((col, c) => (
+            {columns.map((col, c) => (
               <dl
                 key={c}
                 // Desktop: the team's column is 30% of this half, the facts
                 // take the rest. Below lg: half the card's width each.
                 className={`flex flex-col gap-[max(12px,calc(var(--u)*16))] min-w-0 flex-1 ${c ? "lg:w-[30%] lg:flex-none" : ""}`}
               >
-                {col.map(([k, v]) => (
+                {col.map(([k, v, at]) => (
                   <div
                     key={k}
-                    className="flex flex-col gap-[max(3px,calc(var(--u)*4))]"
+                    className={`flex flex-col gap-[max(3px,calc(var(--u)*4))] ${at}`}
                   >
                     <dt
                       data-flip

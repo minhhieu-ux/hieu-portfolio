@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import { WorkDetail } from "@/components/work-detail";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { arriving, useLeave } from "@/lib/leave";
-import { whenLoaded } from "@/lib/preload";
 import { coverFit, FEATURED, projects, reel } from "@/lib/work";
 import { tie } from "@/lib/tie";
 import { workOpen } from "@/lib/work-open";
@@ -88,6 +87,9 @@ const TICK_GAP = 60; // ms between two scroll ticks
 const HOVER_AFTER = 250; // ms after one before a hover ticks again
 const DOT_SIZE = [16, 12, 8, 0]; // Figma px at 0, 1, 2, 3 places out
 const DOT_AT = [0, 30, 56, 72]; // centre offset at 0, 1, 2, 3 places out (16 apart)
+const ROW_ON = 20 / 16; // the name on the centre line: 20 to the others' 16
+const ROW_IN = 21; // …this far in, past its arrow (9, and 12 to the name; 121:8591)
+const ROW_GAP = 1.375; // Figma px the names either side make way, so the gaps stay 10
 const DOT_SIZE_NARROW = [14, 10, 6, 0]; // phones and tablets (Figma 90:312)
 const DOT_AT_NARROW = [0, 18, 32, 41]; // …6 apart
 const DOTS = 7; // drawn: three either side of the middle
@@ -136,13 +138,15 @@ const COPIES = 5;
 const COPY_MID = Math.floor(COPIES / 2);
 
 // The names fade like the Figma overlay (36:1823), turned into a mask:
-// clear only on the centre line.
+// clear only on the centre line, over the whole height of the name there
+// (its accents too), and down to the rest's grey before its neighbours.
 const FADE =
-  "linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.4) 44.95%, #000 50%, rgb(0 0 0 / 0.38) 55.35%, rgb(0 0 0 / 0.4) 69.5%, transparent 100%)";
+  "linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.4) 45.6%, #000 46.7%, #000 52.4%, rgb(0 0 0 / 0.38) 54.4%, rgb(0 0 0 / 0.4) 69.5%, transparent 100%)";
 
 // The way in, first the pile: how many covers land on each other in the
 // middle, how long after one another (s), and how long each takes to land.
 const PILE = 9;
+const PILE_WAIT = 1500; // ms: the longest it waits for their pictures
 const PILE_STEP = 0.12;
 const PILE_TIME = 0.5;
 const PILE_ALL = (PILE - 1) * PILE_STEP + PILE_TIME;
@@ -209,6 +213,8 @@ export function WorkReel() {
       const rows = gsap.utils.toArray<HTMLElement>("button[data-row]", stage); // the real list
       const track = stage.querySelector<HTMLElement>("[data-track]");
       const dots = gsap.utils.toArray<HTMLElement>("[data-dot]", stage);
+      const names = gsap.utils.toArray<HTMLElement>("li", track); // all copies
+      const nameLast = names.map(() => "");
       const dotLast = dots.map(() => ({ t: "", s: "", c: "", r: "" }));
       const count = stage.querySelector<HTMLElement>("[data-count]");
       const name = stage.querySelector<HTMLElement>("[data-name]");
@@ -526,13 +532,22 @@ export function WorkReel() {
           el.style.zIndex = enter.on ? String(N + 1) : Z_OPEN;
         }
         // The list holds five copies; the middle one is centred, so the
-        // names above and below run on round the loop. Figma centres the
-        // active name 4.5 px above the panel's midline.
+        // names above and below run on round the loop. The active name
+        // sits on the panel's midline, as the counter and the intro do.
         const kp = Math.floor(page.v);
         const tp = page.v - kp;
         const p = at(kp) + tp;
         if (track)
-          track.style.transform = `translate3d(0, ${(-((COPY_MID * N + p + 0.5) * ROW + 4.5) * u).toFixed(2)}px, 0)`;
+          track.style.transform = `translate3d(0, ${(-(COPY_MID * N + p + 0.5) * ROW * u).toFixed(2)}px, 0)`;
+        // The name on the line grows as it gets there, the rest make way.
+        if (!across)
+          names.forEach((el, j) => {
+            const d = gsap.utils.clamp(-1, 1, j - COPY_MID * N - p);
+            const on = 1 - Math.abs(d);
+            const big = 1 + (ROW_ON - 1) * on;
+            const tr = `translate(${(on * ROW_IN * u).toFixed(2)}px, ${(d * ROW_GAP * u).toFixed(2)}px) scale(${big.toFixed(3)})`;
+            if (tr !== nameLast[j]) el.style.transform = nameLast[j] = tr;
+          });
         // The minimap's squares: the projects around the centre line.
         dots.forEach((el, j) => {
           const m = j - (DOTS - 1) / 2;
@@ -1037,22 +1052,18 @@ export function WorkReel() {
       render();
       ro.observe(stage);
       gsap.ticker.add(tick);
-      // (After the preloader on a first load: the cover opens in view.)
-      let opening: gsap.core.Tween | null = null;
-      const offOpening =
+      const opening =
         start >= 0
-          ? whenLoaded(() => {
-              opening = gsap.delayedCall(calm ? 0 : 0.3, () => {
-                // Only now (a setup run twice must still see it).
-                window.history.replaceState(null, "", "/");
-                touched();
-                setOpen(start);
-              });
+          ? gsap.delayedCall(calm ? 0 : 0.3, () => {
+              // Only now (a setup run twice must still see it).
+              window.history.replaceState(null, "", "/");
+              touched();
+              setOpen(start);
             })
-          : () => {};
+          : null;
 
       const mm = gsap.matchMedia();
-      // The way in (after the preloader on a first load): the covers land
+      // The way in (once the pile's pictures are in, or PILE_WAIT): the covers land
       // one after another on a pile in the middle, then spread from it, up
       // and down to their places; then the names slide in and what's round
       // the strip (counter, intro, minimap, the corners) rises.
@@ -1116,17 +1127,34 @@ export function WorkReel() {
             "spread+=0.8",
           );
         // (A case study opens straight away: no pile first.)
-        const off = whenLoaded(() => tl.play(start >= 0 ? "spread" : 0));
+        let gone = false;
+        const pile = frames.filter(
+          (_, i) =>
+            Math.abs(gsap.utils.wrap(-N / 2, N / 2, i - Math.round(pos))) <=
+            PILE / 2,
+        );
+        void Promise.race([
+          Promise.all(
+            pile.map((f) =>
+              f
+                .querySelector("img")
+                ?.decode()
+                .catch(() => {}),
+            ),
+          ),
+          new Promise((r) => window.setTimeout(r, PILE_WAIT)),
+        ]).then(() => {
+          if (!gone) tl.play(start >= 0 ? "spread" : 0);
+        });
         return () => {
-          off();
+          gone = true;
           done();
         };
       });
 
       return () => {
         mm.revert();
-        offOpening();
-        (opening as gsap.core.Tween | null)?.kill();
+        opening?.kill();
         introSwap?.kill();
         gsap.ticker.remove(tick);
         ro.disconnect();
@@ -1239,12 +1267,21 @@ export function WorkReel() {
           </div>
         </div>
 
-        {/* Names: Sixrow Bold 16, tracking 2%, 10 apart, 24 from the left edge */}
+        {/* Names: Sixrow Bold 16 (20 on the centre line), tracking 2%, 10
+            apart, 24 from the left edge */}
         <div
           data-list
-          className="absolute top-1/2 left-6 h-97.5 w-60 -translate-y-1/2 narrow:sr-only"
+          className="absolute top-1/2 left-6 h-97.5 w-60 -translate-y-1/2 select-none narrow:sr-only"
           style={{ maskImage: FADE, WebkitMaskImage: FADE }}
         >
+          {/* The arrow stays on the line; the names come to it */}
+          <svg
+            viewBox="0 0 9 11"
+            aria-hidden
+            className="absolute top-[calc(50%-var(--u)*5.5)] left-0 h-2.75 w-2.25 text-accent"
+          >
+            <path d="M0 0v11l9-5.5Z" fill="currentColor" />
+          </svg>
           <ol
             data-track
             aria-label="Projects"
@@ -1253,7 +1290,7 @@ export function WorkReel() {
             {Array.from({ length: COPIES }, (_, copy) => copy).flatMap((copy) =>
               reel.map((p, i) =>
                 copy === COPY_MID ? (
-                  <li key={i} className="flex h-5.25 items-center">
+                  <li key={i} className="flex h-5.25 origin-left items-center">
                     <button
                       type="button"
                       data-row={i}
@@ -1269,7 +1306,7 @@ export function WorkReel() {
                   <li
                     key={`${copy}-${i}`}
                     aria-hidden
-                    className="flex h-5.25 items-center"
+                    className="flex h-5.25 origin-left items-center"
                   >
                     <span
                       data-row={i}
@@ -1407,13 +1444,13 @@ export function WorkReel() {
         </Link>
 
         {/* The project's intro (Figma 62:3297): 112 clear of the
-            active cover (as the counter on the other side), 16, four lines at
+            active cover (as the counter on the other side), 14, three lines at
             most (closer on small screens: see --beside) */}
         <p
           data-intro
           data-enter
           data-for={FEATURED % projects.length}
-          className="pointer-events-none absolute top-1/2 left-[calc(50%+var(--u)*210+var(--beside))] z-[2] m-0 line-clamp-4 w-(--intro) -translate-y-1/2 font-ui text-[max(14px,calc(var(--u)*16))] leading-[1.2] font-medium tracking-[-0.01em] text-black/60 narrow:hidden"
+          className="pointer-events-none absolute top-1/2 left-[calc(50%+var(--u)*210+var(--beside))] z-[2] m-0 line-clamp-3 w-(--intro) -translate-y-1/2 font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-black/60 narrow:hidden"
         >
           {tie(reel[FEATURED].intro)}
         </p>

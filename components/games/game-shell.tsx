@@ -34,7 +34,7 @@ export type GameApi = {
   ctx: CanvasRenderingContext2D;
   hero: Hero;
   status: () => GameStatus;
-  start: (same?: boolean) => void;
+  start: () => void;
   setScore: (score: number) => void;
   gameOver: (score: number) => void;
 };
@@ -47,9 +47,6 @@ export type Game = {
   action: (at?: { x: number; y: number }) => void;
   /** Reset world state; called on every (re)start. */
   reset: () => void;
-  /** Optional: start the same game over (the reset button). Defaults to
-   *  `reset`; a shell hosting several games picks another on `reset`. */
-  replay?: () => void;
   /** Advance by dt seconds and draw. Canvas is cleared and scaled already. */
   frame: (time: number, dt: number) => void;
   /** Optional: advance by dt seconds and say whether the picture changed.
@@ -109,7 +106,7 @@ export function GameShell({
   const hintFollowRef = useRef<(x: number, y: number) => void>(() => {});
   const hintHomeRef = useRef<(instant?: boolean) => void>(() => {});
   const hintRelayoutRef = useRef<() => void>(() => {});
-  const restartRef = useRef<() => void>(() => {});
+  const quitRef = useRef<() => void>(() => {});
   const [status, setStatus] = useState<GameStatus>("idle");
   // Scrolling the page (e.g. a Work case study) mid-game pauses it.
   const [paused, setPaused] = useState(false);
@@ -163,9 +160,8 @@ export function GameShell({
         ctx,
         hero,
         status: () => state,
-        start: (same = false) => {
-          if (same && game.replay) game.replay();
-          else game.reset();
+        start: () => {
+          game.reset();
           hudPlaceRef.current();
           hi = Number(localStorage.getItem(key()) || 0);
           setBest(hi);
@@ -295,13 +291,12 @@ export function GameShell({
         }
         game.action(at);
       };
-      // The reset button: the same game from the start, as a fresh run.
-      restartRef.current = () => {
+      // Quit: back to the idle screen.
+      quitRef.current = () => {
         if (state === "idle") return;
         held.left = held.right = false;
         sendSteer();
-        api.start(true);
-        game.action();
+        set("idle");
       };
 
       const tick = (time: number, deltaMs: number) => {
@@ -354,8 +349,8 @@ export function GameShell({
           t.closest("input, textarea, [contenteditable]")
         )
           return;
-        // The focused reset button keeps its own Space.
-        if (t instanceof Element && t.closest("[data-restart]")) return;
+        // The focused Quit button keeps its own Space.
+        if (t instanceof Element && t.closest("[data-quit]")) return;
         // A focused button or link elsewhere on the page keeps its own Space.
         if (
           t instanceof Element &&
@@ -459,31 +454,16 @@ export function GameShell({
       />
 
       {status !== "idle" && (
-        // Top right, across from the blocks' next piece. Reset: the
-        // same game over from the start.
+        // Top right, across from the blocks' next piece (its end as far in:
+        // 20 of 480). Quit: back to the idle screen.
         <button
           type="button"
-          data-restart
-          aria-label="Reset game"
-          onClick={(e) => {
-            e.currentTarget.blur(); // so Space goes back to the game
-            restartRef.current();
-          }}
-          className="group absolute top-[calc(var(--u)*14)] right-[calc(var(--u)*14)] z-10 grid size-[max(28px,calc(var(--u)*32))] cursor-pointer place-items-center rounded-full text-ink transition-colors duration-200 outline-none hover:text-accent focus-visible:text-accent focus-visible:outline-2 focus-visible:outline-accent"
+          data-quit
+          aria-label="Quit game"
+          onClick={() => quitRef.current()}
+          className="absolute top-[calc(var(--u)*14)] right-[calc(4.17%-var(--u)*12)] z-10 flex h-[max(28px,calc(var(--u)*32))] cursor-pointer items-center rounded-full px-[calc(var(--u)*12)] font-mono text-mono text-ink transition-colors duration-200 outline-none hover:text-accent focus-visible:text-accent focus-visible:outline-2 focus-visible:outline-accent"
         >
-          <svg
-            viewBox="0 0 16 16"
-            aria-hidden
-            className="size-[max(14px,calc(var(--u)*16))] transition-transform duration-500 ease-out group-hover:-rotate-180"
-          >
-            <path
-              d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.2v2.9h2.9"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="square"
-            />
-          </svg>
+          Quit
         </button>
       )}
       {status !== "idle" && (

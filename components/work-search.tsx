@@ -96,6 +96,26 @@ const FADE = `linear-gradient(to bottom, ${Array.from(
   },
 ).join(", ")})`;
 
+// Open, a tap or click anywhere else only closes the search: what's under it
+// (a project, a menu item) isn't pressed. The one click that follows is
+// stopped before it gets anywhere.
+function swallowClick() {
+  const stop = (e: Event) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    off();
+  };
+  const off = () => {
+    window.removeEventListener("click", stop, true);
+    window.removeEventListener("pointerdown", off, true);
+    window.removeEventListener("keydown", off, true);
+  };
+  window.addEventListener("click", stop, true);
+  // It became a scroll or a drag: the next press is its own.
+  window.addEventListener("pointerdown", off, true);
+  window.addEventListener("keydown", off, true);
+}
+
 export function WorkSearch({
   value,
   onChange,
@@ -121,16 +141,34 @@ export function WorkSearch({
     };
     fit();
     view.addEventListener("resize", fit);
-    // Off through the results: the keyboard and the kinds step aside.
-    const away = (e: TouchEvent) => {
-      if (!(e.target as Element).closest?.("[data-search]"))
-        input.current?.blur();
-    };
-    document.addEventListener("touchmove", away, { passive: true });
     return () => {
       view.removeEventListener("resize", fit);
-      document.removeEventListener("touchmove", away);
       root.style.removeProperty("--screen");
+    };
+  }, [typing]);
+
+  // A press or a scroll outside closes it.
+  useEffect(() => {
+    if (!typing) return;
+    const outside = (e: Event) =>
+      !(e.target as Element).closest?.("[data-search]");
+    const press = (e: PointerEvent) => {
+      if (!outside(e)) return;
+      swallowClick();
+      // (a finger may be off to scroll: closed on the way, or as it lifts;
+      // iOS keeps the focus on such a tap)
+      if (e.pointerType === "mouse") input.current?.blur();
+    };
+    const away = (e: Event) => {
+      if (outside(e)) input.current?.blur();
+    };
+    window.addEventListener("pointerdown", press);
+    window.addEventListener("touchmove", away, { passive: true });
+    window.addEventListener("touchend", away, { passive: true });
+    return () => {
+      window.removeEventListener("pointerdown", press);
+      window.removeEventListener("touchmove", away);
+      window.removeEventListener("touchend", away);
     };
   }, [typing]);
 
@@ -147,13 +185,14 @@ export function WorkSearch({
         className="absolute inset-x-0 bottom-0 h-16 lg:hidden"
         style={{ backgroundImage: FADE }}
       />
-      {/* The kinds, over the bar while it's in use (its width; on desktop never
-          less than two rows take, as the bar narrows with the cards) */}
+      {/* The kinds, over the bar while it's in use: below lg one row, from the
+          bar's left edge, swiped sideways out to the panel's sides; on desktop
+          two rows, however narrow the bar gets */}
       <ul
         inert={!typing}
         data-on={typing || undefined}
         aria-label="Kinds of work"
-        className="group pointer-events-none absolute bottom-[66px] left-1/2 m-0 flex w-[calc(100%-70px)] max-w-[480px] -translate-x-1/2 list-none flex-wrap gap-1.5 p-0 data-on:pointer-events-auto lg:bottom-[calc(max(44px,var(--u)*50)+var(--u)*24)] lg:w-[max(480px,calc(var(--u)*480))] lg:justify-center lg:max-w-none"
+        className="group pointer-events-none absolute bottom-[66px] left-1/2 m-0 flex w-full -translate-x-1/2 list-none gap-1.5 p-0 max-lg:overflow-x-auto max-lg:overscroll-x-contain max-lg:px-[max(35px,calc(50%-240px))] max-lg:[scrollbar-width:none] data-on:pointer-events-auto lg:flex-wrap lg:bottom-[calc(max(44px,var(--u)*50)+var(--u)*24)] lg:w-[max(480px,calc(var(--u)*480))] lg:justify-center lg:max-w-none"
       >
         {KINDS.map(({ kind, n }, i) => {
           const on = value === kind;
@@ -161,7 +200,7 @@ export function WorkSearch({
             <li
               key={kind}
               style={{ "--i": KINDS.length - i } as React.CSSProperties}
-              className="translate-y-2 opacity-0 transition-[translate,opacity] duration-150 ease-out group-data-on:translate-y-0 group-data-on:opacity-100 group-data-on:delay-[calc(var(--i)*25ms)] group-data-on:duration-300"
+              className="shrink-0 translate-y-2 opacity-0 transition-[translate,opacity] duration-150 ease-out group-data-on:translate-y-0 group-data-on:opacity-100 group-data-on:delay-[calc(var(--i)*25ms)] group-data-on:duration-300"
             >
               <button
                 type="button"
@@ -187,7 +226,7 @@ export function WorkSearch({
           e.preventDefault();
           input.current?.blur(); // the list is already there: the keyboard goes
         }}
-        className="pointer-events-auto absolute bottom-2 left-1/2 flex h-12.5 w-[calc(100%-70px)] max-w-[480px] -translate-x-1/2 items-center overflow-clip rounded-card glass [corner-shape:squircle] focus-within:bg-white/70 transition-colors duration-200 lg:bottom-[calc(var(--u)*16)] lg:h-[max(44px,calc(var(--u)*50))] lg:w-[max(290px,calc(var(--u)*440))] lg:max-w-none"
+        className="pointer-events-auto absolute bottom-2 left-1/2 flex h-12.5 w-[calc(100%-70px)] max-w-[480px] -translate-x-1/2 items-center overflow-clip rounded-card glass [corner-shape:squircle] lg:focus-within:bg-white/70 transition-colors duration-200 lg:bottom-[calc(var(--u)*16)] lg:h-[max(44px,calc(var(--u)*50))] lg:w-[max(290px,calc(var(--u)*440))] lg:max-w-none"
       >
         {!value && !typing && <Wish />}
         {/* 16 drawn at 14: under 16, iOS zooms the page in on focus */}

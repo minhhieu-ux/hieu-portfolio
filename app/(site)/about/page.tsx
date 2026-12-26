@@ -186,7 +186,7 @@ export default function AboutPage() {
                     lines={[
                       "Tesla Education, Viettel, FPT,",
                       "Ministry of National Defense of Vietnam,",
-                      "CORE, Vietson Group, Infilogis, PowerShop",
+                      "Vietson Group, Infilogis, PowerShop",
                       <span key="more">
                         Thailand, Virical, Educhain{" "}
                         <span className="text-black/40">and more</span>

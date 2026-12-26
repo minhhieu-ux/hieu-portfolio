@@ -16,7 +16,6 @@ import { play } from "@/lib/sound";
 import { coverFit, kindOf, projects } from "@/lib/work";
 import { arriving, useLeave } from "@/lib/leave";
 import { grow, isWhole, ratioOf, menuRoom, type Box } from "@/lib/grow";
-import { whenLoaded } from "@/lib/preload";
 import { isDesktop } from "@/lib/screen";
 import { useDesktop } from "@/lib/use-desktop";
 import { workOpen } from "@/lib/work-open";
@@ -409,18 +408,12 @@ export function AllWork() {
     const asked = new URLSearchParams(location.search).get("p");
     const i = Number(asked);
     if (!asked || !projects[i] || isDesktop()) return;
-    let wait: gsap.core.Tween | null = null;
-    const off = whenLoaded(() => {
-      wait = gsap.delayedCall(MOTION() ? 0.3 : 0, () => {
-        // Only now (a setup run twice must still see it).
-        window.history.replaceState(null, "", location.pathname);
-        openAsked(i);
-      });
+    const wait = gsap.delayedCall(MOTION() ? 0.3 : 0, () => {
+      // Only now (a setup run twice must still see it).
+      window.history.replaceState(null, "", location.pathname);
+      openAsked(i);
     });
-    return () => {
-      off();
-      wait?.kill();
-    };
+    return () => void wait.kill();
   }, []);
 
   // Phones and tablets: a card swings in from the left as it comes up from
@@ -448,8 +441,10 @@ export function AllWork() {
               )
               .fromTo(
                 card,
-                { autoAlpha: 0 },
-                { autoAlpha: 1, duration: 0.35, ease: "none" },
+                // (a trace, not none: it's drawn, its picture decoded, before
+                // it swings in rather than as it starts to)
+                { opacity: 0.01 },
+                { opacity: 1, duration: 0.35, ease: "none" },
                 0,
               );
             return { li, tween };
@@ -501,26 +496,22 @@ export function AllWork() {
           cards = cards.filter((c) => c.getBoundingClientRect().top < foot);
         }
         gsap.set(cards, { autoAlpha: 0, y: 60 });
-        // (after the preloader on a first load)
-        return whenLoaded(
-          () =>
-            void ScrollTrigger.batch(cards, {
-              scroller,
-              start: "top 95%",
-              once: true,
-              onEnter: (batch) =>
-                gsap.to(batch, {
-                  autoAlpha: 1,
-                  y: 0,
-                  duration: 0.9,
-                  ease: "power3.out",
-                  stagger: 0.08,
-                  overwrite: true,
-                  // (measured while they were lower down)
-                  onComplete: () => void ScrollTrigger.refresh(),
-                }),
+        ScrollTrigger.batch(cards, {
+          scroller,
+          start: "top 95%",
+          once: true,
+          onEnter: (batch) =>
+            gsap.to(batch, {
+              autoAlpha: 1,
+              y: 0,
+              duration: 0.9,
+              ease: "power3.out",
+              stagger: 0.08,
+              overwrite: true,
+              // (measured while they were lower down)
+              onComplete: () => void ScrollTrigger.refresh(),
             }),
-        );
+        });
       });
       return () => mm.revert();
     },
@@ -609,10 +600,7 @@ export function AllWork() {
 
       {/* Below lg the cards run to the panel's sides and top, as wide as
           the header, and, at every width, end clear of the search */}
-      <div
-        data-list-in
-        className="flex flex-1 items-start gap-1 pb-[calc(max(44px,var(--u)*50)+var(--u)*32)] max-lg:content-start max-lg:pt-2 max-lg:pb-18 max-lg:grid max-lg:grid-cols-1 max-lg:gap-1.5 sm:max-lg:grid-cols-2"
-      >
+      <div className="flex flex-1 items-start gap-1 pb-[calc(max(44px,var(--u)*50)+var(--u)*32)] max-lg:content-start max-lg:pb-18 max-lg:grid max-lg:grid-cols-1 max-lg:gap-1.5 sm:max-lg:grid-cols-2">
         {columns.map((col, c) => (
           <ul
             key={c}
@@ -648,7 +636,8 @@ export function AllWork() {
                         );
                       if (cover) fetchLarge(cover);
                     }}
-                    className="group flex flex-col outline-none lg:h-[calc(var(--u)*var(--h))]"
+                    // (its own layer on phones: swinging in, it's only moved)
+                    className="group flex flex-col outline-none max-lg:[will-change:transform,opacity] lg:h-[calc(var(--u)*var(--h))]"
                     style={{ "--h": h } as React.CSSProperties}
                   >
                     <span

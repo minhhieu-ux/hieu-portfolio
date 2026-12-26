@@ -11,7 +11,7 @@ import { useDesktop } from "@/lib/use-desktop";
 import { useLeave } from "@/lib/leave";
 import { isPlaying, onMusicChange, toggleMusic } from "@/lib/music";
 import { email, isActive, navItems } from "@/lib/site";
-import { workOpen } from "@/lib/work-open";
+import { useWorkAside, workOpen } from "@/lib/work-open";
 import logo from "@/public/images/logo.svg";
 
 // Phones and tablets (all but the desktop shell: lib/screen.ts). The page
@@ -97,8 +97,13 @@ function SoundButton() {
       return;
     }
     if (!on && w.amp === 0) return draw(); // flat already
+    // (30 pictures a second are plenty for a line this small)
+    let since = 0;
     const run = (_: number, ms: number) => {
-      w.phase = (w.phase + (ms / 1000) * WAVE_SPEED) % (Math.PI * 2);
+      since += ms;
+      if (since < 30) return;
+      w.phase = (w.phase + (since / 1000) * WAVE_SPEED) % (Math.PI * 2);
+      since = 0;
       draw();
     };
     gsap.ticker.add(run);
@@ -229,6 +234,7 @@ export function MobileTop() {
   return (
     <>
       <div data-top className="flex shrink-0 gap-2 lg:hidden">
+        <Back onBack={() => setOpen(false)} />
         <TopBar />
         <button
           ref={button}
@@ -277,6 +283,47 @@ export function MobileTop() {
         </nav>
       </div>
     </>
+  );
+}
+
+/** While a case study is open: a card of its own before the bar (Figma
+ *  117:7285), which gives way as it slides in from the side. */
+function Back({ onBack }: { onBack: () => void }) {
+  const on = useWorkAside();
+  return (
+    <div
+      data-on={on || undefined}
+      className="group -mr-2 w-0 shrink-0 transition-[width,margin] duration-(--menu-time) ease-(--menu-ease) data-on:mr-0 data-on:w-15 motion-reduce:transition-none"
+    >
+      {/* (the slide is on a box of its own: the intro animates the card, and
+          GSAP would take its translate over) */}
+      <div className="invisible w-15 -translate-x-19 transition-[translate,visibility] duration-(--menu-time) ease-(--menu-ease) group-data-on:visible group-data-on:translate-x-0 motion-reduce:transition-none">
+        <button
+          type="button"
+          data-card
+          inert={!on}
+          onClick={() => {
+            onBack();
+            workOpen.close();
+          }}
+          aria-label="Back to work"
+          className="neu grid size-15 cursor-pointer place-items-center text-black outline-none focus-visible:text-accent data-press:shadow-neu-pressed"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 18 18"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M1.8 9H17M5.86 3.93 1.5 8.28c-.33.34-.5.51-.5.72s.17.38.5.72l4.36 4.35" />
+          </svg>
+        </button>
+      </div>
+    </div>
   );
 }
 

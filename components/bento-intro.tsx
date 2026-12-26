@@ -2,11 +2,9 @@
 
 import { useRef } from "react";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
-import { whenLoaded } from "@/lib/preload";
 
 // First-load entrance for the shell: sidebar cards rise in one after another.
-// Runs once, since the (site) layout persists across navigations, as the
-// preloader's curtain lifts (lib/preload.ts).
+// Runs once, since the (site) layout persists across navigations.
 // Only targets [data-card] elements rendered by the layout itself (the
 // sidebar). The page panel animates on its own — see components/panel.tsx.
 // Transforms + autoAlpha only.
@@ -29,7 +27,7 @@ export function BentoIntro({
 
       mm.add(MOTION_OK, () => {
         gsap.set(ref.current, { autoAlpha: 1 });
-        const tl = gsap.timeline({ paused: true }).from("[data-card]", {
+        gsap.from("[data-card]", {
           autoAlpha: 0,
           y: 24,
           scale: 0.98,
@@ -37,7 +35,6 @@ export function BentoIntro({
           duration: 1.2,
           ease: "expo.out",
         });
-        return whenLoaded(() => tl.play());
       });
 
       return () => mm.revert();

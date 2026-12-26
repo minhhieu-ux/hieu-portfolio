@@ -13,6 +13,18 @@ import { useWorkAside, useWorkFoot } from "@/lib/work-open";
 // frame is only the space they scroll in, cut at its top (--cards-clip), so
 // the gap under the bar stays clear. There, too, the page keeps its
 // height (--panel-h) while the open menu shortens the frame.
+//
+// Below lg, wherever there's no frame to see, its round corners are four
+// small pieces of the page's grey laid over a square panel. Clipping to a
+// rounded shape makes the GPU draw the whole panel twice, every frame of a
+// scroll: too much for many Android phones.
+const CORNERS = [
+  "top-0 left-0",
+  "top-0 right-0",
+  "bottom-0 left-0",
+  "right-0 bottom-0",
+];
+
 export function PanelFrame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const study = useWorkAside();
@@ -20,10 +32,14 @@ export function PanelFrame({ children }: { children: React.ReactNode }) {
   const bare =
     pathname === "/gallery" || (study ? !foot : pathname === allProjects);
   // Below lg Work is a list, as All projects: no frame round it either.
+  // It's cut 2 short, inside the solid end of the fade over it: on screens of
+  // an odd density a row of the pictures' pixels slips out under it otherwise.
   // Its foot is square: rounded, the pictures' edge shows as a hairline through
   // the fade over it (work-search.tsx).
   const list = pathname === "/" && !foot;
   const fades = !study && (pathname === "/" || pathname === allProjects);
+  const cards = pathname === "/about";
+  const square = bare || list || cards;
   return (
     <div
       data-card
@@ -31,10 +47,23 @@ export function PanelFrame({ children }: { children: React.ReactNode }) {
       data-bare={bare || undefined}
       data-list={list || undefined}
       data-fades={fades || undefined}
-      data-cards={pathname === "/about" || undefined}
-      className="neu @container relative min-h-0 flex-1 overflow-clip transition-shadow duration-500 data-bare:shadow-none max-lg:data-list:shadow-none max-lg:data-fades:rounded-b-none max-lg:data-cards:overflow-visible max-lg:data-cards:[clip-path:var(--cards-clip)] max-lg:data-cards:shadow-none max-lg:[&>section]:bottom-auto max-lg:[&>section]:h-[var(--page-h,var(--panel-h))] max-lg:[&>[role=dialog]]:bottom-auto max-lg:[&>[role=dialog]]:h-(--panel-h) lg:flex-none"
+      data-cards={cards || undefined}
+      data-square={square || undefined}
+      className="neu @container relative min-h-0 flex-1 overflow-clip transition-shadow duration-500 data-bare:shadow-none max-lg:data-list:shadow-none max-lg:data-square:rounded-none max-lg:data-fades:[clip-path:inset(0_0_2px)] max-lg:data-cards:overflow-visible max-lg:data-cards:[clip-path:var(--cards-clip)] max-lg:data-cards:shadow-none max-lg:[&>section]:bottom-auto max-lg:[&>section]:h-[var(--page-h,var(--panel-h))] max-lg:[&>[role=dialog]]:bottom-auto max-lg:[&>[role=dialog]]:h-(--panel-h) lg:flex-none"
     >
       {children}
+      {square &&
+        CORNERS.slice(0, fades ? 2 : 4).map((at) => (
+          <span
+            key={at}
+            aria-hidden
+            className={`pointer-events-none absolute z-20 size-[calc(var(--r-card)*1px)] overflow-clip lg:hidden ${at}`}
+          >
+            <span
+              className={`absolute size-[300%] rounded-card shadow-[0_0_0_20px_var(--background)] ${at}`}
+            />
+          </span>
+        ))}
     </div>
   );
 }

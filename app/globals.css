@@ -60,25 +60,10 @@
   --screen: 100dvh; /* less the keyboard while searching (work-search.tsx) */
   --panel-h: calc(var(--screen) - 74px - var(--foot));
   /* About's frame, below desktop: what scrolls stops at its top edge, 6 under
-     the bar, with the card's round corners (8), as on the other pages. From
-     there down it's open 8 to the sides and the foot, for the cards'
-     shadows. */
-  --cards-clip: polygon(
-    -8px calc(100% + 8px),
-    -8px 8px,
-    0 8px,
-    0.6px 4.9px,
-    2.3px 2.3px,
-    4.9px 0.6px,
-    8px 0,
-    calc(100% - 8px) 0,
-    calc(100% - 4.9px) 0.6px,
-    calc(100% - 2.3px) 2.3px,
-    calc(100% - 0.6px) 4.9px,
-    100% 8px,
-    calc(100% + 8px) 8px,
-    calc(100% + 8px) calc(100% + 8px)
-  );
+     the bar; open 8 to the sides and the foot, for the cards' shadows. A
+     plain rectangle, which costs the GPU nothing (its round corners:
+     components/panel-frame.tsx). */
+  --cards-clip: inset(0 -8px -8px);
   --menu-time: 0.5s;
   --menu-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -163,14 +148,12 @@
 
 /* What's at the panel's foot stays in sight when the open menu pushes the
    page 62 down (components/mobile-chrome.tsx): the title on a case study's
-   cover, Work's search. The list itself starts 14 under the bar, 6 under the
-   open menu (Figma 110:5716). */
+   cover, Work's search. */
 @media (width < 40rem), (width < 80rem) and (orientation: portrait) {
   [data-lift] {
     transition: bottom var(--menu-time) var(--menu-ease);
   }
-  [data-raise],
-  [data-list-in] {
+  [data-raise] {
     transition: translate var(--menu-time) var(--menu-ease);
   }
   :root[data-menu] [data-lift] {
@@ -178,9 +161,6 @@
   }
   :root[data-menu] [data-raise] {
     translate: 0 -62px;
-  }
-  :root[data-menu] [data-list-in] {
-    translate: 0 -8px;
   }
 }
 
@@ -374,8 +354,15 @@ body {
 }
 
 /* The glass of what floats over the pictures: the back button, All projects'
-   close and the search. Light enough for black on any picture. */
+   close and the search. Light enough for black on any picture. Phones and
+   tablets: a lighter blur under more white, as the GPU works it out again for
+   every frame of a scroll. */
 @utility glass {
-  background-color: rgb(255 255 255 / 0.5);
-  backdrop-filter: blur(20px);
+  background-color: rgb(255 255 255 / 0.65);
+  backdrop-filter: blur(8px);
+
+  @media (width >= 64rem) and (orientation: landscape), (width >= 80rem) {
+    background-color: rgb(255 255 255 / 0.5);
+    backdrop-filter: blur(20px);
+  }
 }

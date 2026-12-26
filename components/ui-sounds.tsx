@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { autoMusic } from "@/lib/music";
-import { whenLoaded } from "@/lib/preload";
 import { play } from "@/lib/sound";
 
 // Site-wide UI sounds: a soft tick when the mouse enters a link or button,
@@ -15,8 +14,8 @@ import { play } from "@/lib/sound";
 const TARGETS = 'a[href], button, [role="button"]';
 
 export function UiSounds() {
-  // The sound is on by default, once the preloader is done (lib/music.ts).
-  useEffect(() => whenLoaded(autoMusic), []);
+  // The sound is on by default, from the start (lib/music.ts).
+  useEffect(() => void autoMusic(), []);
 
   useEffect(() => {
     let current: Element | null = null;

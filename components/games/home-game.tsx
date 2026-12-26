@@ -8,7 +8,7 @@ import { createSnake } from "./snake";
 import { StartIdle } from "./start-idle";
 
 // The sidebar's game card, the same on every page: the mascot with a
-// "▶ Start game" pill below it (start-idle.tsx). Start
+// "Start game" pill below it (start-idle.tsx). Start
 // (the button only, not the card) opens one of the three site games — falling blocks, snake,
 // brick breaker — picked at random, never the same one twice in a row. Desktop
 // only: phones and tablets have no game. The
@@ -69,7 +69,6 @@ function createRandomGame(api: GameApi): Game {
       if (W) game.resize(W, H);
       game.reset();
     },
-    replay: () => game.reset(), // the same game again (reset picks another)
     action: (at) => game.action(at),
     key: (code, down) => game.key?.(code, down) ?? false,
     frame: (time, dt) => game.frame(time, dt),

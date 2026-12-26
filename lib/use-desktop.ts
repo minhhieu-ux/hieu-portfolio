@@ -8,7 +8,7 @@ import { DESKTOP } from "@/lib/screen";
 // (components/mobile-chrome.tsx), and what lives in the sidebar on desktop
 // (the game, the clock, the disc) mounts once, in the right place for the
 // width — never twice, hidden. The server renders the desktop; a smaller
-// screen swaps over on hydration, under the preloader.
+// screen swaps over on hydration, before anything shows.
 const subscribe = (fn: () => void) => {
   const mq = window.matchMedia(DESKTOP);
   mq.addEventListener("change", fn);

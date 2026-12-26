@@ -150,5 +150,5 @@ export function PixelTrail() {
     };
   }, []);
 
-  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-50 size-full" />;
+  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-50 size-full [@media(hover:none)]:hidden" />;
 }
