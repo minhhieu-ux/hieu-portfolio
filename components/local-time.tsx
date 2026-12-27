@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { allProjects } from "@/lib/site";
+import { useDesktop } from "@/lib/use-desktop";
 import { useWorkAside } from "@/lib/work-open";
 
 // "Hanoi, UTC+7 23:14:36" (Figma 67:3694): the local time, ticking, pinned
@@ -30,7 +31,12 @@ export function useHanoiTime() {
   return now;
 }
 
+/** Not mounted on phones and tablets: it would tick there unseen. */
 export function LocalTime() {
+  return useDesktop() ? <Clock /> : null;
+}
+
+function Clock() {
   // Steps aside with the "Available" pill while a case study is open (the
   // back button sits in this corner then).
   // All projects has its back button in this corner too.

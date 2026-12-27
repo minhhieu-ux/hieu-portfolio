@@ -48,16 +48,17 @@ const KINDS = (
   .filter(({ n }) => n > 0);
 
 /** "I want to see" and a kind of work, the next one rolling in every few
- *  seconds (it stays on the first with reduced motion). */
-function Wish() {
+ *  seconds (it stays on the first with reduced motion). `still`: out of
+ *  sight behind a case study, it waits. */
+function Wish({ still }: { still: boolean }) {
   const [i, setI] = useState(0);
   useEffect(() => {
-    if (!window.matchMedia(MOTION_OK).matches) return;
+    if (still || !window.matchMedia(MOTION_OK).matches) return;
     const timer = window.setInterval(() => {
       if (!document.hidden) setI((i) => (i + 1) % KINDS.length);
     }, 2600);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [still]);
   return (
     <span
       aria-hidden
@@ -120,10 +121,12 @@ export function WorkSearch({
   value,
   onChange,
   found,
+  still,
 }: {
   value: string;
   onChange: (query: string) => void;
   found: number;
+  still: boolean; // behind an open case study
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [typing, setTyping] = useState(false);
@@ -228,7 +231,7 @@ export function WorkSearch({
         }}
         className="pointer-events-auto absolute bottom-2 left-1/2 flex h-12.5 w-[calc(100%-70px)] max-w-[480px] -translate-x-1/2 items-center overflow-clip rounded-card glass [corner-shape:squircle] lg:focus-within:bg-white/70 transition-colors duration-200 lg:bottom-[calc(var(--u)*16)] lg:h-[max(44px,calc(var(--u)*50))] lg:w-[max(290px,calc(var(--u)*440))] lg:max-w-none"
       >
-        {!value && !typing && <Wish />}
+        {!value && !typing && <Wish still={still} />}
         {/* 16 drawn at 14: under 16, iOS zooms the page in on focus */}
         <input
           ref={input}

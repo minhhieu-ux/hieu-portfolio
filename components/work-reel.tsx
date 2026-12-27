@@ -241,6 +241,7 @@ export function WorkReel() {
       let rIn = 0; // the study's picture cards' corner (16, as every card)
       let pos = MID * N + FEATURED; // place on the centre line, in projects (laps included), fractional while moving
       let drawn = NaN;
+      let listAt = NaN; // where the names and squares were last drawn
       let active = -1;
       let spin = 0; // 0 = at rest (flat strip), 1 = full speed (full wheel)
       let bentFull = 0; // the wheel's curvature at full speed, 1/px
@@ -305,6 +306,7 @@ export function WorkReel() {
         H = stage.clientHeight;
         const small = !isDesktop();
         across = small;
+        listAt = NaN;
         sizes = small ? SIZES_NARROW : SIZES;
         shape = small ? SHAPE_NARROW : SHAPE;
         fit = Math.min(1, Math.max(0.2, (W - EDGE * 2) / (sizes[0][0] * u)));
@@ -346,7 +348,7 @@ export function WorkReel() {
         if (year) year.textContent = yearOf(i);
         if (intro && intro.dataset.for !== String(i % projects.length)) {
           intro.dataset.for = String(i % projects.length);
-          intro.textContent = tie(reel[i].intro);
+          intro.textContent = tie(reel[i].short);
           // The new text shows at once, coming into focus from a blur (it
           // never fades out or hides in between).
           if (!calm) {
@@ -534,42 +536,46 @@ export function WorkReel() {
         // The list holds five copies; the middle one is centred, so the
         // names above and below run on round the loop. The active name
         // sits on the panel's midline, as the counter and the intro do.
-        const kp = Math.floor(page.v);
-        const tp = page.v - kp;
-        const p = at(kp) + tp;
-        if (track)
-          track.style.transform = `translate3d(0, ${(-(COPY_MID * N + p + 0.5) * ROW * u).toFixed(2)}px, 0)`;
-        // The name on the line grows as it gets there, the rest make way.
-        if (!across)
-          names.forEach((el, j) => {
-            const d = gsap.utils.clamp(-1, 1, j - COPY_MID * N - p);
-            const on = 1 - Math.abs(d);
-            const big = 1 + (ROW_ON - 1) * on;
-            const tr = `translate(${(on * ROW_IN * u).toFixed(2)}px, ${(d * ROW_GAP * u).toFixed(2)}px) scale(${big.toFixed(3)})`;
-            if (tr !== nameLast[j]) el.style.transform = nameLast[j] = tr;
+        // (They only move as the next project comes to the middle.)
+        if (page.v !== listAt) {
+          listAt = page.v;
+          const kp = Math.floor(page.v);
+          const tp = page.v - kp;
+          const p = at(kp) + tp;
+          if (track)
+            track.style.transform = `translate3d(0, ${(-(COPY_MID * N + p + 0.5) * ROW * u).toFixed(2)}px, 0)`;
+          // The name on the line grows as it gets there, the rest make way.
+          if (!across)
+            names.forEach((el, j) => {
+              const d = gsap.utils.clamp(-1, 1, j - COPY_MID * N - p);
+              const on = 1 - Math.abs(d);
+              const big = 1 + (ROW_ON - 1) * on;
+              const tr = `translate(${(on * ROW_IN * u).toFixed(2)}px, ${(d * ROW_GAP * u).toFixed(2)}px) scale(${big.toFixed(3)})`;
+              if (tr !== nameLast[j]) el.style.transform = nameLast[j] = tr;
+            });
+          // The minimap's squares: the projects around the centre line.
+          dots.forEach((el, j) => {
+            const m = j - (DOTS - 1) / 2;
+            const d = m - tp;
+            // Scaled from the largest (16), no layout; the radius is scaled
+            // back so the corners stay 4 (narrow: 2, and 1 off the middle) at every size.
+            const size = lerpAt(across ? DOT_SIZE_NARROW : DOT_SIZE, d);
+            const sc = Math.max(size / DOT_SIZE[0], 0.001);
+            const y = Math.sign(d) * lerpAt(across ? DOT_AT_NARROW : DOT_AT, d);
+            // Down the right edge; across the top on phones and tablets.
+            const off = `calc(-50% + ${(y * u).toFixed(2)}px)`;
+            const tr = `translate3d(${across ? `${off}, -50%` : `-50%, ${off}`}, 0) scale(${sc.toFixed(4)})`;
+            const c = dotLast[j];
+            if (tr !== c.t) el.style.transform = c.t = tr;
+            const rad = `${(((across ? 1 + Math.max(0, 1 - Math.abs(d)) : 4) / sc) * u).toFixed(2)}px`;
+            if (rad !== c.s) el.style.borderRadius = c.s = rad;
+            const slot = at(kp + m);
+            const tint = projects[slot % projects.length].tint;
+            if (tint !== c.c) el.style.backgroundColor = c.c = tint;
+            const r = String(slot);
+            if (r !== c.r) el.dataset.row = c.r = r;
           });
-        // The minimap's squares: the projects around the centre line.
-        dots.forEach((el, j) => {
-          const m = j - (DOTS - 1) / 2;
-          const d = m - tp;
-          // Scaled from the largest (16), no layout; the radius is scaled
-          // back so the corners stay 4 (narrow: 2, and 1 off the middle) at every size.
-          const size = lerpAt(across ? DOT_SIZE_NARROW : DOT_SIZE, d);
-          const sc = Math.max(size / DOT_SIZE[0], 0.001);
-          const y = Math.sign(d) * lerpAt(across ? DOT_AT_NARROW : DOT_AT, d);
-          // Down the right edge; across the top on phones and tablets.
-          const off = `calc(-50% + ${(y * u).toFixed(2)}px)`;
-          const tr = `translate3d(${across ? `${off}, -50%` : `-50%, ${off}`}, 0) scale(${sc.toFixed(4)})`;
-          const c = dotLast[j];
-          if (tr !== c.t) el.style.transform = c.t = tr;
-          const rad = `${(((across ? 1 + Math.max(0, 1 - Math.abs(d)) : 4) / sc) * u).toFixed(2)}px`;
-          if (rad !== c.s) el.style.borderRadius = c.s = rad;
-          const slot = at(kp + m);
-          const tint = projects[slot % projects.length].tint;
-          if (tint !== c.c) el.style.backgroundColor = c.c = tint;
-          const r = String(slot);
-          if (r !== c.r) el.dataset.row = c.r = r;
-        });
+        }
         setActive(shown());
       };
 
@@ -1207,7 +1213,7 @@ export function WorkReel() {
         style={
           {
             "--room": "(50% - var(--u) * 231 - 20px)",
-            "--intro": "max(var(--u) * 261, min(228px, var(--room) - 88px))",
+            "--intro": "max(var(--u) * 261, min(228px, var(--room) - 32px))",
             "--beside":
               "min(var(--u) * 112, (var(--room) - var(--intro)) * 0.55)",
           } as React.CSSProperties
@@ -1230,6 +1236,9 @@ export function WorkReel() {
             className="absolute inset-0 [perspective-origin:50%_50%]"
           >
             {reel.map((p, i) => {
+              // The first ones up (the pile) load ahead of the rest.
+              const d = Math.abs(i - FEATURED);
+              const far = Math.min(d, reel.length - d) > PILE / 2;
               return (
                 <div
                   key={i}
@@ -1256,7 +1265,9 @@ export function WorkReel() {
                         sizes="(min-width: 1024px) and (orientation: landscape) 75vw, 100vw"
                         loading="eager" // ready before the glide brings them in (5 pictures, each twice)
                         decoding="sync" // never drawn blank first
-                        fetchPriority={i === FEATURED ? "high" : undefined}
+                        fetchPriority={
+                          i === FEATURED ? "high" : far ? "low" : undefined
+                        }
                         style={coverFit(p)}
                       />
                     </div>
@@ -1444,15 +1455,15 @@ export function WorkReel() {
         </Link>
 
         {/* The project's intro (Figma 62:3297): 112 clear of the
-            active cover (as the counter on the other side), 14, three lines at
+            active cover (as the counter on the other side), 14, two lines at
             most (closer on small screens: see --beside) */}
         <p
           data-intro
           data-enter
           data-for={FEATURED % projects.length}
-          className="pointer-events-none absolute top-1/2 left-[calc(50%+var(--u)*210+var(--beside))] z-[2] m-0 line-clamp-3 w-(--intro) -translate-y-1/2 font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-black/60 narrow:hidden"
+          className="pointer-events-none absolute top-1/2 left-[calc(50%+var(--u)*210+var(--beside))] z-[2] m-0 w-(--intro) text-balance -translate-y-1/2 font-ui text-[max(12px,calc(var(--u)*14))] leading-[1.2] font-medium tracking-[-0.01em] text-black/60 narrow:hidden"
         >
-          {tie(reel[FEATURED].intro)}
+          {tie(reel[FEATURED].short)}
         </p>
 
         {/* Narrow panels (phones, tablets) have no room for the list: the

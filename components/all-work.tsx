@@ -20,6 +20,7 @@ import { isDesktop } from "@/lib/screen";
 import { useDesktop } from "@/lib/use-desktop";
 import { workOpen } from "@/lib/work-open";
 import { CardLoop } from "./card-loop";
+import { CornerCard, cornerCard, CornerIcon } from "./corner-card";
 import { STUDY_SIZES, WorkDetail } from "./work-detail";
 import { matches, WorkSearch } from "./work-search";
 
@@ -36,7 +37,8 @@ import { matches, WorkSearch } from "./work-search";
 // of project on the left half; the year and the role on the right half.
 // (Touch screens, with no hover, always show the line.) Over a card the
 // "View project" pill follows the pointer, as on Work. Click a card: its
-// cover opens out, from where it is, to the whole panel and becomes the
+// cover opens out, from where it is, to the whole panel (below desktop: 4:3
+// across its top, the cards fading out behind it) and becomes the
 // case study, right here (as on Work); back or Esc shrinks it into its card
 // again (the card of the project shown, if "Next project" moved on). Close (top right) returns to Work.
 // On phones and tablets this is Work itself (work-home.tsx), with a search
@@ -81,6 +83,13 @@ const painted = (copy: HTMLElement) =>
     new Promise((r) => window.setTimeout(r, 400)),
   ]);
 
+// The open cover's size, as in the study: the whole panel on desktop, 4:3
+// across it below.
+const opened = (host: HTMLElement) => ({
+  w: host.clientWidth,
+  h: isDesktop() ? host.clientHeight + menuRoom() : (host.clientWidth * 3) / 4,
+});
+
 export function AllWork() {
   const ref = useRef<HTMLDivElement>(null);
   const leave = useLeave();
@@ -118,6 +127,21 @@ export function AllWork() {
     if (under.current !== el) under.current?.remove();
     under.current = el;
   };
+  // Below desktop that cover is only 4:3, at the panel's top: this, the
+  // panel's grey, hides the cards round and under it.
+  const veil = useRef<HTMLElement | null>(null);
+  const cloak = (host: HTMLElement) => {
+    const el = document.createElement("div");
+    el.className = "pointer-events-none absolute inset-0 bg-background";
+    el.style.opacity = "0";
+    host.appendChild(el);
+    veil.current = el;
+    return el;
+  };
+  // The cover on its way home, and which visit this is: leaving the page
+  // half-way drops both.
+  const home = useRef<HTMLElement | null>(null);
+  const visit = useRef(0);
   const scroller = () => ref.current?.closest("section") ?? null;
   // Phones and tablets: each card's swing into place (below).
   const swings = useRef<{ li: HTMLElement; tween: gsap.core.Timeline }[]>([]);
@@ -168,8 +192,9 @@ export function AllWork() {
     out: boolean,
     duration: number,
     end: (full: { w: number; h: number }) => void,
+    top = 0, // where the open cover stands (the study may be scrolled)
   ) => {
-    const full = { w: host.clientWidth, h: host.clientHeight + menuRoom() };
+    const full = opened(host);
     const img = copy.querySelector("img");
     const ratio = ratioOf(img);
     const r1 = corner(host);
@@ -193,7 +218,7 @@ export function AllWork() {
         full,
         {
           x: card.x * (1 - p),
-          y: card.y * (1 - p),
+          y: card.y * (1 - p) + top * p,
           w: card.w + (full.w - card.w) * p,
           h: card.h + (full.h - card.h) * p,
         },
@@ -215,12 +240,14 @@ export function AllWork() {
     });
   };
 
-  // Fills the panel, where the study's own cover will be.
+  // Where the study's own cover will be.
   const fill = (host: HTMLElement) => ({
     left: 0,
     top: 0,
     width: "100%",
-    height: "100%",
+    ...(isDesktop()
+      ? { height: "100%" }
+      : { height: "auto", aspectRatio: "4 / 3" }),
     borderRadius: corner(host),
   });
 
@@ -235,6 +262,12 @@ export function AllWork() {
       gsap.set(copy, fill(panel));
       void painted(copy).then(() => {
         if (!under.current) return copy.remove(); // closed meanwhile
+        // Turned from desktop since it opened: nothing hides the cards yet.
+        if (!isDesktop() && !veil.current) {
+          const el = cloak(panel);
+          el.style.zIndex = "8";
+          el.style.opacity = "1";
+        }
         lay(copy);
         setDetail(i);
       });
@@ -277,13 +310,21 @@ export function AllWork() {
       h: r.height,
       r: parseFloat(getComputedStyle(cover).borderTopLeftRadius) || 0,
     };
+    if (!isDesktop()) {
+      const el = cloak(host);
+      el.style.zIndex = "8"; // under the cover
+      gsap.to(el, {
+        opacity: 1,
+        duration: MOTION() ? OPEN_TIME * 0.5 : 0,
+        ease: "power1.inOut",
+      });
+    }
     glide(copy, host, card, true, OPEN_TIME, (full) => {
       if (under.current !== copy) return; // left the page meanwhile
       // Keeps to the panel if it resizes (never shorter than it got: the
       // menu may still be closing).
-      copy.style.width = "100%";
-      copy.style.height = `max(100%, ${full.h}px)`;
-      copy.style.borderRadius = `${corner(host)}px`;
+      gsap.set(copy, fill(host));
+      if (isDesktop()) copy.style.height = `max(100%, ${full.h}px)`;
       setPanel(host);
       setDetail(i);
       cover.style.visibility = "";
@@ -324,19 +365,59 @@ export function AllWork() {
       });
     settle();
     const study = host.querySelector<HTMLElement>("[role=dialog]");
-    const copy = fly(cover, host);
+    const done = () => {
+      cover.style.visibility = "";
+      veil.current?.remove();
+      veil.current = null;
+      sc.style.overflowY = "";
+      setDetail(null);
+      busy.current = false;
+    };
+    // Below desktop the grey comes up over the study's text and pictures,
+    // then lifts off the cards. The cover goes home from where it stands;
+    // scrolled out of view, there's nothing to fly: only the grey.
+    if (study) study.style.overflowY = "hidden"; // no coasting on meanwhile
+    const top = isDesktop() ? 0 : -(study?.scrollTop ?? 0);
+    const flies = top > -opened(host).h;
+    const copy = flies ? fly(cover, host) : null;
+    home.current = copy;
+    const now = visit.current;
     const r = cover.getBoundingClientRect();
-    gsap.set(copy, fill(host));
-    copy.style.zIndex = "11"; // over the study, which steps aside
-    await painted(copy);
-    if (!root.isConnected) return copy.remove(); // left the page meanwhile
+    if (copy) {
+      gsap.set(copy, { ...fill(host), y: top });
+      copy.style.zIndex = "11"; // over the study, which steps aside
+      await painted(copy);
+      if (now !== visit.current) return; // left the page meanwhile
+    }
+    const old = veil.current; // (still hides the cards until the new one has)
+    const grey = isDesktop() ? null : cloak(host);
+    if (grey) {
+      grey.style.zIndex = "10"; // over the study (it comes after it)
+      await gsap.to(grey, {
+        opacity: 1,
+        duration: MOTION() ? 0.18 : 0,
+        ease: "none",
+      });
+    }
+    old?.remove();
+    if (now !== visit.current) return;
     lay(null);
     if (study) {
       gsap.killTweensOf(study);
       study.style.visibility = "hidden";
     }
-    cover.style.visibility = "hidden";
     play("close");
+    workOpen.aside(false);
+    workOpen.foot(false);
+    if (grey)
+      gsap.to(grey, {
+        opacity: 0,
+        duration: MOTION() ? 0.45 : 0,
+        ease: "power1.inOut",
+        onComplete: copy ? undefined : done,
+      });
+    if (!copy) return;
+    cover.style.visibility = "hidden";
     const card = {
       x: r.left - h.left,
       y: r.top - h.top,
@@ -344,15 +425,19 @@ export function AllWork() {
       h: r.height,
       r: parseFloat(getComputedStyle(cover).borderTopLeftRadius) || 0,
     };
-    glide(copy, host, card, false, OPEN_TIME * 0.85, () => {
-      cover.style.visibility = "";
-      copy.remove();
-      sc.style.overflowY = "";
-      setDetail(null);
-      busy.current = false;
-    });
-    workOpen.aside(false);
-    workOpen.foot(false);
+    glide(
+      copy,
+      host,
+      card,
+      false,
+      OPEN_TIME * 0.85,
+      () => {
+        copy.remove();
+        home.current = null;
+        if (now === visit.current) done();
+      },
+      top,
+    );
   }, [detail, panel, settle]);
 
   // The sidebar's Work item and Esc close it; leaving the page, it's gone.
@@ -373,6 +458,11 @@ export function AllWork() {
     () => () => {
       under.current?.remove();
       under.current = null;
+      veil.current?.remove();
+      veil.current = null;
+      home.current?.remove();
+      home.current = null;
+      visit.current++;
       workOpen.set(null);
       workOpen.aside(false);
       workOpen.foot(false);
@@ -509,7 +599,7 @@ export function AllWork() {
               stagger: 0.08,
               overwrite: true,
               // (measured while they were lower down)
-              onComplete: () => void ScrollTrigger.refresh(),
+              onComplete: () => void ScrollTrigger.refresh(true), // (once scrolling rests)
             }),
         });
       });
@@ -573,9 +663,9 @@ export function AllWork() {
       >
         View project
       </div>
-      {/* Close, back to Work: glass over the pictures, as the case study's
-          back button. Desktop only: phones and tablets have the Work tab */}
-      <div className="pointer-events-none sticky top-0 z-10 h-0 max-lg:hidden">
+      {/* Close, back to Work. Desktop only: phones and tablets have the Work
+          tab */}
+      <CornerCard side="right">
         <Link
           href="/"
           aria-label="Close all projects"
@@ -583,20 +673,11 @@ export function AllWork() {
             play("close");
             leave(e, "/");
           }}
-          className="pointer-events-auto absolute top-3 right-3 flex size-10 min-h-[40px] min-w-[40px] items-center justify-center rounded-full glass text-black transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className={cornerCard}
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
-            <path
-              d="m4 4 8 8M12 4l-8 8"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <CornerIcon name="close" />
         </Link>
-      </div>
+      </CornerCard>
 
       {/* Below lg the cards run to the panel's sides and top, as wide as
           the header, and, at every width, end clear of the search */}
@@ -650,7 +731,7 @@ export function AllWork() {
                         alt=""
                         fill
                         decoding="sync" // no blank flash when it's drawn again (iOS)
-                        sizes="(min-width: 1024px) and (orientation: landscape) 25vw, 100vw"
+                        sizes="(min-width: 1024px) and (orientation: landscape) 25vw, (min-width: 640px) 50vw, 100vw"
                         style={coverFit(p)}
                         className="transition-transform duration-700 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
                       />
@@ -690,7 +771,12 @@ export function AllWork() {
           No projects for “{query.trim()}”
         </p>
       )}
-      <WorkSearch value={query} onChange={search} found={count} />
+      <WorkSearch
+        value={query}
+        onChange={search}
+        found={count}
+        still={detail !== null}
+      />
       {detail !== null &&
         panel &&
         createPortal(

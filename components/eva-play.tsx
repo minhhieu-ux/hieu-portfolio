@@ -57,6 +57,11 @@ export function EvaPlay() {
     };
   }, [on]);
 
+  // Without hover they play in turn: only this one and the next load.
+  const byTurns = near && window.matchMedia("(hover: none)").matches;
+  const soon = (i: number) =>
+    i === Math.max(on, 0) || i === (on + 1) % ARTISTS.length;
+
   const text = (
     id: string,
     part: string,
@@ -80,7 +85,6 @@ export function EvaPlay() {
     <div
       ref={stage}
       role="group"
-      data-no-trail
       aria-label="EVA#2: Featured artists, interactive"
       className="@container-size absolute inset-0 overflow-clip bg-[#020126]"
     >
@@ -123,7 +127,7 @@ export function EvaPlay() {
                     muted
                     playsInline
                     loop={!touch}
-                    preload={touch ? "none" : "auto"}
+                    preload={byTurns && !soon(i) ? "none" : "auto"}
                     onEnded={() => setOn((i + 1) % ARTISTS.length)}
                     className="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-250 ease-out data-[on=true]:opacity-100"
                   />

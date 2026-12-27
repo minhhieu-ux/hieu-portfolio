@@ -8,6 +8,7 @@ import { tie } from "@/lib/tie";
 import { workOpen } from "@/lib/work-open";
 import { isDesktop } from "@/lib/screen";
 import { AppMockup } from "@/components/app-mockup";
+import { CornerCard, cornerCard, CornerIcon } from "@/components/corner-card";
 import { EvaPlay } from "@/components/eva-play";
 import { OreePlay } from "@/components/oree-play";
 import { linked, RunLink } from "@/components/run-link";
@@ -139,7 +140,8 @@ export function WorkDetail({
           .filter((el) => !done.has(Number(el.dataset.pic)));
         const rise = () => 80 * (scroller.clientHeight / 1064); // ~80 at 1080
         if (pics.length) {
-          gsap.set(pics, { autoAlpha: 0, y: rise });
+          // (a trace, not none: drawn, its picture decoded, before it fades in)
+          gsap.set(pics, { opacity: 0.01, y: rise });
           gsap.set(
             pics.map((el) => el.firstElementChild),
             { scale: 1.08 },
@@ -154,7 +156,7 @@ export function WorkDetail({
               done.add(Number((el as HTMLElement).dataset.pic)),
             );
             gsap.to(batch, {
-              autoAlpha: 1,
+              opacity: 1,
               y: 0,
               duration: 0.9,
               ease: "power3.out",
@@ -402,7 +404,7 @@ export function WorkDetail({
       const ro = new ResizeObserver(() => {
         if (isDesktop()) return;
         window.clearTimeout(again);
-        again = window.setTimeout(() => ScrollTrigger.refresh(), 120);
+        again = window.setTimeout(() => ScrollTrigger.refresh(true), 120);
       });
       ro.observe(scroller);
 
@@ -467,36 +469,25 @@ export function WorkDetail({
       style={{ opacity: 0 }} // until its cover can paint (above)
       className="absolute inset-0 z-10 touch-pan-y overflow-x-hidden overflow-y-auto overscroll-none bg-background outline-none [scrollbar-width:none]"
     >
-      {/* Back, pinned top left over the pictures: the same glass as the
-          search, black arrow. Below lg it's in the top bar
-          (components/mobile-chrome.tsx) */}
-      <div className="pointer-events-none sticky top-0 z-10 h-0 max-lg:hidden">
+      {/* Back. Below lg it's in the top bar (components/mobile-chrome.tsx) */}
+      <CornerCard side="left">
         <button
           type="button"
           data-fresh
           onClick={onClose}
           aria-label="Back to work"
-          className="pointer-events-auto absolute top-3 left-3 flex size-10 min-h-[40px] min-w-[40px] cursor-pointer items-center justify-center rounded-full glass text-black transition-colors duration-200 hover:bg-white hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className={cornerCard}
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
-            <path
-              d="M10 3.5 5.5 8l4.5 4.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <CornerIcon name="back" />
         </button>
-      </div>
+      </CornerCard>
 
-      {/* The cover, as it opened out. Every picture is a card running to
+      {/* The cover, as it opened out: the whole panel, below lg 4:3. Every picture is a card running to
           the panel's sides (no frame round them; the panel's own corners
           clip the outer ones), 4 (below lg 6) apart, on the panel's grey, above the
           foot, which waits underneath, pinned to the bottom */}
-      <section className="relative z-[1] h-full bg-background">
-        <div className={CARD}>
+      <section className="relative z-[1] h-full bg-background max-lg:h-auto">
+        <div className={`${CARD} max-lg:aspect-[4/3] max-lg:h-auto`}>
           <Image
             data-study-cover
             src={p.cover}
@@ -539,6 +530,7 @@ export function WorkDetail({
       <section className="relative z-[1] bg-background pt-1 max-lg:pt-1.5">
         <div
           data-info
+          data-fresh // in view from the start below lg
           className={`${CARD_CORNER} flex flex-col gap-8 bg-white p-[max(12px,calc(var(--u)*16))] font-ui leading-[1.2] tracking-[-0.01em] max-lg:leading-[1.3] max-lg:tracking-normal lg:flex-row lg:gap-[calc(var(--u)*32)]`}
         >
           <div className="flex flex-1 flex-col justify-between gap-[max(16px,calc(var(--u)*16))] max-lg:gap-2">

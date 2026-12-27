@@ -146,16 +146,20 @@ export function SiteMockup({ site }: { site: Site }) {
       },
       { root: el.closest("[role=dialog]"), rootMargin: "100% 0px" },
     );
+    // With a mouse it starts a little ahead; phones wait until it's seen,
+    // and not just flicked past (a whole website starting up is felt).
+    const ahead = window.matchMedia("(hover: hover)").matches;
+    let dwell = 0;
     const shows = new IntersectionObserver(
       ([e]) => {
+        window.clearTimeout(dwell);
         setSeen(e.isIntersecting);
-        if (e.isIntersecting) setUp(true);
-        else setLive(false);
+        if (!e.isIntersecting) setLive(false);
+        else if (ahead) setUp(true);
+        else dwell = window.setTimeout(() => setUp(true), 500);
       },
       { threshold: 0.25 },
     );
-    // With a mouse it starts a little ahead; phones wait until it's seen.
-    const ahead = window.matchMedia("(hover: hover)").matches;
     let soon = 0;
     const leaves = new IntersectionObserver(
       ([e]) => {
@@ -173,6 +177,7 @@ export function SiteMockup({ site }: { site: Site }) {
       shows.disconnect();
       leaves.disconnect();
       window.clearTimeout(soon);
+      window.clearTimeout(dwell);
     };
   }, [site]);
 

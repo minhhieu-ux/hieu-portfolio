@@ -66,7 +66,13 @@ function recede(dir: number, go: () => void) {
   gsap.ticker.lagSmoothing(100, 33);
   if (!outgoing.length) return go();
   gsap.set(outgoing, LAYER);
-  gsap.to(outgoing, { ...AWAY, ...RECEDE, overwrite: true, onComplete: go });
+  gsap.to(outgoing, {
+    ...AWAY,
+    ...RECEDE,
+    overwrite: true,
+    onComplete: go,
+    onInterrupt: go, // (a study closing just then takes the tween over)
+  });
 }
 
 /** Steps 2 and 3: called as the new page mounts. Returns its cleanup. */
@@ -149,7 +155,7 @@ export function slideIn(page: HTMLElement) {
       el.style.setProperty("display", "none", "important");
       gsap.set(el, { clearProps: LOOSE });
     }
-    ScrollTrigger.refresh(); // (the page measured itself while drawn back)
+    ScrollTrigger.refresh(true); // (the page measured itself while drawn back)
   };
   endSlide = end;
 
@@ -198,6 +204,7 @@ function leaveTween(from: string, onDone: () => void) {
     ease: "power3.in",
     overwrite: true,
     onComplete: onDone,
+    onInterrupt: onDone,
   });
 }
 

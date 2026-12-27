@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { PixelTrail } from "@/components/pixel-trail";
 import { MobilePress } from "@/components/mobile-press";
 import { UiSounds } from "@/components/ui-sounds";
 import { siteTitle, siteUrl } from "@/lib/site";
@@ -51,7 +50,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <UiSounds />
         <MobilePress />
-        <PixelTrail />
       </body>
     </html>
   );

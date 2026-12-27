@@ -208,6 +208,9 @@ export type Project = {
   flat?: string;
   /** Its square in the minimap on the Work page. */
   tint: string;
+  /** One line about it beside the reel on Work: two lines at most there
+   *  (60 or so letters), no full stop. */
+  short: string;
   intro: string;
   services: string[];
   gallery: Picture[]; // in this order
@@ -255,6 +258,7 @@ export const projects: Project[] = [
     ongoing: true,
     role: "Designer",
     services: ["Brand identity", "Logo", "Packaging", "Poster"],
+    short: "An identity for a bakery, café and co-working space in Thanh Hoa",
     intro:
       "An identity for Orée, a bakery, café and co-working space in Thanh Hoa. The O is an eye that looks around; big letters, the city's 36 and a handful of bright stickers carry it from tote bags to posters.",
     loop: [[oree01], [oree14, "#2a271a"], [oree15], [oree12, "#ff8354"]],
@@ -280,12 +284,14 @@ export const projects: Project[] = [
     role: "Designer",
     studio: "Bearplus",
     services: [
+      "E-commerce",
       "Shopify theme",
       "Design system",
       "Components and sections",
       "Page design",
       "Theme settings",
     ],
+    short: "A Shopify theme by Bearplus that flexes around any brand",
     intro:
       "A Shopify theme by Bearplus, built to flex around any brand and shown here on a streetwear store from the northern wilderness. I looked after the design system, designed components, sections and pages with the team, and helped set up the theme's settings, so merchants can make it their own without code.",
     demo: [["Theme demo", "https://arctos-main.myshopify.com/"]],
@@ -316,6 +322,7 @@ export const projects: Project[] = [
     year: 2026,
     role: "Designer",
     services: ["Website", "UI design", "Responsive", "Webflow"],
+    short: "A warm, playful website for an international school in Vietnam",
     intro:
       "A website for Tesla Education, an international school in Ho Chi Minh City. Warm colours, handwritten headings, arches borrowed from the building and a chameleon in uniform walk parents through the school. Two pages are rebuilt in Webflow, with their motion.",
     demo: [
@@ -343,6 +350,8 @@ export const projects: Project[] = [
     year: 2024,
     role: "Designer",
     services: ["Website", "UI design", "Design system", "Responsive"],
+    short:
+      "A website for an e-commerce order, warehouse and transport platform",
     intro:
       "A website for InfiLogis, an order, warehouse and transport platform for e-commerce. One modular system, with a photo grid that shifts in and out of focus, carries every page from desktop to mobile.",
     gallery: [
@@ -367,6 +376,7 @@ export const projects: Project[] = [
     year: 2022,
     role: "Designer",
     services: ["Website", "UI design", "Responsive"],
+    short: "A one-page website for an air conditioner service in Thailand",
     intro:
       "A one-page website for PowerShop, an air conditioner and home appliance service in Thailand. Every service, partner and step of a job is on one long page, for homes and businesses alike.",
     gallery: [
@@ -389,6 +399,7 @@ export const projects: Project[] = [
     year: 2026,
     role: "Web designer & Framer builder",
     services: ["Website", "Framer", "Responsive"],
+    short: "A website for EVA, an exhibition in Hanoi, built in Framer",
     intro:
       "The website of EVA#2, Exposed Virtual Anonymity, an exhibition in Hanoi art directed by Gydient. I had one small part in it: designing the site around the show's artwork and building it in Framer, in English and Vietnamese.",
     demo: [["Website", "https://eva-identity.com/"]],
@@ -424,6 +435,7 @@ export const projects: Project[] = [
     year: 2024,
     role: "Designer",
     services: ["Mobile app", "UI design", "Design system"],
+    short: "A delivery app that follows your parcel all the way to the door",
     intro:
       "A delivery app for Tidi Express. Pick a point on the map, describe the parcel, choose how to pay, then follow the driver all the way to the door.",
     gallery: [
@@ -446,6 +458,7 @@ export const projects: Project[] = [
     year: 2025,
     role: "Designer",
     services: ["Mobile app", "UI design", "User flow"],
+    short: "A counselling app for students and their parents",
     intro:
       "A counselling app for students and their parents. Take a short survey to see how you're doing, book an expert, then talk it through by chat or video call.",
     gallery: [
@@ -467,6 +480,7 @@ export const projects: Project[] = [
     year: 2025,
     role: "Designer",
     services: ["Website", "UI design", "Responsive"],
+    short: "A website for an incubator backing young blockchain founders",
     intro:
       "A website for Yesi Ventures, an incubator for young blockchain founders. Calm serif headlines and one bright blue take a startup from first idea to its programs, advisors and partners.",
     gallery: [
@@ -498,6 +512,7 @@ export const projects: Project[] = [
       "Usability testing",
       "User flow",
     ],
+    short: "A UX study and redesign of an IT job site in Vietnam",
     intro:
       "A UX study of TopDev, an IT job site in Vietnam. Three of us tested the site with its users, then redesigned job search, sign-up and the CV builder. Our final project at UX Foundation, and the Best Team award.",
     credits: {
@@ -528,6 +543,7 @@ export const projects: Project[] = [
     year: 2025,
     role: "Designer",
     services: ["Website", "UI design", "Responsive design", "3D direction"],
+    short: "A website for a Web3 group in finance, games and technology",
     intro:
       "A website for Spin Industry, a Web3 group that brings finance, games and technology together. Every product has a page of its own, in one calm grey world lit up by colourful 3D objects.",
     gallery: [
@@ -549,6 +565,7 @@ export const projects: Project[] = [
     year: 2026,
     role: "Designer",
     services: ["Website", "UI design", "Webflow", "Motion"],
+    short: "A website for a freight company in Vietnam since 2011",
     intro:
       "A website for Vietson Logistics, a freight company in Vietnam since 2011. Big photos, clear numbers and one strong blue take visitors from the services to a quote.",
     demo: [["Website", "https://vietson-logistics.webflow.io/"]],
@@ -571,6 +588,7 @@ export const projects: Project[] = [
     year: 2026,
     role: "Designer",
     services: ["Mobile app", "UX design", "UI design", "Prototype"],
+    short: "An app that keeps your memories on the map, where they happened",
     intro:
       "An app that keeps your memories where they happened. Pin photos and notes on a map, look back at them by town, and choose who gets to see them.",
     gallery: [
@@ -592,6 +610,7 @@ export const projects: Project[] = [
     year: 2025,
     role: "Designer",
     services: ["Mobile app", "UI design", "Logo", "Illustration"],
+    short: "A logo and mobile app for a smart home, room by room",
     intro:
       "The logo and mobile app of Virical, a smart home for every room. Lights, locks, gates and air conditioners in one place, with scenes to run them together.",
     loop: [
@@ -619,6 +638,7 @@ export const projects: Project[] = [
     year: 2025,
     role: "Designer",
     services: ["Mobile app", "UI design", "Prototype"],
+    short: "An app for finding your next anime, one swipe at a time",
     intro:
       "An app for finding your next anime. Swipe through titles like a deck of cards, keep the ones you love in a library, and pick up where you left off.",
     loop: [
@@ -646,6 +666,7 @@ export const projects: Project[] = [
     year: 2025,
     role: "Designer",
     services: ["Mobile app", "UX design", "UI design"],
+    short: "A card game that helps couples and families really talk",
     intro:
       "A card game that helps couples and families talk. Draw a question, record the answer, and let AI write a new deck for the two of you.",
     loop: [
@@ -672,6 +693,7 @@ export const projects: Project[] = [
     year: 2024,
     role: "Designer",
     services: ["E-commerce", "Website", "UI design"],
+    short: "An online shop for a furniture brand with playful shapes",
     intro:
       "An online shop for The Balloon House, a furniture brand with playful shapes. White space and a plain typewriter face leave the colour to the chairs.",
     loop: [
@@ -697,6 +719,7 @@ export const projects: Project[] = [
     year: 2024,
     role: "Designer",
     services: ["Landing page", "UI design"],
+    short: "A landing page that explains personal loans in Singapore",
     intro:
       "A landing page for Sonic Loans, a guide to personal loans in Singapore. It explains the kinds of loan, the papers you need and how to apply, step by step.",
     gallery: [

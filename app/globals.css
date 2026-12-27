@@ -164,6 +164,26 @@
   }
 }
 
+/* A stroke (pathLength 1, dashes "1 2") drawing itself from its start, or
+   from its end. Out of the way by a little more than its length, or its round
+   cap shows as a dot. */
+@keyframes draw-in {
+  from {
+    stroke-dashoffset: 1.2;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes draw-back {
+  from {
+    stroke-dashoffset: -1.2;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 /* The next word rolling into Work's search (components/work-search.tsx). */
 @keyframes word-in {
   from {
@@ -353,10 +373,9 @@ body {
   }
 }
 
-/* The glass of what floats over the pictures: the back button, All projects'
-   close and the search. Light enough for black on any picture. Phones and
-   tablets: a lighter blur under more white, as the GPU works it out again for
-   every frame of a scroll. */
+/* The glass of the search, over the pictures. Light enough for black on any
+   picture. Phones and tablets: a lighter blur under more white, as the GPU
+   works it out again for every frame of a scroll. */
 @utility glass {
   background-color: rgb(255 255 255 / 0.65);
   backdrop-filter: blur(8px);

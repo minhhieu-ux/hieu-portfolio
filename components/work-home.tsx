@@ -9,5 +9,12 @@ import { useDesktop } from "@/lib/use-desktop";
  *  the list, whose pictures load as they're needed; a desktop swaps to the
  *  strip on hydration, before anything shows. */
 export function WorkHome() {
-  return useDesktop(false) ? <WorkReel /> : <AllWork />;
+  return useDesktop(false) ? (
+    <WorkReel />
+  ) : (
+    // (not laid out on a desktop meanwhile: its covers would start loading)
+    <div className="contents [.js_&]:lg:hidden">
+      <AllWork />
+    </div>
+  );
 }

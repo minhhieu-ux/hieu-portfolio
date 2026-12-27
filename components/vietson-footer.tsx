@@ -220,7 +220,6 @@ export function VietsonFooter() {
     <div
       ref={stage}
       role="group"
-      data-no-trail
       lang="vi"
       aria-label="Vietson Logistics' footer, interactive"
       className="@container-size absolute inset-0 overflow-clip bg-[#f7f7f7]"

@@ -1,7 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import {
+  memo,
+  type MouseEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { arriving } from "@/lib/leave";
 import { Fading, Live, liveTimeline } from "@/components/live-shot";
@@ -54,7 +61,8 @@ const unit = () =>
     ? Math.min(window.innerWidth / 1920, window.innerHeight / 1080)
     : 1;
 
-function ShotCard({
+// (opening one card leaves the others as they are)
+const ShotCard = memo(function ShotCard({
   shot,
   index,
   open,
@@ -162,7 +170,7 @@ function ShotCard({
       </span>
     </button>
   );
-}
+});
 
 type Rect = { x: number; y: number; w: number; h: number; o: number };
 type Card = {
@@ -218,12 +226,12 @@ export function Showreel() {
   }, []);
 
   // Same card: close. Another card: open that one (the other closes).
-  const toggle = (i: number, e: MouseEvent<HTMLButtonElement>) => {
+  const toggle = useCallback((i: number, e: MouseEvent<HTMLButtonElement>) => {
     // Grow toward the half that was clicked (keyboard: to the right).
     const r = e.currentTarget.getBoundingClientRect();
     sideRef.current = e.clientX && e.clientX < r.left + r.width / 2 ? -1 : 1;
     setOpen((o) => (o === i ? null : i));
-  };
+  }, []);
 
   useGSAP(
     () => {
@@ -297,7 +305,9 @@ export function Showreel() {
       const near = (y: number, period: number, to: number) =>
         y + Math.round((to - y) / period) * period;
 
+      let phone = false; // (or a tablet)
       const measure = () => {
+        phone = !isDesktop();
         W = root.clientWidth;
         H = root.clientHeight;
         u = unit();
@@ -336,7 +346,7 @@ export function Showreel() {
         const st = cd.el.style;
         // Phones and tablets: a card well out of sight rests, neither moved
         // nor painted. (On desktop all stay, for the Tab key to reach.)
-        const away = !isDesktop() && (r.y > H + g || r.y + r.h < -g);
+        const away = phone && (r.y > H + g || r.y + r.h < -g);
         if (away !== (cd.away ?? false)) {
           cd.away = away;
           st.visibility = away || r.o === 0 ? "hidden" : "";
