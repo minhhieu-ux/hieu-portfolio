@@ -15,22 +15,26 @@
 
 Không để khoá hay mật khẩu trong code: repo đang công khai. Đổi mật khẩu là mọi thiết bị bị đăng xuất.
 
-## Ba phần
+## Bốn phần
 
-- **Work**: thêm, sửa, xoá, đổi thứ tự. Cover gồm ảnh (bắt buộc) và video. Trong trang dự án có ảnh và video, mỗi thứ rộng cả hàng hoặc nửa hàng (hai mục "Nửa hàng" liền nhau thành một hàng, cao bằng nhau, không bị cắt; điện thoại xếp trên dưới). Người tham gia: tự đặt nhãn cho từng dự án.
+- **Work**: thêm, sửa, xoá, đổi thứ tự. Cover gồm ảnh (bắt buộc) và video. Trong trang dự án có ảnh và video, mỗi thứ rộng cả hàng hoặc nửa hàng (hai mục "Nửa hàng" liền nhau thành một hàng, cao bằng nhau, không bị cắt; điện thoại xếp trên dưới). Người tham gia: tự đặt nhãn cho từng dự án. Tag tìm kiếm: các nút lọc trong ô tìm kiếm của web, chọn sẵn hoặc tự thêm (quản lý chung ở Settings).
 - **Gallery**: thêm ảnh, video, sửa alt text, đổi chỗ, thay, gỡ. Ba cột trong studio là ba cột trên desktop: sửa cột nào chỉ đổi cột đó. Màn hình động (số liệu tự đếm, Light/Dark) là code: đổi chỗ, gỡ và đưa lại được.
-- **About**: ảnh chân dung, câu mở đầu, khách hàng, kinh nghiệm, năng lực, email, điện thoại, mạng xã hội.
+- **About**: ảnh chân dung, câu mở đầu, khách hàng, kinh nghiệm, năng lực.
+- **Settings**: title, mô tả, favicon (svg hoặc png), ảnh khi gửi link, email, điện thoại, mạng xã hội, và tag tìm kiếm (đổi tên, xoá, xếp thứ tự, thêm; đổi ở đây là mọi dự án đổi theo).
 
 ## Cách dùng
 
 - Sửa gì cũng được giữ lại trên máy đang dùng cho tới khi bấm **Đăng lên web**. Bấm rồi thì web tự dựng lại, 1–2 phút là xong.
-- Dự án nào xong mới đăng: thiếu tên, ảnh cover, mô tả, giới thiệu, năm hoặc dịch vụ thì studio không cho đăng, nhưng vẫn giữ phần đang làm dở trên máy.
+- Dự án nào xong mới đăng: thiếu tên, ảnh cover, mô tả, giới thiệu, năm, dịch vụ hoặc tag thì studio không cho đăng, nhưng vẫn giữ phần đang làm dở trên máy.
+- Chữ quá dài hay mã màu sai thì studio báo, không tự cắt. Gỡ nhầm thì bấm **Hoàn tác** (8 giây). Đang tải ảnh, video thì chưa đăng được.
+- Mỗi lúc chỉ sửa ở một tab; mở tab thứ hai thì studio hỏi có chuyển sang tab đó không. Nút mặt trăng / mặt trời đổi nền tối, sáng.
 - Ảnh chỉ nhận webp (dưới 4 MB). Ảnh không đúng 4:3 thì studio cho chọn phần giữ lại. Video nén ngay trong trình duyệt (dùng Chrome bản mới).
 - Mockup website và app bấm được là code: studio chỉ đổi chỗ hoặc gỡ, không tạo mới.
 
 ## Cho người viết code
 
 - Mỗi lần đăng là một commit lên `main` qua GitHub API. **Luôn `git pull` trước khi sửa trên máy.**
-- Chạy trên máy (`npm run dev`, `localhost:3000/studio`): không cần mật khẩu, "Lưu" ghi thẳng vào thư mục dự án. File bị thay được cất ở `.image-originals/studio-removed`.
+- Chạy trên máy (`npm run dev`, `localhost:3000/studio`): không cần mật khẩu, chỉ máy đó mở được (thiết bị khác cùng Wi-Fi không vào được cả web lẫn studio). Muốn xem web đang làm bằng điện thoại: `npm run dev:phone`, khi đó studio khoá. "Lưu" ghi thẳng vào thư mục dự án. File bị thay được cất ở `.image-originals/studio-removed`.
 - Ảnh đổi thì tên file đổi theo (mã ở cuối tên), vì trình duyệt giữ ảnh cũ một tháng.
-- Code: `app/studio`, `components/studio`, `lib/studio`. Dữ liệu: `content/projects.json`, `content/gallery.json`, `content/about.json`.
+- Giao diện theo Material 3 (m3.material.io): màu và thành phần ở `components/studio/m3.css`, `ui.tsx`; icon Material Symbols ở `icons.ts`; chữ Roboto, chỉ tải ở studio. Mặt nền xám trung tính thay cho hồng của M3, viền ô nhập nhạt hơn M3.
+- Code: `app/studio`, `components/studio`, `lib/studio`. Dữ liệu: `content/projects.json`, `content/gallery.json`, `content/about.json`, `content/settings.json`.

@@ -1,0 +1,60 @@
+{
+  "title": "Hiếu - Digital Creative Designer",
+  "name": "Hiếu",
+  "description": "Portfolio of Ngo Minh Hieu.",
+  "icon": {
+    "main": "/images/site/icon.svg",
+    "apple": "/images/site/apple.png"
+  },
+  "og": {
+    "src": "/images/og/site.jpg",
+    "width": 2400,
+    "height": 1260
+  },
+  "email": "hi@minhhieu.design",
+  "phone": "+84 343 313 383",
+  "socials": [
+    [
+      "Linkedin",
+      "https://www.linkedin.com/in/ngo-mhieu/"
+    ],
+    [
+      "Instagram",
+      "https://www.instagram.com/ngo.mhieu/"
+    ],
+    [
+      "Dribbble",
+      "https://dribbble.com/ngo-mhieu"
+    ]
+  ],
+  "tags": [
+    {
+      "name": "Website",
+      "said": "websites"
+    },
+    {
+      "name": "Mobile App",
+      "said": "mobile apps"
+    },
+    {
+      "name": "UX Design",
+      "said": "UX design"
+    },
+    {
+      "name": "Brand Identity",
+      "said": "brand identity"
+    },
+    {
+      "name": "E-commerce",
+      "said": "online shops"
+    },
+    {
+      "name": "Webflow",
+      "said": "Webflow sites"
+    },
+    {
+      "name": "Logo",
+      "said": "logos"
+    }
+  ]
+}

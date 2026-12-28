@@ -635,7 +635,8 @@ export function WorkDetail({
                   ? {
                       aspectRatio: `${pic.img.width} / ${pic.img.height}`,
                       // Side by side: as wide as makes them equally tall
-                      flexGrow: pic.img.width / pic.img.height,
+                      // (×100: a sum under 1 wouldn't fill the row)
+                      flexGrow: (100 * pic.img.width) / pic.img.height,
                     }
                   : undefined
               }

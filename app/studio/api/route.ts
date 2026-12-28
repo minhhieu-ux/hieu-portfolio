@@ -2,9 +2,15 @@ import { APPS, PLAYS, SITES } from "@/lib/blocks";
 import { foreign, gate, isSetUp } from "@/lib/studio/auth";
 import { sizesOf } from "@/lib/clips";
 import { LIVE } from "@/lib/shots";
-import { check, checkAbout, checkGallery } from "@/lib/studio/check";
+import {
+  check,
+  checkAbout,
+  checkGallery,
+  checkSettings,
+} from "@/lib/studio/check";
 import {
   Clash,
+  FAVICON,
   OWN,
   ready,
   store,
@@ -27,10 +33,11 @@ export async function GET() {
   if (!ready()) return Response.json({ error: "setup" }, { status: 503 });
   try {
     const { texts, base } = await store().read();
-    return Response.json({
+    const all = {
       projects: JSON.parse(texts.projects),
       about: JSON.parse(texts.about),
       gallery: JSON.parse(texts.gallery),
+      settings: JSON.parse(texts.settings),
       base,
       local: store().local,
       locked: isSetUp(),
@@ -44,6 +51,9 @@ export async function GET() {
         title: s.title,
         src: s.image.src,
       })),
+    };
+    return Response.json(all, {
+      headers: { "cache-control": "private, no-store" },
     });
   } catch (e) {
     return fail(e);
@@ -71,13 +81,15 @@ export async function POST(request: Request) {
       projects?: unknown;
       about?: unknown;
       gallery?: unknown;
+      settings?: unknown;
       base?: string;
       files?: Files;
     };
     const { projects, errors: e1 } = check(body.projects);
     const { about, errors: e2 } = checkAbout(body.about);
     const { gallery, errors: e3 } = checkGallery(body.gallery);
-    const errors = [...e1, ...e2, ...e3];
+    const { settings, errors: e4 } = checkSettings(body.settings, projects);
+    const errors = [...e1, ...e2, ...e3, ...e4];
     if (errors.length)
       return Response.json({ error: errors.join("\n") }, { status: 400 });
     const before = await store().read();
@@ -87,34 +99,46 @@ export async function POST(request: Request) {
       projects: file(projects),
       about: file(about),
       gallery: file(gallery),
+      settings: file(settings),
     };
     const was = used(before.texts);
     const now = used(texts);
     const changed = Object.fromEntries(
       Object.entries(texts).filter(([n, t]) => t !== before.texts[n as Name]),
     );
+    const newIcon =
+      settings.icon.main !== JSON.parse(before.texts.settings).icon?.main;
     const add = Object.fromEntries(
       Object.entries(body.files ?? {}).filter(
-        ([p, id]) => OWN.test(p) && /^[0-9a-f]{40}$/.test(id) && now.has(p),
+        ([p, id]) =>
+          /^[0-9a-f]{40}$/.test(id) &&
+          ((OWN.test(p) && now.has(p)) || (p === FAVICON && newIcon)),
       ),
     );
     // Everything new has to have come with it, or the page would show a hole
-    const lost = [...now].filter((p) => !was.has(p) && !add[p]);
+    // (what an older draft uses may be there still, though no longer in use)
+    const lost: string[] = [];
+    for (const p of now)
+      if (!was.has(p) && !add[p] && !(await store().has(p))) lost.push(p);
     if (lost.length)
       return Response.json(
         { error: `Thiếu file, hãy tải lên lại:\n${lost.join("\n")}` },
         { status: 400 },
       );
     const drop = [...was].filter((p) => !now.has(p) && OWN.test(p));
-    const commit = await store().publish(
+    if (!Object.keys(changed).length)
+      return Response.json({
+        ...{ commit: "", base: before.base },
+        ...{ projects, about, gallery, settings },
+      });
+    const { commit, base } = await store().publish(
       changed,
       before.base,
       add,
       drop,
       `Update ${Object.keys(changed).join(", ")} from the studio`,
     );
-    const { base } = commit ? { base: null } : await store().read();
-    return Response.json({ commit, base, projects, about, gallery });
+    return Response.json({ commit, base, projects, about, gallery, settings });
   } catch (e) {
     return fail(e);
   }

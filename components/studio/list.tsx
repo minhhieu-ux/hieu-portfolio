@@ -5,7 +5,7 @@ import { missing } from "@/lib/studio/guide";
 import { showing, type Files, type Item } from "./api";
 import { move } from "./gallery";
 import { clash, useTones } from "./tone";
-import { bare, Icon } from "./ui";
+import { bare, Icon, wrong } from "./ui";
 
 export function List({
   items,
@@ -30,9 +30,10 @@ export function List({
 
   return (
     <>
-      <ol className="flex flex-col gap-1.5">
+      <ol className="flex flex-col gap-2">
         {items.map((item, i) => {
           const { p, id } = item;
+          const name = p.name || "Dự án chưa có tên";
           const lacks = missing(p);
           const at = live.indexOf(item);
           const note = at < 0 ? null : clash(row, at);
@@ -52,15 +53,16 @@ export function List({
                 if (held !== null) go(held, i);
                 setHeld(null);
               }}
-              className={`flex items-center gap-2 rounded-2xl bg-white p-2 sm:gap-3 ${held === i ? "opacity-40" : ""}`}
+              className={`flex items-center gap-2 rounded-xl bg-(--md-lowest) p-2 sm:gap-3 ${held === i ? "opacity-40" : ""}`}
             >
               <button
                 type="button"
+                data-open={id}
                 onClick={() => onOpen(id)}
-                className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-accent sm:gap-4"
+                className="m3-state flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left sm:gap-4"
               >
                 <span
-                  className="aspect-4/3 w-20 shrink-0 overflow-hidden rounded-lg bg-black/5 sm:w-28"
+                  className="aspect-4/3 w-20 shrink-0 overflow-hidden rounded-lg bg-(--md-container) sm:w-28"
                   style={{ backgroundColor: p.flat }}
                 >
                   {p.cover.desktop && (
@@ -74,38 +76,40 @@ export function List({
                   )}
                 </span>
                 <span className="flex min-w-0 flex-col gap-1">
-                  <span className="truncate text-[15px] font-medium group-hover:underline">
-                    {p.name || "Dự án chưa có tên"}
+                  <span className="truncate text-[16px] leading-6 tracking-[0.5px]">
+                    {name}
                   </span>
-                  <span className="truncate text-[12px] text-black/55">
+                  <span className="truncate text-[14px] leading-5 tracking-[0.25px] text-(--md-on-surface-variant)">
                     {[
                       p.year,
                       p.services[0],
-                      `${p.gallery.length} ảnh`,
+                      `${p.gallery.length} mục`,
                       p.cover.video && "có video",
                       tone &&
                         (tone.light < 0.35
-                          ? "đậm"
+                          ? "cover đậm"
                           : tone.light > 0.65
-                            ? "nhạt"
-                            : "vừa"),
+                            ? "cover nhạt"
+                            : "cover vừa"),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
-                  <span className="flex flex-wrap gap-x-3 text-[12px] font-medium text-[#b3361a] empty:hidden">
+                  <span
+                    className={`${wrong} flex flex-wrap gap-x-3 empty:hidden`}
+                  >
                     {changed.has(id) && <span>Vừa sửa</span>}
                     {!!lacks.length && <span>Thiếu {lacks.join(", ")}</span>}
                     {note && <span>{note}</span>}
                   </span>
                 </span>
               </button>
-              <label className="shrink-0">
-                <span className="sr-only">Vị trí của {p.name}</span>
+              <label className="relative shrink-0">
+                <span className="sr-only">Vị trí của {name}</span>
                 <select
                   value={i}
                   onChange={(e) => go(i, +e.target.value)}
-                  className="h-9 cursor-pointer rounded-lg bg-black/5 px-2 text-[13px] tabular-nums"
+                  className="h-10 cursor-pointer appearance-none rounded-lg border border-(--md-outline-variant) bg-transparent pr-9 pl-3 text-[14px] font-medium tabular-nums focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-(--md-secondary)"
                 >
                   {items.map((_, k) => (
                     <option key={k} value={k}>
@@ -113,13 +117,16 @@ export function List({
                     </option>
                   ))}
                 </select>
+                <span className="pointer-events-none absolute top-2.5 right-2 text-(--md-on-surface-variant)">
+                  <Icon name="chevron" />
+                </span>
               </label>
               <span className="hidden sm:flex">
                 <button
                   type="button"
                   className={bare}
                   disabled={!i}
-                  aria-label={`Đưa ${p.name} lên`}
+                  aria-label={`Đưa ${name} lên`}
                   onClick={() => go(i, i - 1)}
                 >
                   <Icon name="up" />
@@ -128,7 +135,7 @@ export function List({
                   type="button"
                   className={bare}
                   disabled={i === items.length - 1}
-                  aria-label={`Đưa ${p.name} xuống`}
+                  aria-label={`Đưa ${name} xuống`}
                   onClick={() => go(i, i + 1)}
                 >
                   <Icon name="down" />

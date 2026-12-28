@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 // Where the studio reads and writes. On the web: the site's own GitHub
@@ -12,6 +12,7 @@ export const CONTENT = {
   projects: "content/projects.json",
   about: "content/about.json",
   gallery: "content/gallery.json",
+  settings: "content/settings.json",
 } as const;
 export type Name = keyof typeof CONTENT;
 export type Texts = Record<Name, string>;
@@ -23,7 +24,9 @@ const every = <T>(of: (n: Name) => Promise<T>) =>
 /** Files the studio made (their names end in a fingerprint): the only ones it
  *  may write, or take away once nothing uses them. */
 export const OWN =
-  /^public\/(images\/work\/[a-z0-9-]+|images\/og|images\/shots|images\/about|videos\/covers|videos\/gallery|videos\/work)\/[a-z0-9-]+-[0-9a-f]{10}(-(1920|1280|960|800))?\.(webp|jpg|mp4)$/;
+  /^public\/(images\/work\/[a-z0-9-]+|images\/og|images\/shots|images\/about|images\/site|videos\/covers|videos\/gallery|videos\/work)\/[a-z0-9-]+-[0-9a-f]{10}(-(1920|1280|960|800))?\.(webp|jpg|mp4|svg|png)$/;
+/** The one file that keeps its name: made with every new icon. */
+export const FAVICON = "public/favicon.ico";
 const ID = /^[0-9a-f]{40}$/;
 
 export type Files = Record<string, string>; // path → blob
@@ -36,15 +39,27 @@ type Store = {
   put(bytes: Buffer): Promise<string>;
   blob(id: string): Promise<Buffer>;
   file(path: string): Promise<Buffer>;
+  has(path: string): Promise<boolean>;
   publish(
     texts: Partial<Texts>, // the changed ones
     base: string,
     add: Files,
     drop: string[],
     note: string,
-  ): Promise<string>;
+  ): Promise<{ commit: string; base: string }>; // the version it is then
   /** How far the site is in taking a change over. */
   status(commit: string): Promise<"wait" | "live" | "failed" | "unknown">;
+};
+
+// As git names a blob, so both stores speak of the same thing
+const nameOf = (b: Buffer) =>
+  createHash("sha1").update(`blob ${b.length}\0`).update(b).digest("hex");
+const baseWith = (base: string, texts: Partial<Texts>) => {
+  const was = base.split(".");
+  return NAMES.map((n, i) => {
+    const t = texts[n];
+    return t === undefined ? was[i] : nameOf(Buffer.from(t));
+  }).join(".");
 };
 
 // --- GitHub ----------------------------------------------------------------
@@ -64,7 +79,13 @@ async function gh<T>(url: string, method = "GET", body?: unknown): Promise<T> {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (res.status === 409 || res.status === 422) throw new Clash();
+  // (only moving the branch on can fail because someone else just did)
+  if (method === "PATCH" && (res.status === 409 || res.status === 422))
+    throw new Clash();
+  if (url === "git/trees" && res.status === 422)
+    throw new Error(
+      "GitHub không còn giữ file đã tải lên. Hãy tải lại ảnh, video mới thêm rồi đăng.",
+    );
   if (res.status === 401 || res.status === 403)
     throw new Error("GitHub không nhận khoá (hết hạn hoặc thiếu quyền).");
   if (!res.ok) throw new Error(`GitHub trả lỗi ${res.status}.`);
@@ -108,6 +129,11 @@ const github: Store = {
     );
     return blobOf(sha);
   },
+  has: (p) =>
+    gh(`contents/${p}?ref=${BRANCH}`).then(
+      () => true,
+      () => false,
+    ),
   async publish(texts, base, add, drop, note) {
     const head = await headOf();
     const [now, commit] = await Promise.all([
@@ -145,7 +171,7 @@ const github: Store = {
       parents: [head],
     });
     await gh(`git/refs/heads/${BRANCH}`, "PATCH", { sha: made.sha });
-    return made.sha;
+    return { commit: made.sha, base: baseWith(base, texts) };
   },
   async status(commit) {
     if (!ID.test(commit)) return "unknown";
@@ -164,9 +190,6 @@ const github: Store = {
 // along with the function on Vercel)
 const at = (...p: string[]) =>
   path.join(/* turbopackIgnore: true */ process.cwd(), ...p);
-// As git names a blob, so both stores speak of the same thing
-const nameOf = (b: Buffer) =>
-  createHash("sha1").update(`blob ${b.length}\0`).update(b).digest("hex");
 const local: Store = {
   local: true,
   async read() {
@@ -187,6 +210,11 @@ const local: Store = {
     return readFile(at(".studio", id));
   },
   file: (p) => readFile(at(p)),
+  has: (p) =>
+    access(at(p)).then(
+      () => true,
+      () => false,
+    ),
   async publish(texts, base, add, drop) {
     if ((await local.read()).base !== base) throw new Clash();
     for (const [p, id] of Object.entries(add)) {
@@ -201,7 +229,7 @@ const local: Store = {
       await mkdir(path.dirname(to), { recursive: true });
       await rename(at(p), to).catch(() => {});
     }
-    return "";
+    return { commit: "", base: baseWith(base, texts) };
   },
   status: async () => "live",
 };

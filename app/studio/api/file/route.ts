@@ -5,6 +5,8 @@ import { store } from "@/lib/studio/store";
 const TYPES: Record<string, string> = {
   webp: "image/webp",
   jpg: "image/jpeg",
+  png: "image/png",
+  svg: "image/svg+xml",
   mp4: "video/mp4",
 };
 export async function GET(request: Request) {
@@ -19,6 +21,9 @@ export async function GET(request: Request) {
       headers: {
         "content-type": type,
         "x-content-type-options": "nosniff",
+        // (an svg opened by itself runs nothing)
+        "content-security-policy":
+          "default-src 'none'; style-src 'unsafe-inline'; sandbox",
         "cache-control": "private, max-age=86400, immutable",
       },
     });

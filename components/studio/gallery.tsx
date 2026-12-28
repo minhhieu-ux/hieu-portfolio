@@ -7,6 +7,7 @@ import type { Entry } from "@/lib/work";
 import {
   playing,
   showing,
+  track,
   uploadImage,
   uploadVideo,
   videoSize,
@@ -14,7 +15,20 @@ import {
   type Files,
 } from "./api";
 import { GuideText } from "./guide-text";
-import { bare, Icon, primary, remove, Section } from "./ui";
+import {
+  badge,
+  bare,
+  chip,
+  Icon,
+  plainButton,
+  primary,
+  remove,
+  removed,
+  Section,
+  Select,
+  subtitle,
+  wrong,
+} from "./ui";
 
 type Part = Entry["gallery"][number];
 type Shown = Extract<Part, { img: unknown }>;
@@ -95,7 +109,6 @@ export function Gallery({
 
   const take = async (chosen: File[]) => {
     if (!chosen.length || busy) return;
-    if (!slug) return setErrors(["Đặt tên dự án trước rồi hãy thêm ảnh."]);
     const target = swap.current;
     swap.current = null;
     setErrors([]);
@@ -133,7 +146,7 @@ export function Gallery({
             // Two that share a row on the site share a frame here
             <li
               key={keyOf(row[0].pic)}
-              className={`grid overflow-hidden rounded-xl border ${row.length > 1 ? "gap-1 border-black sm:grid-cols-2" : "border-black/10"}`}
+              className={`grid overflow-hidden rounded-xl border ${row.length > 1 ? "gap-1 border-(--md-primary) sm:grid-cols-2" : "border-(--md-outline-variant)"}`}
             >
               {row.map(({ pic: g, k: i }) => (
                 <div
@@ -153,7 +166,7 @@ export function Gallery({
                   }}
                   className={`flex min-w-0 ${held === i ? "opacity-40" : ""}`}
                 >
-                  <div className="relative grid aspect-3/2 w-36 shrink-0 place-items-center overflow-hidden bg-black/5 sm:w-56">
+                  <div className="relative grid aspect-3/2 w-36 shrink-0 place-items-center overflow-hidden bg-(--md-container) sm:w-56">
                     {"img" in g ? (
                       // eslint-disable-next-line @next/next/no-img-element -- may not be on the site yet
                       <img
@@ -182,16 +195,19 @@ export function Gallery({
                           onPointerLeave={(e) => e.currentTarget.pause()}
                           className="absolute inset-0 size-full object-contain"
                         />
-                        <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-white px-2 py-0.5 text-[11px] font-medium">
-                          Video
-                        </span>
+                        <span className={badge}>Video</span>
                       </>
                     )}
                     <button
                       type="button"
                       className={remove}
-                      aria-label={`Gỡ ảnh ${i + 1}`}
-                      onClick={() => set((l) => l.filter((_, k) => k !== i))}
+                      aria-label={`Gỡ mục ${i + 1}`}
+                      onClick={() => {
+                        set((l) => l.filter((_, k) => k !== i));
+                        removed(`Đã gỡ mục ${i + 1}`, () =>
+                          set((l) => [...l.slice(0, i), g, ...l.slice(i)]),
+                        );
+                      }}
                     >
                       <Icon name="x" />
                     </button>
@@ -203,7 +219,7 @@ export function Gallery({
                           type="button"
                           aria-pressed={!!g.half}
                           data-half={i}
-                          className={`h-8 cursor-pointer rounded-lg px-2 text-[12px] font-medium ${g.half ? "bg-black text-white" : "bg-black/5 hover:bg-black/10"}`}
+                          className={chip}
                           onClick={() => {
                             set((l) =>
                               l.map((x, k) =>
@@ -222,13 +238,14 @@ export function Gallery({
                             );
                           }}
                         >
+                          {g.half && <Icon name="check" size={18} />}
                           Nửa hàng
                         </button>
                         <button
                           type="button"
                           disabled={!!busy}
                           aria-label={`Thay file ${i + 1}`}
-                          className="h-8 cursor-pointer rounded-lg px-2 text-[12px] font-medium hover:bg-black/5 disabled:opacity-30"
+                          className={plainButton}
                           onClick={() => {
                             swap.current = keyOf(g);
                             pick.current?.click();
@@ -259,7 +276,7 @@ export function Gallery({
                       </button>
                     </span>
                     {"img" in g && ((g.half && row.length < 2) || small(g)) && (
-                      <p className="w-full px-2 text-[12px] font-medium text-[#b3361a]">
+                      <p className={`${wrong} w-full px-2`}>
                         {[
                           g.half && row.length < 2 && "Chưa có cặp",
                           small(g) && `Ảnh nhỏ, rộng ${g.img.width} px`,
@@ -276,26 +293,23 @@ export function Gallery({
         </ol>
       )}
       {!!blocks.length && (
-        <label className="flex flex-wrap items-center gap-3 text-[13px]">
-          Thêm phần có sẵn chưa dùng
-          <select
-            value=""
-            onChange={(e) => {
-              const b = blocks[+e.target.value];
-              if (b) set((l) => [...l, b]);
-            }}
-            className="h-10 rounded-lg border border-black/10 bg-white px-3"
-          >
-            <option value="">Chọn…</option>
-            {blocks.map((b, i) => (
-              <option key={keyOf(b)} value={i}>
-                {labelOf(b)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label="Thêm phần có sẵn chưa dùng"
+          value=""
+          onChange={(v) => {
+            const b = v ? blocks[+v] : undefined;
+            if (b) set((l) => [...l, b]);
+          }}
+        >
+          <option value="">Chọn…</option>
+          {blocks.map((b, i) => (
+            <option key={keyOf(b)} value={i}>
+              {labelOf(b)}
+            </option>
+          ))}
+        </Select>
       )}
-      <div className="grid items-center gap-6 md:grid-cols-[1fr_auto] md:gap-8">
+      <div className="grid items-center gap-6 xl:grid-cols-[1fr_auto] xl:gap-8">
         <div
           onDragOver={(e) => {
             if (!e.dataTransfer.types.includes("Files")) return;
@@ -307,12 +321,16 @@ export function Gallery({
             if (!e.dataTransfer.files.length) return;
             e.preventDefault();
             setOver(false);
-            void take([...e.dataTransfer.files]);
+            swap.current = null;
+            void track(take([...e.dataTransfer.files]));
           }}
-          className={`grid min-h-36 place-items-center rounded-xl border border-dashed border-black/25 bg-black/[0.03] p-6 text-center ${over ? "ring-2 ring-accent" : ""}`}
+          className={`grid min-h-36 place-items-center rounded-xl border border-dashed border-(--md-outline) bg-(--md-low) p-6 text-center ${over ? "ring-3 ring-(--md-primary)" : ""}`}
         >
           <div className="flex flex-col items-center gap-3">
-            <p className="text-[13px] text-black/60" aria-live="polite">
+            <p
+              className="text-[14px] leading-5 text-(--md-on-surface-variant)"
+              aria-live="polite"
+            >
               {busy ||
                 "Kéo ảnh, video vào đây, nhiều file một lúc cũng được, hoặc"}
             </p>
@@ -336,26 +354,22 @@ export function Gallery({
             data-slot="gallery"
             accept={`${GUIDES.gallery.accept},${GUIDES.clip.accept}`}
             onChange={(e) => {
-              void take([...(e.target.files ?? [])]);
+              void track(take([...(e.target.files ?? [])]));
               e.target.value = "";
             }}
           />
         </div>
-        <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-[auto_auto] md:gap-8">
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-[auto_auto] xl:gap-8">
           {(["gallery", "clip"] as const).map((slot) => (
             <div key={slot} className="flex flex-col gap-3">
-              <h3 className="text-[15px] font-medium">{GUIDES[slot].title}</h3>
+              <h3 className={subtitle}>{GUIDES[slot].title}</h3>
               <GuideText slot={slot} />
             </div>
           ))}
         </div>
       </div>
       {errors.map((e) => (
-        <p
-          key={e}
-          role="alert"
-          className="text-[13px] font-medium text-[#b3361a]"
-        >
+        <p key={e} role="alert" className={wrong}>
           {e}
         </p>
       ))}

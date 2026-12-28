@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { api } from "./api";
-import { card, primary } from "./ui";
+import { card, primary, Text } from "./ui";
 
 export function Login({ onIn }: { onIn: () => void }) {
   const [error, setError] = useState("");
@@ -10,7 +10,7 @@ export function Login({ onIn }: { onIn: () => void }) {
   return (
     <Middle>
       <form
-        className="flex flex-col gap-4"
+        className="flex flex-col gap-6"
         onSubmit={async (e) => {
           e.preventDefault();
           const password = new FormData(e.currentTarget).get("password");
@@ -28,7 +28,7 @@ export function Login({ onIn }: { onIn: () => void }) {
           }
         }}
       >
-        <h1 className="text-[22px] font-medium">Studio</h1>
+        <h1 className="text-[24px] leading-8">Đăng nhập</h1>
         {/* (so a password manager knows what the password is for) */}
         <input
           name="username"
@@ -37,19 +37,19 @@ export function Login({ onIn }: { onIn: () => void }) {
           hidden
           readOnly
         />
-        <label className="flex flex-col gap-1.5 text-[13px] font-medium">
-          Mật khẩu
-          <input
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            autoFocus
-            className="h-11 rounded-lg border border-black/15 px-3 text-[16px] outline-none focus:border-black/50"
-          />
-        </label>
+        <Text
+          label="Mật khẩu"
+          bad={!!error}
+          input={{
+            name: "password",
+            type: "password",
+            autoComplete: "current-password",
+            required: true,
+            autoFocus: true,
+          }}
+        />
         {error && (
-          <p role="alert" className="text-[13px] font-medium text-[#b3361a]">
+          <p role="alert" className="text-[14px] leading-5 text-(--md-error)">
             {error}
           </p>
         )}
@@ -62,10 +62,20 @@ export function Login({ onIn }: { onIn: () => void }) {
 }
 
 export function Setup() {
+  // (only ever drawn in the browser, after asking the server)
+  if (["localhost", "127.0.0.1"].includes(location.hostname))
+    return (
+      <Middle>
+        <h1 className="text-[24px] leading-8">Studio đang khoá</h1>
+        <p className="mt-3 text-[14px] leading-[1.55] text-(--md-on-surface-variant)">
+          Tắt máy chủ đang chạy rồi mở lại bằng <b>npm run dev</b>.
+        </p>
+      </Middle>
+    );
   return (
     <Middle>
-      <h1 className="text-[22px] font-medium">Studio chưa được cài đặt</h1>
-      <p className="mt-3 text-[14px] leading-[1.55] text-black/70">
+      <h1 className="text-[24px] leading-8">Studio chưa được cài đặt</h1>
+      <p className="mt-3 text-[14px] leading-[1.55] text-(--md-on-surface-variant)">
         Trên Vercel, vào Settings → Environment Variables, thêm hai biến rồi
         deploy lại:
       </p>
@@ -86,7 +96,9 @@ export function Setup() {
 export function Middle({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-full place-items-center p-4">
-      <div className={`${card} w-full max-w-[400px]`}>{children}</div>
+      <div className={`${card} w-full max-w-[400px] rounded-[28px]! p-6!`}>
+        {children}
+      </div>
     </div>
   );
 }

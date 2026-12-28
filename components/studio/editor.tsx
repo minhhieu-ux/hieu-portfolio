@@ -6,27 +6,42 @@ import type { Entry } from "@/lib/work";
 import type { Block, Files } from "./api";
 import { Covers } from "./covers";
 import { Gallery, move } from "./gallery";
-import { bare, button, Field, Icon, quiet, Section, Text, Tick } from "./ui";
-
-export const box =
-  "w-full rounded-lg border border-black/10 bg-white px-3 py-2.5 text-[16px] leading-[1.45] sm:text-[14px] outline-none focus:border-black/40";
+import { Tags } from "./tags";
+import {
+  badLink,
+  bare,
+  danger,
+  Icon,
+  quiet,
+  removed,
+  Section,
+  Text,
+  Tick,
+} from "./ui";
 
 export function Editor({
   p,
   was,
+  others,
   files,
   blocks,
+  tags,
+  onNewTag,
   onChange,
   onRemove,
 }: {
   p: Entry;
   was?: string; // its name on the site
+  others: string[]; // the other projects' addresses
   files: Files;
   blocks: Block[];
+  tags: string[]; // all there are
+  onNewTag: (name: string) => void;
   onChange: (patch: (p: Entry) => Entry, files?: Files) => void;
   onRemove: () => void;
 }) {
   const slug = slugify(p.name);
+  const dir = slug.slice(0, 60) || "new"; // in its files' names
   const set = (part: Partial<Entry>) => onChange((q) => ({ ...q, ...part }));
   const lacks = missing({
     ...p,
@@ -43,10 +58,13 @@ export function Editor({
   return (
     <div className="flex flex-col gap-3">
       {!!lacks.length && (
-        <p className="rounded-2xl bg-[#ffe9df] px-4 py-3 text-[14px] leading-[1.5] sm:px-6">
+        <p className="rounded-xl bg-(--md-error-container) px-4 py-3 text-[14px] leading-5 text-(--md-on-error-container) sm:px-6">
           Còn thiếu: {lacks.join(", ")}. Đủ rồi mới đăng được.
         </p>
       )}
+
+      {/* (a new project may get its pictures before its name) */}
+      <Covers p={p} slug={dir} files={files} onChange={onChange} />
 
       <Section title="Thông tin">
         <div className="grid gap-5 md:grid-cols-2">
@@ -55,10 +73,14 @@ export function Editor({
             need
             value={p.name}
             onChange={(name) => set({ name })}
+            max={60}
             warn={
-              !!was &&
-              slugify(was) !== slug &&
-              `Địa chỉ đổi từ /${slugify(was)} sang /${slug || "…"}: link đã gửi trước đây sẽ hỏng.`
+              (!!slug &&
+                others.includes(slug) &&
+                "Trùng tên với dự án khác.") ||
+              (!!was &&
+                slugify(was) !== slug &&
+                `Địa chỉ đổi từ /${slugify(was)} sang /${slug || "…"}: link đã gửi trước đây sẽ hỏng.`)
             }
           />
           <Text
@@ -88,23 +110,18 @@ export function Editor({
             value={p.studio}
             onChange={(studio) => set({ studio })}
           />
-          <Field label="Năm" need>
-            {(id) => (
-              <input
-                id={id}
-                inputMode="numeric"
-                value={p.year ?? ""}
-                onChange={(e) =>
-                  set({
-                    year:
-                      +e.target.value.replace(/\D/g, "").slice(0, 4) ||
-                      undefined,
-                  })
-                }
-                className={box}
-              />
-            )}
-          </Field>
+          <Text
+            label="Năm"
+            need
+            input={{ inputMode: "numeric" }}
+            value={`${p.year ?? ""}`}
+            warn={
+              !!p.year && (p.year < 1991 || p.year > 2099) && "Năm chưa đúng"
+            }
+            onChange={(v) =>
+              set({ year: +v.replace(/\D/g, "").slice(0, 4) || undefined })
+            }
+          />
           <Text
             label="Services"
             need
@@ -117,10 +134,16 @@ export function Editor({
               `“${role}” là chức danh. Ghi việc đã làm, ví dụ Website Design.`
             }
           />
+          <div className="md:col-span-2">
+            <Tags
+              value={p.tags ?? []}
+              all={tags}
+              onNew={onNewTag}
+              onChange={(tags) => set({ tags })}
+            />
+          </div>
         </div>
       </Section>
-
-      <Covers p={p} slug={slug} files={files} onChange={onChange} />
 
       <Section title="Người tham gia">
         <datalist id="labels">
@@ -143,16 +166,15 @@ export function Editor({
             const put = (row: [string, string]) =>
               setCredits(credits.map((c, k) => (k === i ? row : c)));
             return (
-              <li key={i} className="flex flex-col gap-2">
+              <li key={i} className="flex flex-col gap-3">
                 <div className="flex items-center gap-1">
-                  <input
-                    aria-label={`Nhãn ${i + 1}`}
-                    placeholder="Nhãn, ví dụ Designer"
-                    list="labels"
-                    maxLength={40}
+                  <Text
+                    label="Nhãn"
+                    name={`Nhãn ${i + 1}`}
+                    className="flex-1"
+                    input={{ list: "labels", maxLength: 40 }}
                     value={label}
-                    onChange={(e) => put([e.target.value, names])}
-                    className={`${box} font-medium`}
+                    onChange={(v) => put([v, names])}
                   />
                   <button
                     type="button"
@@ -176,20 +198,23 @@ export function Editor({
                     type="button"
                     className={bare}
                     aria-label={`Gỡ ${label || "mục này"}`}
-                    onClick={() =>
-                      setCredits(credits.filter((_, k) => k !== i))
-                    }
+                    onClick={() => {
+                      setCredits(credits.filter((_, k) => k !== i));
+                      if (label || names)
+                        removed(`Đã gỡ “${label || "nhãn"}”`, () =>
+                          setCredits(credits),
+                        );
+                    }}
                   >
                     <Icon name="x" />
                   </button>
                 </div>
-                <textarea
-                  aria-label={`Tên của ${label || `nhãn ${i + 1}`}`}
-                  placeholder={"Mỗi dòng một tên"}
+                <Text
+                  label="Tên, mỗi dòng một người"
+                  name={`Tên của ${label || `nhãn ${i + 1}`}`}
                   rows={3}
                   value={names}
-                  onChange={(e) => put([label, e.target.value])}
-                  className={`${box}`}
+                  onChange={(v) => put([label, v])}
                 />
               </li>
             );
@@ -208,36 +233,34 @@ export function Editor({
         <Section title="Link demo">
           {demo.map(([label, url], i) => (
             <div key={i} className="flex items-center gap-2">
-              <input
-                aria-label="Tên link"
-                placeholder="Website"
+              <Text
+                label="Tên link"
+                className="w-2/5"
                 value={label}
-                className={`${box} max-w-40`}
-                onChange={(e) =>
-                  setDemo(
-                    demo.map((d, k) => (k === i ? [e.target.value, d[1]] : d)),
-                  )
+                onChange={(v) =>
+                  setDemo(demo.map((d, k) => (k === i ? [v, d[1]] : d)))
                 }
               />
-              <input
-                aria-label="Địa chỉ link"
-                placeholder="https://"
-                inputMode="url"
+              <Text
+                label="Địa chỉ"
+                name="Địa chỉ link"
+                className="flex-1"
+                input={{ inputMode: "url" }}
                 value={url}
-                className={box}
-                onChange={(e) =>
-                  setDemo(
-                    demo.map((d, k) =>
-                      k === i ? [d[0], e.target.value.trim()] : d,
-                    ),
-                  )
+                warn={badLink(url)}
+                onChange={(v) =>
+                  setDemo(demo.map((d, k) => (k === i ? [d[0], v.trim()] : d)))
                 }
               />
               <button
                 type="button"
                 className={bare}
                 aria-label="Gỡ link"
-                onClick={() => setDemo(demo.filter((_, k) => k !== i))}
+                onClick={() => {
+                  setDemo(demo.filter((_, k) => k !== i));
+                  if (label || url)
+                    removed(`Đã gỡ “${label || url}”`, () => setDemo(demo));
+                }}
               >
                 <Icon name="x" />
               </button>
@@ -254,16 +277,12 @@ export function Editor({
 
         <Section title="Màu">
           <div className="flex flex-col gap-5">
-            <Field label="Màu ở thanh dự án">
-              {(id) => (
-                <Colour
-                  id={id}
-                  value={p.tint}
-                  onChange={(tint) => set({ tint })}
-                />
-              )}
-            </Field>
-            <div className="flex flex-col gap-3">
+            <Colour
+              label="Màu ở thanh dự án"
+              value={p.tint}
+              onChange={(tint) => set({ tint })}
+            />
+            <div className="flex flex-col gap-4">
               <Tick
                 label="Cover là logo trên nền một màu"
                 checked={!!p.flat}
@@ -271,7 +290,7 @@ export function Editor({
               />
               {p.flat && (
                 <Colour
-                  id="flat"
+                  label="Màu nền"
                   value={p.flat}
                   onChange={(flat) => set({ flat })}
                 />
@@ -283,7 +302,7 @@ export function Editor({
 
       <Gallery
         p={p}
-        slug={slug}
+        slug={dir}
         files={files}
         blocks={blocks}
         onChange={onChange}
@@ -292,8 +311,9 @@ export function Editor({
       <button
         type="button"
         onClick={onRemove}
-        className={`${button} self-start bg-[#d92d20] text-white hover:bg-[#b42318]`}
+        className={`${danger} self-start`}
       >
+        <Icon name="delete" />
         Xoá dự án này
       </button>
     </div>
@@ -301,32 +321,31 @@ export function Editor({
 }
 
 function Colour({
-  id,
+  label,
   value,
   onChange,
 }: {
-  id: string;
+  label: string;
   value: string;
   onChange: (v: string) => void;
 }) {
   const good = /^#[0-9a-f]{6}$/i.test(value);
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-3">
       <input
         type="color"
-        aria-label="Chọn màu"
+        aria-label={`Chọn ${label.toLowerCase()}`}
         value={good ? value : "#868686"}
         onChange={(e) => onChange(e.target.value)}
-        className="h-10 w-14 shrink-0 cursor-pointer rounded-lg border border-black/10 bg-white p-1"
+        className="size-14 shrink-0 cursor-pointer rounded-sm border border-(--md-line) bg-transparent p-1.5"
       />
-      <input
-        id={id}
-        aria-label="Mã màu"
-        aria-invalid={!good}
+      <Text
+        label={label}
+        className="flex-1"
+        warn={!good && "Mã màu chưa đúng, ví dụ #fa5620"}
+        input={{ maxLength: 7 }}
         value={value}
-        maxLength={7}
-        onChange={(e) => onChange(e.target.value.trim())}
-        className={`${box} max-w-32 tabular-nums ${good ? "" : "border-[#b3361a]"}`}
+        onChange={(v) => onChange(v.trim())}
       />
     </div>
   );

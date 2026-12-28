@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { primary, quiet } from "./ui";
+import { plainButton, primary } from "./ui";
 
 // A picture or video that isn't the right shape: which part of it to keep. Only one of
 // the two directions has any room to move in.
@@ -52,10 +52,10 @@ export function Crop({
         e.preventDefault();
         onCancel();
       }}
-      className="m-auto w-[min(720px,calc(100vw-24px))] rounded-2xl bg-white p-4 text-black backdrop:bg-black/60 sm:p-6"
+      className="m3-dialog w-[min(720px,calc(100vw-24px))]"
     >
-      <h2 className="text-[18px] font-medium">Chọn phần giữ lại</h2>
-      <p className="mt-1 text-[13px] leading-[1.5] text-black/60">
+      <h2 className="text-[24px] leading-8">Chọn phần giữ lại</h2>
+      <p className="mt-2 text-[14px] leading-5 text-(--md-on-surface-variant)">
         File là {size.width}×{size.height}, chưa đúng {ratioName} nên phải cắt
         bớt. Kéo khung để chọn phần muốn giữ. Đẹp nhất là xuất lại đúng{" "}
         {ratioName} từ file gốc.
@@ -110,14 +110,14 @@ export function Crop({
         value={at}
         onChange={(e) => setAt(+e.target.value)}
         aria-label="Vị trí khung"
-        className="mt-4 w-full accent-[#14161a]"
+        className="mt-4 w-full"
       />
       <div className="mt-4 flex flex-wrap justify-end gap-2">
-        <button type="button" className={quiet} onClick={onCancel}>
+        <button type="button" className={plainButton} onClick={onCancel}>
           Huỷ
         </button>
         {onWhole && (
-          <button type="button" className={quiet} onClick={onWhole}>
+          <button type="button" className={plainButton} onClick={onWhole}>
             Giữ trọn trên nền màu
           </button>
         )}

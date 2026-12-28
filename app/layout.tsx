@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { settings } from "@/lib/settings";
 import { siteTitle, siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -25,10 +26,27 @@ const sixrow = localFont({
 
 export const metadata: Metadata = {
   title: siteTitle,
-  description: "Portfolio of Ngo Minh Hieu.",
-  // The link preview's picture is app/opengraph-image.jpg (2400×1260).
+  description: settings.description,
   metadataBase: new URL(siteUrl),
-  openGraph: { type: "website", siteName: "Minh Hiếu" },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: settings.icon.main },
+    ],
+    apple: settings.icon.apple,
+  },
+  openGraph: {
+    type: "website",
+    siteName: "Minh Hiếu",
+    images: [
+      {
+        url: settings.og.src,
+        width: settings.og.width,
+        height: settings.og.height,
+        alt: siteTitle,
+      },
+    ],
+  },
   twitter: { card: "summary_large_image" },
 };
 

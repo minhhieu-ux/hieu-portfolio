@@ -7,6 +7,7 @@ import {
   playing,
   showing,
   sizeOf,
+  track,
   uploadImage,
   uploadVideo,
   videoSize,
@@ -15,7 +16,7 @@ import {
 import { Crop } from "./crop";
 import { GuideText } from "./guide-text";
 import { toneOf } from "./tone";
-import { quiet, Section, Star } from "./ui";
+import { Icon, quiet, Section, small, Star, subtitle, wrong } from "./ui";
 
 type CoverSlot = keyof Cover;
 type Change = (patch: (p: Entry) => Entry, files?: Files) => void;
@@ -81,7 +82,6 @@ function CoverBox({
     if (!file) return;
     setError("");
     setNotes([]);
-    if (!slug) return setError("Đặt tên dự án trước rồi hãy thêm ảnh.");
     try {
       const size = await (slot === "video" ? videoSize(file) : sizeOf(file));
       const ratio = size.width / size.height;
@@ -164,7 +164,7 @@ function CoverBox({
   const fallback = slot !== "desktop" && !has && p.cover.desktop;
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <h3 className="text-[15px] font-medium">
+      <h3 className={subtitle}>
         {g.title}
         {slot === "desktop" && <Star />}
       </h3>
@@ -180,10 +180,10 @@ function CoverBox({
         onDrop={(e) => {
           e.preventDefault();
           setOver(false);
-          if (!busy) void take(e.dataTransfer.files[0]);
+          if (!busy) void track(take(e.dataTransfer.files[0]));
         }}
         aria-label={`${has ? "Thay" : "Chọn"} cover ${g.title}`}
-        className={`relative aspect-4/3 w-full cursor-pointer overflow-hidden rounded-xl bg-black/5 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${has ? "" : "border border-dashed border-black/25"} ${over ? "ring-2 ring-accent" : ""}`}
+        className={`relative aspect-4/3 w-full cursor-pointer overflow-hidden rounded-xl bg-(--md-container) text-[14px] ${has ? "" : "border border-dashed border-(--md-outline)"} ${over ? "ring-3 ring-(--md-primary)" : ""}`}
       >
         {slot === "video" && p.cover.video ? (
           <CoverVideo src={p.cover.video} files={files} />
@@ -199,7 +199,7 @@ function CoverBox({
         )}
         {(busy || !has) && (
           <span
-            className={`absolute inset-0 grid place-items-center p-4 text-center font-medium ${busy ? "bg-white/85" : ""}`}
+            className={`absolute inset-0 grid place-items-center p-4 text-center font-medium ${busy ? "bg-(--md-lowest)/85" : ""}`}
             aria-live="polite"
           >
             {busy ||
@@ -216,7 +216,7 @@ function CoverBox({
         hidden
         data-slot={slot}
         onChange={(e) => {
-          void take(e.target.files?.[0]);
+          void track(take(e.target.files?.[0]));
           e.target.value = "";
         }}
       />
@@ -250,18 +250,12 @@ function CoverBox({
         </div>
       )}
       {error && (
-        <p
-          role="alert"
-          className="text-[13px] leading-[1.45] font-medium text-[#b3361a]"
-        >
+        <p role="alert" className={wrong}>
           {error}
         </p>
       )}
       {notes.map((n, i) => (
-        <p
-          key={n}
-          className={`text-[12px] leading-[1.45] ${i ? "font-medium text-[#b3361a]" : "text-black/60"}`}
-        >
+        <p key={n} className={i ? wrong : small}>
           {n}
         </p>
       ))}
@@ -271,7 +265,7 @@ function CoverBox({
           file={crop.file}
           size={crop.size}
           onCancel={() => setCrop(null)}
-          onDone={(focus) => void send(crop.file, focus)}
+          onDone={(focus) => void track(send(crop.file, focus))}
         />
       )}
     </div>
@@ -316,9 +310,14 @@ function Previews({ p, files }: { p: Entry; files: Files }) {
     },
   ];
   return (
-    <div className="flex flex-col gap-3 border-t border-black/10 pt-5">
-      <h3 className="text-[15px] font-medium">Xem trước ở từng chỗ</h3>
-      <div className="grid grid-cols-2 items-start gap-4 sm:grid-cols-4">
+    <details className="group border-t border-(--md-outline-variant) pt-4">
+      <summary className="m3-button m3-state m3-text w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+        Xem trước ở từng chỗ
+        <span className="transition-transform group-open:rotate-180">
+          <Icon name="chevron" />
+        </span>
+      </summary>
+      <div className="mt-4 grid grid-cols-2 items-start gap-4 sm:grid-cols-4">
         {all.map(({ label, ratio, src, fit, title }) => (
           <figure key={label} className="flex flex-col gap-2">
             <div
@@ -336,12 +335,10 @@ function Previews({ p, files }: { p: Entry; files: Files }) {
                 </>
               )}
             </div>
-            <figcaption className="text-[12px] text-black/60">
-              {label}
-            </figcaption>
+            <figcaption className={small}>{label}</figcaption>
           </figure>
         ))}
       </div>
-    </div>
+    </details>
   );
 }

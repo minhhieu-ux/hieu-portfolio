@@ -8,6 +8,7 @@ import {
   playing,
   showing,
   sizeOf,
+  track,
   uid,
   uploadImage,
   uploadVideo,
@@ -19,7 +20,20 @@ import {
 import { add, COLUMNS, place, take as lift } from "./columns";
 import { Crop } from "./crop";
 import { GuideText } from "./guide-text";
-import { bare, Icon, primary, remove, Section } from "./ui";
+import {
+  badge,
+  bare,
+  Icon,
+  plainButton,
+  primary,
+  remove,
+  removed,
+  Section,
+  Select,
+  subtitle,
+  Text,
+  wrong,
+} from "./ui";
 
 type Size = { width: number; height: number };
 type Cut = { x: number; y: number } | "whole" | null; // null: not after all
@@ -168,7 +182,7 @@ export function Shots({
   return (
     <div className="flex flex-col gap-3">
       <Section title="Thêm ảnh, video">
-        <div className="grid items-center gap-6 md:grid-cols-[1fr_auto] md:gap-8">
+        <div className="grid items-center gap-6 xl:grid-cols-[1fr_auto] xl:gap-8">
           <div
             onDragOver={(e) => {
               if (!e.dataTransfer.types.includes("Files")) return;
@@ -180,12 +194,16 @@ export function Shots({
               if (!e.dataTransfer.files.length) return;
               e.preventDefault();
               setOver(false);
-              void take([...e.dataTransfer.files]);
+              swap.current = null;
+              void track(take([...e.dataTransfer.files]));
             }}
-            className={`grid min-h-36 place-items-center rounded-xl border border-dashed border-black/25 bg-black/[0.03] p-6 text-center ${over ? "ring-2 ring-accent" : ""}`}
+            className={`grid min-h-36 place-items-center rounded-xl border border-dashed border-(--md-outline) bg-(--md-low) p-6 text-center ${over ? "ring-3 ring-(--md-primary)" : ""}`}
           >
             <div className="flex flex-col items-center gap-3">
-              <p className="text-[13px] text-black/60" aria-live="polite">
+              <p
+                className="text-[14px] leading-5 text-(--md-on-surface-variant)"
+                aria-live="polite"
+              >
                 {busy || "Kéo ảnh, video vào đây, hoặc"}
               </p>
               <button
@@ -208,33 +226,27 @@ export function Shots({
               data-slot="shots"
               accept={`${GUIDES.shot.accept},${GUIDES.reel.accept}`}
               onChange={(e) => {
-                void take([...(e.target.files ?? [])]);
+                void track(take([...(e.target.files ?? [])]));
                 e.target.value = "";
               }}
             />
           </div>
-          <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-[auto_auto] md:gap-8">
+          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-[auto_auto] xl:gap-8">
             {(["shot", "reel"] as const).map((slot) => (
               <div key={slot} className="flex flex-col gap-3">
-                <h3 className="text-[15px] font-medium">
-                  {GUIDES[slot].title}
-                </h3>
+                <h3 className={subtitle}>{GUIDES[slot].title}</h3>
                 <GuideText slot={slot} />
               </div>
             ))}
           </div>
         </div>
         {errors.map((e) => (
-          <p
-            key={e}
-            role="alert"
-            className="text-[13px] font-medium text-[#b3361a]"
-          >
+          <p key={e} role="alert" className={wrong}>
             {e}
           </p>
         ))}
         {notes.map((n) => (
-          <p key={n} className="text-[13px] font-medium text-[#b3361a]">
+          <p key={n} className={wrong}>
             {n}
           </p>
         ))}
@@ -242,14 +254,14 @@ export function Shots({
 
       <Section title={`Tường ảnh (${items.length})`}>
         {/* The three columns of the Gallery on a wide screen */}
-        <div className="grid grid-cols-[repeat(3,minmax(210px,1fr))] gap-3 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 sm:max-md:-mx-6 sm:max-md:px-6">
+        <div className="grid grid-cols-[repeat(3,minmax(232px,1fr))] gap-3 -mx-4 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6">
           {Array.from({ length: COLUMNS }, (_, c) => (
             <ol
               key={c}
               aria-label={`Cột ${c + 1}`}
               className="flex min-w-0 flex-col gap-3"
             >
-              <li className="text-[13px] font-medium">Cột {c + 1}</li>
+              <li className={subtitle}>Cột {c + 1}</li>
               {items.map((o, i) => {
                 if (i % COLUMNS !== c) return null;
                 const { s, id } = o;
@@ -264,6 +276,9 @@ export function Shots({
                     key={id}
                     draggable
                     onDragStart={(e) => {
+                      // (a drag in a field selects its text)
+                      if (document.activeElement instanceof HTMLInputElement)
+                        return e.preventDefault();
                       setHeld(i);
                       e.dataTransfer.effectAllowed = "move";
                     }}
@@ -275,10 +290,10 @@ export function Shots({
                       onItems((all) => place(all, held, i));
                       setHeld(null);
                     }}
-                    className={`flex flex-col overflow-hidden rounded-xl border border-black/10 ${held === i ? "opacity-40" : ""}`}
+                    className={`flex flex-col overflow-hidden rounded-xl border border-(--md-outline-variant) ${held === i ? "opacity-40" : ""}`}
                   >
                     <div
-                      className="relative grid aspect-4/3 place-items-center overflow-hidden bg-black/5"
+                      className="relative grid aspect-4/3 place-items-center overflow-hidden bg-(--md-container)"
                       style={{ backgroundColor: video?.bg }}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element -- may not be on the site yet */}
@@ -309,34 +324,41 @@ export function Shots({
                         />
                       )}
                       {(live || video) && (
-                        <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-white px-2 py-0.5 text-[11px] font-medium">
+                        <span className={badge}>
                           {live ? "Màn hình động" : "Video"}
                         </span>
                       )}
                       <button
                         type="button"
                         aria-label={`Gỡ ${s.title || "thẻ này"}`}
-                        onClick={() => onItems((l) => lift(l, i))}
+                        onClick={() => {
+                          onItems((l) => lift(l, i));
+                          removed(`Đã gỡ “${s.title || "thẻ này"}”`, () =>
+                            // (each back in its place, as it is by now)
+                            onItems((l) => [
+                              ...items.map(
+                                (o) => l.find((n) => n.id === o.id) ?? o,
+                              ),
+                              ...l.filter(
+                                (n) => !items.some((o) => o.id === n.id),
+                              ),
+                            ]),
+                          );
+                        }}
                         className={remove}
                       >
                         <Icon name="x" />
                       </button>
                     </div>
-                    <div className="flex flex-col gap-1 p-2">
-                      <label className="flex items-baseline gap-2 px-1 text-[12px]">
-                        <span className="text-black/50">Alt</span>
-                        <input
-                          value={s.title}
-                          onChange={(e) =>
-                            edit(id, (q) => ({ ...q, title: e.target.value }))
-                          }
-                          className={`w-full min-w-0 border-b bg-transparent py-1 text-[16px] outline-none focus:border-black/40 sm:text-[13px] ${s.title.trim() ? "border-transparent hover:border-black/15" : "border-[#b3361a]"}`}
-                        />
-                      </label>
+                    <div className="flex flex-col gap-2 p-3 pt-4">
+                      <Text
+                        label="Alt"
+                        bad={!s.title.trim()}
+                        value={s.title}
+                        onChange={(title) => edit(id, (q) => ({ ...q, title }))}
+                      />
                       {beside && (
-                        <p className="px-1 text-[12px] font-medium text-[#b3361a]">
-                          Hai video cạnh nhau
-                        </p>
+                        <p className={`${wrong} px-1`}>Hai video cạnh nhau</p>
                       )}
                       <div className="flex flex-wrap items-center gap-0.5">
                         {video && !video.full && (
@@ -355,14 +377,14 @@ export function Shots({
                                   : q,
                               )
                             }
-                            className="h-8 w-9 cursor-pointer rounded-md bg-transparent"
+                            className="size-10 cursor-pointer rounded-md bg-transparent p-1"
                           />
                         )}
                         {!live && (
                           <button
                             type="button"
                             disabled={!!busy}
-                            className="h-9 cursor-pointer rounded-lg px-2 text-[12px] font-medium hover:bg-black/5 disabled:opacity-30"
+                            className={plainButton}
                             aria-label={`Thay file thẻ ${i + 1}`}
                             onClick={() => {
                               swap.current = id;
@@ -407,28 +429,25 @@ export function Shots({
           ))}
         </div>
         {!!free.length && (
-          <label className="flex flex-wrap items-center gap-3 text-[13px]">
-            Đưa màn hình động trở lại
-            <select
-              value=""
-              onChange={(e) => {
-                const l = free.find((x) => x.live === e.target.value);
-                if (l)
-                  onItems((all) => [
-                    ...all,
-                    { id: uid(), s: { live: l.live, title: l.title } },
-                  ]);
-              }}
-              className="h-10 rounded-lg border border-black/10 bg-white px-3"
-            >
-              <option value="">Chọn…</option>
-              {free.map((l) => (
-                <option key={l.live} value={l.live}>
-                  {l.title}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            label="Đưa màn hình động trở lại"
+            value=""
+            onChange={(v) => {
+              const l = free.find((x) => x.live === v);
+              if (l)
+                onItems((all) => [
+                  ...all,
+                  { id: uid(), s: { live: l.live, title: l.title } },
+                ]);
+            }}
+          >
+            <option value="">Chọn…</option>
+            {free.map((l) => (
+              <option key={l.live} value={l.live}>
+                {l.title}
+              </option>
+            ))}
+          </Select>
         )}
       </Section>
       {crop && (

@@ -1,10 +1,10 @@
 import { foreign, gate } from "@/lib/studio/auth";
 import { UPLOAD_MAX, type ImageSlot } from "@/lib/studio/guide";
-import { makeImage, takeVideo } from "@/lib/studio/media";
+import { makeIcon, makeImage, takeVideo } from "@/lib/studio/media";
 import { store } from "@/lib/studio/store";
 
 // One file, as the request's body; what it's for, in the address.
-const IMAGES = ["desktop", "gallery", "shot", "poster", "portrait"];
+const IMAGES = ["desktop", "gallery", "shot", "poster", "portrait", "share"];
 const FILMS = { video: "covers", reel: "gallery", clip: "work" } as const;
 
 export async function POST(request: Request) {
@@ -28,6 +28,13 @@ export async function POST(request: Request) {
         q.get("size") ?? "",
       );
       return Response.json({ files: { [path]: await store().put(data) } });
+    }
+    if (slot === "icon") {
+      const { icon, files } = await makeIcon(data);
+      const ids = await Promise.all(
+        files.map(async ([p, b]) => [p, await store().put(b)]),
+      );
+      return Response.json({ icon, files: Object.fromEntries(ids) });
     }
     if (!IMAGES.includes(slot)) throw new Error("Sai loại ảnh.");
     const part = (k: string) => {

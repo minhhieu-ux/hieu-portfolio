@@ -1,4 +1,4 @@
-import { about } from "@/lib/about";
+import { settings } from "@/lib/settings";
 
 // Single source of truth for the site map.
 // Names follow the "UI Design" page in Figma (Web - VOL 2).
@@ -9,11 +9,11 @@ export const navItems = [
 ] as const;
 
 /** The browser tab's title on every page but a project's. */
-export const siteTitle = "Hiếu - Digital Creative Designer";
+export const siteTitle = settings.title;
 /** On a project: "InfiLogis - Hiếu". */
-export const titleOf = (name: string) => `${name} - Hiếu`;
+export const titleOf = (name: string) => `${name} - ${settings.name}`;
 export const siteUrl = "https://www.minhhieu.design";
-export const { email, phone } = about;
+export const { email, phone } = settings;
 
 // "All project" on Work (bottom right): every project (Figma 69:3939).
 export const allProjects = "/all";
@@ -26,6 +26,6 @@ export const isActive = (href: string, pathname: string) =>
     : pathname === href || pathname.startsWith(`${href}/`);
 
 // The social profiles.
-export const socials: { name: string; href?: string }[] = about.socials.map(
+export const socials: { name: string; href?: string }[] = settings.socials.map(
   ([name, href]) => ({ name, href }),
 );

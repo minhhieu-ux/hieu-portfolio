@@ -1,9 +1,9 @@
 import data from "@/content/about.json";
 import type { Img } from "@/lib/work";
 
-// About's words, portrait and links: content/about.json, edited in the studio
-// (docs/STUDIO.md). The email, phone and profiles show elsewhere on the site
-// too (lib/site.ts).
+// About's words and portrait: content/about.json, edited in the studio
+// (docs/STUDIO.md). Its email, phone and profiles are the whole site's
+// (lib/settings.ts).
 export type About = {
   portrait: Img;
   /** One entry a line: the line breaks on wide screens. */
@@ -14,9 +14,6 @@ export type About = {
   clientsMore?: string;
   experience: [name: string, years: string, url?: string][];
   capabilities: string[];
-  email: string;
-  phone: string;
-  socials: [name: string, url: string][];
 };
 
 export const about = data as unknown as About;

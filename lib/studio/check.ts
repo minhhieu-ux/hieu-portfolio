@@ -1,7 +1,9 @@
 import { APPS, PLAYS, SITES } from "@/lib/blocks";
 import { slugify } from "@/lib/slug";
 import type { About } from "@/lib/about";
+import type { Settings, Tag } from "@/lib/settings";
 import { LIVE, type ShotEntry } from "@/lib/shots";
+import { plain } from "@/lib/tags";
 import { missing, SHOTS_MIN } from "./guide";
 import type { Entry, Img } from "@/lib/work";
 
@@ -19,16 +21,35 @@ const TAKEN = [
   "images",
   "videos",
   "api",
+  "robots",
+  "sitemap",
+  "index",
+  "404",
+  "500",
 ];
 
 type Loose = Record<string, unknown>;
 const obj = (v: unknown): Loose =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Loose) : {};
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-const text = (v: unknown, max: number) =>
-  typeof v === "string" ? v.trim().slice(0, max) || undefined : undefined;
-const colour = (v: unknown) =>
-  typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined;
+// Too long, or half a letter (an emoji cut in two stops the build), is said,
+// never cut or changed on the quiet.
+const reader = (errors: string[], who: string) => ({
+  text(v: unknown, max: number) {
+    if (typeof v !== "string") return undefined;
+    const t = v.replace(/\p{Surrogate}/gu, "").trim();
+    if (t.length > max)
+      errors.push(
+        `${who}: “${[...t].slice(0, 24).join("")}…” dài ${t.length} ký tự, tối đa ${max}`,
+      );
+    return t || undefined;
+  },
+  colour(v: unknown) {
+    if (typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v)) return v;
+    if (v) errors.push(`${who}: màu “${String(v)}” chưa đúng, ví dụ #fa5620`);
+    return undefined;
+  },
+});
 const file = (v: unknown, start: "/images/" | "/videos/") =>
   typeof v === "string" &&
   v.startsWith(start) &&
@@ -57,8 +78,11 @@ export function check(input: unknown): { projects: Entry[]; errors: string[] } {
   const slugs = new Set<string>();
   const projects = list(input).map((raw, i) => {
     const p = obj(raw);
+    const who =
+      (typeof p.name === "string" && p.name.trim().slice(0, 40)) ||
+      `Dự án số ${i + 1}`;
+    const { text, colour } = reader(errors, who);
     const name = text(p.name, 60) ?? "";
-    const who = name || `Dự án số ${i + 1}`;
     const slug = slugify(name);
     if (!slug) errors.push(`${who}: chưa có tên`);
     else if (TAKEN.includes(slug))
@@ -83,6 +107,13 @@ export function check(input: unknown): { projects: Entry[]; errors: string[] } {
       services: list(p.services)
         .map((s) => text(s, 60))
         .filter((s) => s !== undefined),
+      tags: [
+        ...new Set(
+          list(p.tags)
+            .map((s) => text(s, 30))
+            .filter((s) => s !== undefined),
+        ),
+      ],
       credits: (() => {
         const c = list(p.credits).flatMap((x): [string, string][] => {
           const [label, names] = list(x);
@@ -146,14 +177,10 @@ export function check(input: unknown): { projects: Entry[]; errors: string[] } {
   return { projects, errors };
 }
 
-const link = (v: unknown) => {
-  const u = text(v, 400);
-  return u && /^https?:\/\/[^\s"<>]+$/.test(u) ? u : undefined;
-};
-const lines = (v: unknown) =>
-  list(v)
-    .map((l) => text(l, 120))
-    .filter((l) => l !== undefined);
+const link = (v: unknown) =>
+  typeof v === "string" && /^https?:\/\/[^\s"<>]+$/.test(v.trim())
+    ? v.trim()
+    : undefined;
 
 export function checkAbout(input: unknown): {
   about: About;
@@ -161,6 +188,11 @@ export function checkAbout(input: unknown): {
 } {
   const errors: string[] = [];
   const a = obj(input);
+  const { text } = reader(errors, "About");
+  const lines = (v: unknown) =>
+    list(v)
+      .map((l) => text(l, 120))
+      .filter((l) => l !== undefined);
   const need = <T>(v: T | undefined, what: string) => {
     if (!v || (Array.isArray(v) && !v.length))
       errors.push(`About: thiếu ${what}`);
@@ -188,20 +220,7 @@ export function checkAbout(input: unknown): {
       },
     ),
     capabilities: need(lines(a.capabilities), "Capabilities"),
-    email: need(text(a.email, 100), "email"),
-    phone: need(text(a.phone, 40), "số điện thoại"),
-    socials: rows(a.socials, "mạng xã hội").map(
-      ([name, url]): [string, string] => {
-        if (!link(url))
-          errors.push(`About: link của ${name} cần bắt đầu bằng https://`);
-        return [name, url];
-      },
-    ),
   });
-  if (about.email && !/^[^\s@"<>]+@[^\s@"<>]+\.[a-z]+$/i.test(about.email))
-    errors.push("About: email chưa đúng");
-  if (about.phone && !/^[+\d][\d\s().-]+$/.test(about.phone))
-    errors.push("About: số điện thoại chỉ gồm số");
   return { about, errors };
 }
 
@@ -213,6 +232,7 @@ export function checkGallery(input: unknown): {
   const seen = new Set<string>();
   const gallery = list(input).flatMap((raw, i): ShotEntry[] => {
     const s = obj(raw);
+    const { text, colour } = reader(errors, "Gallery");
     const title = text(s.title, 80) ?? "";
     if (!title)
       errors.push(
@@ -243,4 +263,57 @@ export function checkGallery(input: unknown): {
       `Gallery cần ít nhất ${SHOTS_MIN} thẻ để tường ảnh kín màn hình`,
     );
   return { gallery, errors };
+}
+
+export function checkSettings(
+  input: unknown,
+  projects: Entry[],
+): { settings: Settings; errors: string[] } {
+  const errors: string[] = [];
+  const s = obj(input);
+  const { text } = reader(errors, "Settings");
+  const need = <T>(v: T | undefined, what: string) => {
+    if (!v) errors.push(`Settings: thiếu ${what}`);
+    return v as T;
+  };
+  const icon = obj(s.icon);
+  const tags: Tag[] = [];
+  const add = (name: string | undefined, said?: string) => {
+    if (name && !tags.some((t) => plain(t.name) === plain(name)))
+      tags.push(tidy({ name, said }));
+  };
+  for (const t of list(s.tags).map(obj))
+    add(text(t.name, 30), text(t.said, 40));
+  // (whatever a project is tagged with is a tag)
+  for (const p of projects) p.tags.forEach((t) => add(t));
+  const settings: Settings = {
+    title: need(text(s.title, 100), "title"),
+    name: need(text(s.name, 40), "tên sau tên dự án"),
+    description: need(text(s.description, 300), "mô tả"),
+    icon: {
+      main: need(file(icon.main, "/images/"), "favicon"),
+      apple: need(file(icon.apple, "/images/"), "favicon"),
+    },
+    og: need(img(s.og), "ảnh khi gửi link"),
+    email: need(text(s.email, 100), "email"),
+    phone: need(text(s.phone, 40), "số điện thoại"),
+    socials: list(s.socials).flatMap((r): [string, string][] => {
+      const [name, url] = list(r).map((x) => text(x, 400));
+      if (!name && !url) return [];
+      if (!name || !link(url))
+        errors.push(
+          `Settings: ${name ?? url} cần đủ tên và link bắt đầu bằng https://`,
+        );
+      return [[name ?? "", url ?? ""]];
+    }),
+    tags,
+  };
+  if (
+    settings.email &&
+    !/^[^\s@"<>]+@[^\s@"<>]+\.[a-z]+$/i.test(settings.email)
+  )
+    errors.push("Settings: email chưa đúng");
+  if (settings.phone && !/^[+\d][\d\s().-]+$/.test(settings.phone))
+    errors.push("Settings: số điện thoại chỉ gồm số");
+  return { settings, errors };
 }

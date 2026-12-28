@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MOTION_OK } from "@/lib/gsap";
+import { settings } from "@/lib/settings";
+import { countTags, plain } from "@/lib/tags";
 import { projects, type Project } from "@/lib/work";
 
 // The search over the foot of All projects, and of Work's list on phones and
@@ -11,41 +13,23 @@ import { projects, type Project } from "@/lib/work";
 // offers the kinds of work there are, each with how many, so there's nothing
 // to type; typing narrows the list as you go, by name, client, kind or year.
 
-// "Orée" is found by "oree", "Virical" by "app design": accents and case
-// don't count, and every word has to be somewhere in the project.
-const plain = (s: string) =>
-  s.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "d").toLowerCase();
+// The kinds on offer, as the projects are tagged.
+const KINDS = countTags(settings.tags, projects).filter(({ n }) => n > 0);
 
+/** A tag finds the projects that have it, as many as its button says.
+ *  Anything else: every word has to be somewhere in the project ("Virical" is
+ *  found by "app design"). */
 export const matches = (p: Project, query: string) => {
+  const q = plain(query.trim());
+  const kind = KINDS.find(({ name }) => plain(name) === q);
+  if (kind) return p.tags.includes(kind.name);
   const text = plain(
-    [p.name, p.client, p.year, p.studio, ...p.services]
+    [p.name, p.client, p.year, p.studio, ...p.services, ...p.tags]
       .filter(Boolean)
       .join(" "),
   );
-  return plain(query)
-    .split(/\s+/)
-    .every((word) => text.includes(word));
+  return q.split(/\s+/).every((word) => text.includes(word));
 };
-
-// The kinds on offer, as said in the bar at rest. Counted by the search
-// itself, so a number is what a tap gives.
-const KINDS = (
-  [
-    ["Website", "websites"],
-    ["Mobile App", "mobile apps"],
-    ["UX Design", "UX design"],
-    ["Brand Identity", "brand identity"],
-    ["E-commerce", "online shops"],
-    ["Webflow", "Webflow sites"],
-    ["Logo", "logos"],
-  ] as const
-)
-  .map(([kind, said]) => ({
-    kind,
-    said,
-    n: projects.filter((p) => matches(p, kind)).length,
-  }))
-  .filter(({ n }) => n > 0);
 
 /** "I want to see" and a kind of work, the next one rolling in every few
  *  seconds (it stays on the first with reduced motion). `still`: out of
@@ -69,7 +53,7 @@ function Wish({ still }: { still: boolean }) {
         key={i}
         className="motion-safe:animate-[word-in_0.6s_cubic-bezier(0.22,1,0.36,1)]"
       >
-        {KINDS[i].said}
+        {KINDS[i].said || KINDS[i].name}
       </span>
       <svg
         width="18"
@@ -197,7 +181,7 @@ export function WorkSearch({
         aria-label="Kinds of work"
         className="group pointer-events-none absolute bottom-[66px] left-1/2 m-0 flex w-full -translate-x-1/2 list-none gap-1.5 p-0 max-lg:overflow-x-auto max-lg:overscroll-x-contain max-lg:px-[max(35px,calc(50%-240px))] max-lg:[scrollbar-width:none] data-on:pointer-events-auto lg:flex-wrap lg:bottom-[calc(max(44px,var(--u)*50)+var(--u)*24)] lg:w-[max(480px,calc(var(--u)*480))] lg:justify-center lg:max-w-none"
       >
-        {KINDS.map(({ kind, n }, i) => {
+        {KINDS.map(({ name: kind, n }, i) => {
           const on = value === kind;
           return (
             <li
@@ -231,7 +215,7 @@ export function WorkSearch({
         }}
         className="pointer-events-auto absolute bottom-2 left-1/2 flex h-12.5 w-[calc(100%-70px)] max-w-[480px] -translate-x-1/2 items-center overflow-clip rounded-card glass [corner-shape:squircle] lg:focus-within:bg-white/70 transition-colors duration-200 lg:bottom-[calc(var(--u)*16)] lg:h-[max(44px,calc(var(--u)*50))] lg:w-[max(290px,calc(var(--u)*440))] lg:max-w-none"
       >
-        {!value && !typing && <Wish still={still} />}
+        {!value && !typing && !!KINDS.length && <Wish still={still} />}
         {/* 16 drawn at 14: under 16, iOS zooms the page in on focus */}
         <input
           ref={input}

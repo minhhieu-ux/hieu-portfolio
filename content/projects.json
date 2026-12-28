@@ -10,6 +10,9 @@
       "Framer",
       "Responsive"
     ],
+    "tags": [
+      "Website"
+    ],
     "credits": [
       [
         "Art Direction",
@@ -114,6 +117,10 @@
       "Packaging",
       "Poster"
     ],
+    "tags": [
+      "Brand Identity",
+      "Logo"
+    ],
     "credits": [
       [
         "Designer",
@@ -206,6 +213,115 @@
     ]
   },
   {
+    "name": "InfiLogis",
+    "short": "A website for an e-commerce order, warehouse and transport platform",
+    "intro": "A website for InfiLogis, an order, warehouse and transport platform for e-commerce. One modular system, with a photo grid that shifts in and out of focus, carries every page from desktop to mobile.",
+    "client": "InfiLogis",
+    "year": 2024,
+    "services": [
+      "Website Design",
+      "Design System",
+      "Responsive"
+    ],
+    "tags": [
+      "Website"
+    ],
+    "credits": [
+      [
+        "Art Direction",
+        "Minh Hiếu"
+      ],
+      [
+        "Designer",
+        "Minh Hiếu\nLinh Hoàng"
+      ]
+    ],
+    "cover": {
+      "desktop": {
+        "src": "/images/work/infilogis/cover.webp",
+        "width": 2400,
+        "height": 1800
+      }
+    },
+    "tint": "#f04523",
+    "og": "/images/og/infilogis.jpg",
+    "gallery": [
+      {
+        "site": "infilogis"
+      },
+      {
+        "img": {
+          "src": "/images/work/infilogis/01.webp",
+          "width": 2400,
+          "height": 1150
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/infilogis/03.webp",
+          "width": 2400,
+          "height": 1500
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/infilogis/06.webp",
+          "width": 2400,
+          "height": 2908
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/infilogis/05.webp",
+          "width": 2400,
+          "height": 1600
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/infilogis/21.webp",
+          "width": 2400,
+          "height": 1800
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/infilogis/02.webp",
+          "width": 2400,
+          "height": 4608
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/infilogis/09.webp",
+          "width": 2400,
+          "height": 1760
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/infilogis/13.webp",
+          "width": 2400,
+          "height": 1412
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/infilogis/17.webp",
+          "width": 2400,
+          "height": 2180
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/infilogis/11.webp",
+          "width": 2400,
+          "height": 1525
+        }
+      }
+    ]
+  },
+  {
     "name": "Our Moments",
     "short": "A card game that helps couples and families really talk",
     "intro": "A card game that helps couples and families talk. Draw a question, record the answer, and let AI write a new deck for the two of you.",
@@ -215,6 +331,10 @@
       "Mobile App",
       "UX Design",
       "UI Design"
+    ],
+    "tags": [
+      "Mobile App",
+      "UX Design"
     ],
     "credits": [
       [
@@ -281,6 +401,84 @@
     ]
   },
   {
+    "name": "Anime App",
+    "short": "An app for finding your next anime, one swipe at a time",
+    "intro": "An app for finding your next anime. Swipe through titles like a deck of cards, keep the ones you love in a library, and pick up where you left off.",
+    "client": "Private client, Morocco",
+    "year": 2025,
+    "services": [
+      "Mobile App",
+      "UI Design",
+      "Prototype"
+    ],
+    "tags": [
+      "Mobile App"
+    ],
+    "credits": [
+      [
+        "Designer",
+        "Minh Hiếu"
+      ]
+    ],
+    "cover": {
+      "desktop": {
+        "src": "/images/work/anime-app/cover.webp",
+        "width": 2336,
+        "height": 1752
+      }
+    },
+    "tint": "#3b36c9",
+    "flat": "#222231",
+    "og": "/images/og/anime-app.jpg",
+    "gallery": [
+      {
+        "app": "anime"
+      },
+      {
+        "img": {
+          "src": "/images/work/anime-app/02.webp",
+          "width": 2400,
+          "height": 2182
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/anime-app/10.webp",
+          "width": 2400,
+          "height": 1704
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/anime-app/01.webp",
+          "width": 2400,
+          "height": 1708
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/anime-app/04.webp",
+          "width": 2400,
+          "height": 2182
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/anime-app/05.webp",
+          "width": 2400,
+          "height": 1708
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/anime-app/03.webp",
+          "width": 2400,
+          "height": 2014
+        }
+      }
+    ]
+  },
+  {
     "name": "Arctos",
     "short": "A Shopify theme by Bearplus that flexes around any brand",
     "intro": "A Shopify theme by Bearplus, built to flex around any brand and shown here on a streetwear store from the northern wilderness. I looked after the design system, designed components, sections and pages with the team, and helped set up the theme's settings, so merchants can make it their own without code.",
@@ -293,6 +491,9 @@
       "Components & Sections",
       "Page Design",
       "Theme Settings"
+    ],
+    "tags": [
+      "E-commerce"
     ],
     "credits": [
       [
@@ -413,6 +614,9 @@
       "UI Design",
       "User Flow"
     ],
+    "tags": [
+      "Mobile App"
+    ],
     "credits": [
       [
         "Designer",
@@ -493,6 +697,9 @@
       "Website Design",
       "Responsive",
       "3D Direction"
+    ],
+    "tags": [
+      "Website"
     ],
     "credits": [
       [
@@ -575,6 +782,9 @@
       "Heuristic Evaluation",
       "Usability Testing",
       "User Flow"
+    ],
+    "tags": [
+      "UX Design"
     ],
     "credits": [
       [
@@ -692,6 +902,10 @@
     "services": [
       "Website Design",
       "Responsive",
+      "Webflow"
+    ],
+    "tags": [
+      "Website",
       "Webflow"
     ],
     "credits": [
@@ -818,6 +1032,9 @@
       "Website Design",
       "Responsive"
     ],
+    "tags": [
+      "Website"
+    ],
     "credits": [
       [
         "Designer",
@@ -920,6 +1137,9 @@
       "UI Design",
       "Design System"
     ],
+    "tags": [
+      "Mobile App"
+    ],
     "credits": [
       [
         "Designer",
@@ -998,81 +1218,6 @@
     ]
   },
   {
-    "name": "Anime App",
-    "short": "An app for finding your next anime, one swipe at a time",
-    "intro": "An app for finding your next anime. Swipe through titles like a deck of cards, keep the ones you love in a library, and pick up where you left off.",
-    "client": "Private client, Morocco",
-    "year": 2025,
-    "services": [
-      "Mobile App",
-      "UI Design",
-      "Prototype"
-    ],
-    "credits": [
-      [
-        "Designer",
-        "Minh Hiếu"
-      ]
-    ],
-    "cover": {
-      "desktop": {
-        "src": "/images/work/anime-app/cover.webp",
-        "width": 2336,
-        "height": 1752
-      }
-    },
-    "tint": "#3b36c9",
-    "flat": "#222231",
-    "og": "/images/og/anime-app.jpg",
-    "gallery": [
-      {
-        "app": "anime"
-      },
-      {
-        "img": {
-          "src": "/images/work/anime-app/02.webp",
-          "width": 2400,
-          "height": 2182
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/anime-app/10.webp",
-          "width": 2400,
-          "height": 1704
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/anime-app/01.webp",
-          "width": 2400,
-          "height": 1708
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/anime-app/04.webp",
-          "width": 2400,
-          "height": 2182
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/anime-app/05.webp",
-          "width": 2400,
-          "height": 1708
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/anime-app/03.webp",
-          "width": 2400,
-          "height": 2014
-        }
-      }
-    ]
-  },
-  {
     "name": "The Balloon House",
     "short": "An online shop for a furniture brand with playful shapes",
     "intro": "An online shop for The Balloon House, a furniture brand with playful shapes. White space and a plain typewriter face leave the colour to the chairs.",
@@ -1081,6 +1226,10 @@
     "services": [
       "E-commerce",
       "Website Design"
+    ],
+    "tags": [
+      "Website",
+      "E-commerce"
     ],
     "credits": [
       [
@@ -1149,6 +1298,10 @@
       "UX Design",
       "UI Design",
       "Prototype"
+    ],
+    "tags": [
+      "Mobile App",
+      "UX Design"
     ],
     "credits": [
       [
@@ -1222,6 +1375,9 @@
     "services": [
       "Website Design",
       "Responsive"
+    ],
+    "tags": [
+      "Website"
     ],
     "credits": [
       [
@@ -1310,6 +1466,9 @@
       "Landing Page",
       "UI Design"
     ],
+    "tags": [
+      "Website"
+    ],
     "credits": [
       [
         "Designer",
@@ -1384,6 +1543,10 @@
       "UI Design",
       "Logo",
       "Illustration"
+    ],
+    "tags": [
+      "Mobile App",
+      "Logo"
     ],
     "credits": [
       [
@@ -1460,6 +1623,10 @@
       "Webflow",
       "Motion"
     ],
+    "tags": [
+      "Website",
+      "Webflow"
+    ],
     "credits": [
       [
         "Designer",
@@ -1529,112 +1696,6 @@
       },
       {
         "play": "vietson"
-      }
-    ]
-  },
-  {
-    "name": "InfiLogis",
-    "short": "A website for an e-commerce order, warehouse and transport platform",
-    "intro": "A website for InfiLogis, an order, warehouse and transport platform for e-commerce. One modular system, with a photo grid that shifts in and out of focus, carries every page from desktop to mobile.",
-    "client": "InfiLogis",
-    "year": 2024,
-    "services": [
-      "Website Design",
-      "Design System",
-      "Responsive"
-    ],
-    "credits": [
-      [
-        "Art Direction",
-        "Minh Hiếu"
-      ],
-      [
-        "Designer",
-        "Minh Hiếu\nLinh Hoàng"
-      ]
-    ],
-    "cover": {
-      "desktop": {
-        "src": "/images/work/infilogis/cover.webp",
-        "width": 2400,
-        "height": 1800
-      }
-    },
-    "tint": "#f04523",
-    "og": "/images/og/infilogis.jpg",
-    "gallery": [
-      {
-        "site": "infilogis"
-      },
-      {
-        "img": {
-          "src": "/images/work/infilogis/01.webp",
-          "width": 2400,
-          "height": 1150
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/infilogis/03.webp",
-          "width": 2400,
-          "height": 1500
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/infilogis/06.webp",
-          "width": 2400,
-          "height": 2908
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/infilogis/05.webp",
-          "width": 2400,
-          "height": 1600
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/infilogis/21.webp",
-          "width": 2400,
-          "height": 1800
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/infilogis/02.webp",
-          "width": 2400,
-          "height": 4608
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/infilogis/09.webp",
-          "width": 2400,
-          "height": 1760
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/infilogis/13.webp",
-          "width": 2400,
-          "height": 1412
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/infilogis/17.webp",
-          "width": 2400,
-          "height": 2180
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/infilogis/11.webp",
-          "width": 2400,
-          "height": 1525
-        }
       }
     ]
   }

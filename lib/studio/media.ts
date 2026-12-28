@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { sizesOf } from "@/lib/clips";
 import { GUIDES, ONLY_WEBP, POSTER, TALL_KB, type ImageSlot } from "./guide";
+import { FAVICON } from "./store";
 
 // An uploaded picture made ready for the site, by the rules in guide.ts: the
 // right way up, cut to its frame, never enlarged, webp at the best quality
@@ -11,6 +12,7 @@ const DIRS: Partial<Record<ImageSlot, string>> = {
   shot: "/images/shots",
   poster: "/images/shots",
   portrait: "/images/about",
+  share: "/images/og",
 };
 const print = (b: Buffer) =>
   createHash("sha256").update(b).digest("hex").slice(0, 10);
@@ -55,8 +57,13 @@ export async function makeImage(
 
   // Already right: kept byte for byte, not squeezed a second time
   const whole = box.width === w0 && box.height === h0;
+  const jpeg = slot === "share"; // (what messengers read)
   let out: Buffer | null =
-    meta.format === "webp" && whole && width === w0 && input.length <= limit
+    !jpeg &&
+    meta.format === "webp" &&
+    whole &&
+    width === w0 &&
+    input.length <= limit
       ? input
       : null;
   if (!out) {
@@ -69,9 +76,12 @@ export async function makeImage(
       .raw()
       .toBuffer({ resolveWithObject: true });
     for (const quality of GOOD) {
-      out = await sharp(cut.data, { raw: cut.info })
-        .webp({ quality, effort: 5, smartSubsample: true })
-        .toBuffer();
+      const to = sharp(cut.data, { raw: cut.info });
+      out = await (
+        jpeg
+          ? to.jpeg({ quality, mozjpeg: true })
+          : to.webp({ quality, effort: 5, smartSubsample: true })
+      ).toBuffer();
       if (out.length <= limit) break;
     }
   }
@@ -81,7 +91,7 @@ export async function makeImage(
     ? `${DIRS[slot]}/${slug}`
     : `${dir}/${slot === "gallery" ? "shot" : `cover-${slot}`}`;
   const img = {
-    src: `${name}-${print(done)}.webp`,
+    src: `${name}-${print(done)}.${jpeg ? "jpg" : "webp"}`,
     width,
     height,
   };
@@ -117,6 +127,72 @@ export async function makeImage(
     from: [w0, h0],
     kb: Math.round(done.length / 1024),
   };
+}
+
+/** The site's icon, from an svg or a png: as it is for the tab, on white for
+ *  an iPhone's home screen, and as favicon.ico. */
+export async function makeIcon(input: Buffer) {
+  const limit = GUIDES.icon.kb * 1024;
+  const meta = await sharp(input)
+    .metadata()
+    .catch(() => null);
+  const svg = meta?.format === "svg";
+  if (!meta || (!svg && meta.format !== "png"))
+    throw new Error("Favicon chỉ nhận svg hoặc png.");
+  if (svg) {
+    if (input.length > limit)
+      throw new Error(`File svg nặng quá ${GUIDES.icon.kb} KB.`);
+    const code = input.toString("utf8");
+    if (
+      /<(\w+:)?(script|foreignObject)|\son\w+\s*=|javascript:|<!ENTITY|&#/i.test(
+        code,
+      )
+    )
+      throw new Error("File svg có mã chạy được. Hãy xuất lại svg thường.");
+  }
+  const clear = { r: 0, g: 0, b: 0, alpha: 0 };
+  // (an svg is drawn big enough first)
+  const side = Math.max(1, Math.min(meta.width, meta.height));
+  const at = (size: number) =>
+    sharp(input, svg ? { density: Math.min(2400, (72 * 512) / side) } : {})
+      .resize(size, size, { fit: "contain", background: clear })
+      .png()
+      .toBuffer();
+  const main = svg ? input : await at(192);
+  const inner = await at(132);
+  const apple = await sharp({
+    create: { width: 180, height: 180, channels: 3, background: "#ffffff" },
+  })
+    .composite([{ input: inner }])
+    .png()
+    .toBuffer();
+  const sizes = [16, 32, 48];
+  const pics = await Promise.all(sizes.map((n) => at(n)));
+  // An .ico: a list of where each png in it starts
+  const head = Buffer.alloc(6 + 16 * pics.length);
+  head.writeUInt16LE(1, 2);
+  head.writeUInt16LE(pics.length, 4);
+  let from = head.length;
+  pics.forEach((p, i) => {
+    const o = 6 + 16 * i;
+    head.writeUInt8(sizes[i], o);
+    head.writeUInt8(sizes[i], o + 1);
+    head.writeUInt16LE(1, o + 4);
+    head.writeUInt16LE(32, o + 6);
+    head.writeUInt32LE(p.length, o + 8);
+    head.writeUInt32LE(from, o + 12);
+    from += p.length;
+  });
+  const icon = {
+    main: `/images/site/icon-${print(main)}.${svg ? "svg" : "png"}`,
+    apple: `/images/site/apple-${print(apple)}.png`,
+  };
+  const files: [string, Buffer][] = [
+    [`public${icon.main}`, main],
+    [`public${icon.apple}`, apple],
+    [FAVICON, Buffer.concat([head, ...pics])],
+  ];
+  return { icon, files };
 }
 
 /** One of a video's two sizes, made in the browser. */

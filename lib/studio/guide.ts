@@ -10,9 +10,12 @@ export type Slot =
   | "clip" // a case study's video
   | "shot" // Gallery: a picture
   | "reel" // Gallery: a video
-  | "portrait";
+  | "portrait"
+  | "share" // the link preview
+  | "icon";
 /** A gallery video's still is made from the video itself. */
-export type ImageSlot = Exclude<Slot, "video" | "reel" | "clip"> | "poster";
+export type ImageSlot =
+  Exclude<Slot, "video" | "reel" | "clip" | "icon"> | "poster";
 
 export type Guide = {
   title: string;
@@ -84,6 +87,22 @@ export const GUIDES: Record<Slot, Guide> = {
     accept: "image/webp",
     kb: 120,
   },
+  share: {
+    title: "Ảnh khi gửi link",
+    width: 2400,
+    height: 1260,
+    formats: "webp",
+    accept: "image/webp",
+    kb: 300,
+  },
+  icon: {
+    title: "Favicon",
+    width: 512,
+    height: 512,
+    formats: "svg hoặc png",
+    accept: "image/svg+xml,image/png",
+    kb: 50,
+  },
 };
 
 export const ONLY_WEBP = "Chỉ nhận ảnh webp. Hãy xuất lại ảnh sang webp.";
@@ -114,4 +133,5 @@ export const missing = (p: Partial<Entry>) =>
     !p.intro && "đoạn giới thiệu",
     !p.year && "năm",
     !p.services?.length && "ít nhất một dịch vụ",
+    !p.tags?.length && "ít nhất một tag tìm kiếm",
   ].filter((m) => m !== false);

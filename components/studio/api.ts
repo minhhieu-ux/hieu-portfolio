@@ -1,5 +1,6 @@
 import type { About } from "@/lib/about";
 import { sizesOf } from "@/lib/clips";
+import type { Settings } from "@/lib/settings";
 import type { ShotEntry } from "@/lib/shots";
 import { ONLY_WEBP, UPLOAD_MAX, type ImageSlot } from "@/lib/studio/guide";
 import type { Entry, Img } from "@/lib/work";
@@ -10,7 +11,12 @@ export type Block = Exclude<Entry["gallery"][number], { img: Img }>;
 export type ShotItem = { id: string; s: ShotEntry };
 export type Live = { live: string; title: string; src: string };
 /** Everything the studio edits. */
-export type Doc = { projects: Entry[]; about: About; gallery: ShotEntry[] };
+export type Doc = {
+  projects: Entry[];
+  about: About;
+  gallery: ShotEntry[];
+  settings: Settings;
+};
 export type Loaded = Doc & {
   base: string;
   local: boolean;
@@ -41,6 +47,8 @@ export async function api<T>(path = "", init?: RequestInit): Promise<T> {
     throw new ApiError("Không có mạng. Thử lại sau.", 0);
   });
   const body = await res.json().catch(() => ({}));
+  // (a lost session, met by whatever part: the studio asks to sign in again)
+  if (body.error === "login") window.dispatchEvent(new Event("studio-login"));
   if (!res.ok || body.error)
     throw new ApiError(
       body.error ??
@@ -49,6 +57,24 @@ export async function api<T>(path = "", init?: RequestInit): Promise<T> {
     );
   return body as T;
 }
+
+// Uploads under way, whichever part of the studio started them: nothing goes
+// live till they're in.
+let going = 0;
+const told = new Set<() => void>();
+export async function track(work: Promise<unknown>) {
+  const say = (by: number) => {
+    going += by;
+    told.forEach((f) => f());
+  };
+  say(1);
+  await work.finally(() => say(-1));
+}
+export const underWay = () => going;
+export const onWork = (f: () => void) => {
+  told.add(f);
+  return () => void told.delete(f);
+};
 
 export const uid = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) =>
@@ -89,6 +115,17 @@ export async function uploadImage(
     body: file,
   });
   return { ...made, from: [width, height] as [number, number] };
+}
+
+/** The site's icon, svg or png. */
+export async function uploadIcon(file: File) {
+  if (!/^image\/(svg\+xml|png)$/.test(file.type))
+    throw new Error("Favicon chỉ nhận svg hoặc png.");
+  if (file.size > UPLOAD_MAX) throw new Error("File quá nặng.");
+  return api<{ icon: Settings["icon"]; files: Files }>(
+    "/upload?slot=icon&slug=site",
+    { method: "POST", body: file },
+  );
 }
 
 /** A video's size, read by the browser. */

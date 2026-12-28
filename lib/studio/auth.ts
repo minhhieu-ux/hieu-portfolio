@@ -9,7 +9,8 @@ import { cookies, headers } from "next/headers";
 // Who may use the studio: whoever knows STUDIO_PASSWORD (set on Vercel, never
 // in the code). Signing in leaves a signed cookie for two weeks; changing the
 // password signs every device out. On the computer the site is made on, with
-// no password set, it's open, but only to that computer itself.
+// no password set, it's open, but only with `npm run dev`, which no other
+// device can reach: a request's own word on where it's from can be forged.
 const LIVE = process.env.NODE_ENV === "production";
 const COOKIE = LIVE ? "__Host-studio" : "studio";
 const DAYS = 14;
@@ -31,7 +32,7 @@ const same = (a: string, b: string) => {
 
 const LOOP = /^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/;
 async function atHome() {
-  if (LIVE) return false;
+  if (LIVE || process.env.STUDIO_LOCAL !== "1") return false;
   const h = await headers();
   const host = (h.get("host") ?? "").replace(/:\d+$/, "");
   const from = (h.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim());

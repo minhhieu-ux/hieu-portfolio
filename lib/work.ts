@@ -50,6 +50,8 @@ export type Project = {
   /** What was done (never who: that's `credits`), in Title Case; the first
    *  one is what the lists call the project. */
   services: string[];
+  /** The buttons of the search that find it (lib/tags.ts). */
+  tags: string[];
   gallery: Picture[]; // in this order
   client?: string;
   year?: number;

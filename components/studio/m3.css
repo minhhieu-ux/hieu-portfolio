@@ -1,0 +1,320 @@
+/* The studio in Material 3 (m3.material.io). Colours: the "vibrant" scheme of
+   the site's accent, #fa5620, on neutral surfaces (its own are pink, which
+   gets in the way of judging pictures); measures: Google's own component tokens. Real
+   pixels (--u), as it's a tool and not a page of the site. */
+.m3 {
+  position: relative; /* (holds the texts for screen readers, so they add no scroll) */
+  --u: 1px;
+  --md-primary: light-dark(#af3000, #ffb59f);
+  --md-on-primary: light-dark(#ffffff, #5f1600);
+  --md-primary-container: light-dark(#ffdbd1, #862300);
+  --md-on-primary-container: light-dark(#862300, #ffdbd1);
+  --md-secondary: light-dark(#7e5539, #f2bb98);
+  --md-secondary-container: light-dark(#ffdcc6, #633e23);
+  --md-on-secondary-container: light-dark(#633e23, #ffdcc6);
+  --md-error: light-dark(#ba1a1a, #ffb4ab);
+  --md-on-error: light-dark(#ffffff, #690005);
+  --md-error-container: light-dark(#ffdad6, #93000a);
+  --md-on-error-container: light-dark(#93000a, #ffdad6);
+  --md-on-surface: light-dark(#1b1b1b, #e6e3e1);
+  --md-on-surface-variant: light-dark(#4a4745, #cbc7c4);
+  --md-outline: light-dark(#7b7775, #95908d);
+  --md-outline-variant: light-dark(#cbc7c4, #4a4745);
+  --md-line: light-dark(
+    #dedbd9,
+    #3d3a39
+  ); /* round a field: lighter than M3's */
+  --md-lowest: light-dark(#ffffff, #1f1f1f);
+  --md-low: light-dark(#f3f3f3, #131313);
+  --md-container: light-dark(#ededed, #262626);
+  --md-high: light-dark(#e8e8e8, #2e2e2e);
+  --md-highest: light-dark(#e2e2e2, #393939);
+  --md-good: light-dark(#dcf5e3, #143d22);
+  --md-on-good: light-dark(#0f5a2c, #b8efc8);
+  --md-spring: cubic-bezier(0.27, 1.06, 0.18, 1);
+  /* As the device has it, till one is chosen */
+  color-scheme: light dark;
+  background: var(--md-low);
+  color: var(--md-on-surface);
+  accent-color: var(--md-primary);
+}
+
+.m3[data-theme="light"] {
+  color-scheme: light;
+}
+.m3[data-theme="dark"] {
+  color-scheme: dark;
+}
+.m3 .m3-logo {
+  filter: invert(var(--md-invert, 0));
+}
+@media (prefers-color-scheme: dark) {
+  .m3:not([data-theme="light"]) {
+    --md-invert: 1;
+  }
+}
+.m3[data-theme="dark"] {
+  --md-invert: 1;
+}
+
+@layer components {
+  /* State layer: hover 8%, focus and press 10% of the content's colour */
+  .m3-state {
+    position: relative;
+    cursor: pointer;
+  }
+  .m3-state::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+  }
+  @media (hover: hover) {
+    .m3-state:hover::after {
+      opacity: 0.08;
+    }
+  }
+  .m3-state:is(:focus-visible, :active)::after {
+    opacity: 0.1;
+  }
+  .m3-state:disabled {
+    cursor: default;
+  }
+  .m3-state:disabled::after {
+    opacity: 0;
+  }
+  .m3 :is(button, summary, a):focus-visible,
+  .m3 .m3-switch:focus-visible {
+    outline: 3px solid var(--md-secondary);
+    outline-offset: 2px;
+  }
+
+  /* Common button, small: 40 high, round, squarer while pressed */
+  .m3-button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 20px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    letter-spacing: 0.1px;
+    white-space: nowrap;
+    transition: border-radius 0.35s var(--md-spring);
+  }
+  .m3-button:active:not(:disabled),
+  .m3-icon:active:not(:disabled) {
+    border-radius: 8px;
+  }
+  .m3-button:disabled {
+    background: color-mix(in srgb, var(--md-on-surface) 10%, transparent);
+    color: color-mix(in srgb, var(--md-on-surface) 38%, transparent);
+  }
+  .m3-filled {
+    background: var(--md-primary);
+    color: var(--md-on-primary);
+  }
+  .m3-tonal {
+    background: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+  }
+  .m3-danger {
+    background: var(--md-error);
+    color: var(--md-on-error);
+  }
+  .m3-text {
+    padding: 0 12px;
+    color: var(--md-primary);
+  }
+  .m3-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    color: var(--md-on-surface-variant);
+    transition: border-radius 0.35s var(--md-spring);
+  }
+  .m3-icon:disabled {
+    opacity: 0.38;
+  }
+
+  /* Filter chip */
+  .m3-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 16px;
+    border-radius: 8px;
+    box-shadow: inset 0 0 0 1px var(--md-outline-variant);
+    color: var(--md-on-surface-variant);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    letter-spacing: 0.1px;
+    white-space: nowrap;
+  }
+  .m3-chip[aria-pressed="true"] {
+    padding-left: 8px;
+    box-shadow: none;
+    background: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+  }
+
+  /* Outlined text field: the label (and, across from it, the letter count)
+     sits in the outline; the label waits inside while the field is empty */
+  .m3-box {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px var(--md-line);
+  }
+  .m3-box:hover {
+    box-shadow: inset 0 0 0 1px var(--md-outline);
+  }
+  .m3-box:focus-within {
+    box-shadow: inset 0 0 0 3px var(--md-primary);
+  }
+  .m3-box > :is(input, textarea, select) {
+    width: 100%;
+    min-width: 0;
+    min-height: 56px;
+    padding: 16px;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--md-on-surface);
+    font-size: 16px;
+    line-height: 24px;
+    letter-spacing: 0.5px;
+    outline: none;
+  }
+  .m3-box ::placeholder {
+    color: var(--md-on-surface-variant);
+    opacity: 0.7;
+  }
+  .m3-box > :is(label, .m3-count) {
+    position: absolute;
+    top: -8px;
+    padding: 0 4px;
+    background: var(--field, var(--md-lowest));
+    color: var(--md-on-surface-variant);
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+  }
+  .m3-box > label {
+    left: 12px;
+    transition: 0.15s;
+    transition-property: top, font-size;
+  }
+  .m3-box > .m3-count {
+    right: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .m3-box:focus-within > label {
+    color: var(--md-primary);
+  }
+  .m3-box:not([data-hint]):has(> :placeholder-shown:not(:focus)) > label {
+    top: 20px;
+    font-size: 16px;
+    pointer-events: none;
+  }
+  .m3-box[data-bad] {
+    box-shadow: inset 0 0 0 1px var(--md-error);
+  }
+  .m3-box[data-bad]:focus-within {
+    box-shadow: inset 0 0 0 3px var(--md-error);
+  }
+  .m3-box[data-bad] > label {
+    color: var(--md-error);
+  }
+
+  /* Switch */
+  .m3-switch {
+    position: relative;
+    flex-shrink: 0;
+    appearance: none;
+    cursor: pointer;
+    width: 52px;
+    height: 32px;
+    border: 2px solid var(--md-outline);
+    border-radius: 16px;
+    background: var(--md-highest);
+    transition: background 0.15s;
+  }
+  .m3-switch::before {
+    content: "";
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 12px;
+    background: var(--md-outline);
+    transition: 0.3s var(--md-spring);
+  }
+  .m3-switch:checked {
+    border-color: var(--md-primary);
+    background: var(--md-primary);
+  }
+  .m3-switch:checked::before {
+    top: 2px;
+    left: 22px;
+    width: 24px;
+    height: 24px;
+    background: var(--md-on-primary);
+  }
+
+  .m3-snack {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 48px;
+    padding: 4px 4px 4px 16px;
+    border-radius: 4px;
+    background: light-dark(#313030, #e6e3e1);
+    color: light-dark(#f3f0ef, #313030);
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.25px;
+    box-shadow: 0 2px 6px 2px rgb(0 0 0 / 0.15);
+  }
+  .m3-snack > button {
+    color: light-dark(#ffb59f, #af3000);
+  }
+
+  /* Dialog */
+  .m3-dialog {
+    margin: auto;
+    border-radius: 28px;
+    padding: 24px;
+    background: var(--md-high);
+    color: var(--md-on-surface);
+    box-shadow:
+      0 1px 3px rgb(0 0 0 / 0.3),
+      0 4px 8px 3px rgb(0 0 0 / 0.15);
+  }
+  .m3-dialog::backdrop {
+    background: rgb(0 0 0 / 0.32);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m3 *,
+  .m3 *::before,
+  .m3 *::after {
+    transition: none !important;
+  }
+}
