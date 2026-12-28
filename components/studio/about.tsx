@@ -12,6 +12,7 @@ import { bare, Icon, quiet, Section, Text } from "./ui";
 
 const g = GUIDES.portrait;
 const FRAME = 210 / 242;
+const red = "font-medium text-[#b3361a]";
 
 // The words of the About page. Every line of a text is a line on wide
 // screens, where nothing wraps or scrolls: too long or too many is said here.
@@ -29,7 +30,6 @@ export function AboutEditor({
     label: string,
     long: number,
     many: number,
-    hint: string,
   ) => {
     const now = about[key].filter((l) => l.trim());
     const over = now.find((l) => l.length > long);
@@ -39,7 +39,17 @@ export function AboutEditor({
         rows={Math.min(Math.max(3, about[key].length + 1), 10)}
         value={about[key].join("\n")}
         onChange={(v) => onChange({ [key]: v.split("\n") })}
-        hint={hint}
+        count={
+          <>
+            <span className={now.length > many ? red : ""}>
+              {now.length}/{many} dòng
+            </span>
+            {" · "}
+            <span className={over ? red : ""}>
+              dòng dài nhất {Math.max(0, ...now.map((l) => l.length))}/{long}
+            </span>
+          </>
+        }
         warn={
           (over &&
             `Dòng “${over.slice(0, 24)}…” dài ${over.length} ký tự, nên dưới ${long} để không tràn trên desktop.`) ||
@@ -54,54 +64,26 @@ export function AboutEditor({
       <Section title="Ảnh chân dung">
         <Portrait about={about} files={files} onChange={onChange} />
       </Section>
-      <Section
-        title="Lời giới thiệu"
-        note="Tiếng Anh. Mỗi dòng ở đây là một dòng trên desktop; điện thoại tự xuống dòng."
-      >
+      <Section title="Lời giới thiệu">
         <div className="grid gap-5 md:grid-cols-2">
-          {lines(
-            "headline",
-            "Câu mở đầu (chữ lớn)",
-            38,
-            3,
-            "2–3 dòng. Dòng đầu nên ngắn, dưới 30 ký tự, vì nằm cạnh ảnh chân dung.",
-          )}
-          {lines(
-            "statement",
-            "Câu bên phải",
-            30,
-            3,
-            "2–3 dòng, một ý ngắn về cách làm việc.",
-          )}
+          {lines("headline", "Câu mở đầu (chữ lớn)", 38, 3)}
+          {lines("statement", "Câu bên phải", 30, 3)}
         </div>
       </Section>
       <Section title="Khách hàng và năng lực">
         <div className="grid gap-5 md:grid-cols-2">
           <div className="flex flex-col gap-5">
-            {lines(
-              "clients",
-              "Clients & collaborations",
-              41,
-              5,
-              "Cách nhau bằng dấu phẩy, tự ngắt dòng cho đều.",
-            )}
+            {lines("clients", "Clients & collaborations", 41, 5)}
             <Text
               label="Chữ xám ở cuối"
               value={about.clientsMore}
               onChange={(clientsMore) => onChange({ clientsMore })}
-              hint="Ví dụ: and more. Để trống thì không hiện."
             />
           </div>
-          {lines(
-            "capabilities",
-            "Capabilities",
-            34,
-            9,
-            "Mỗi dòng một năng lực, viết hoa chữ đầu.",
-          )}
+          {lines("capabilities", "Capabilities", 34, 9)}
         </div>
       </Section>
-      <Section title="Experience" note="Mới nhất ở trên. Link không bắt buộc.">
+      <Section title="Experience">
         <Rows
           rows={about.experience}
           labels={["Công ty", "Năm", "Link"]}
@@ -112,10 +94,7 @@ export function AboutEditor({
           }
         />
       </Section>
-      <Section
-        title="Liên hệ"
-        note="Email còn hiện ở menu bên trái và nút Say hello trên điện thoại."
-      >
+      <Section title="Liên hệ">
         <div className="grid gap-5 md:grid-cols-2">
           <Text
             label="Email"

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { missing, TEXT } from "@/lib/studio/guide";
+import { missing } from "@/lib/studio/guide";
 import { showing, type Files, type Item } from "./api";
 import { move } from "./gallery";
 import { clash, useTones } from "./tone";
@@ -30,9 +30,6 @@ export function List({
 
   return (
     <>
-      <p className="px-1 text-[13px] leading-[1.5] text-black/60">
-        {TEXT.order}
-      </p>
       <ol className="flex flex-col gap-1.5">
         {items.map((item, i) => {
           const { p, id } = item;

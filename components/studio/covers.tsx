@@ -15,7 +15,7 @@ import {
 import { Crop } from "./crop";
 import { GuideText } from "./guide-text";
 import { toneOf } from "./tone";
-import { quiet, Section } from "./ui";
+import { quiet, Section, Star } from "./ui";
 
 type CoverSlot = keyof Cover;
 type Change = (patch: (p: Entry) => Entry, files?: Files) => void;
@@ -34,10 +34,7 @@ export function Covers({
   onChange: Change;
 }) {
   return (
-    <Section
-      title="Cover"
-      note="Khung 4:3. Ảnh là bắt buộc; Video để trống thì thẻ dự án hiện ảnh."
-    >
+    <Section title="Cover">
       <div className="grid gap-6 md:grid-cols-2">
         {(["desktop", "video"] as const).map((slot) => (
           <CoverBox
@@ -167,12 +164,10 @@ function CoverBox({
   const fallback = slot !== "desktop" && !has && p.cover.desktop;
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex items-baseline justify-between">
-        <h3 className="text-[15px] font-medium">{g.title}</h3>
-        <span className="text-[12px] text-black/50">
-          {slot === "desktop" ? "bắt buộc" : "không bắt buộc"}
-        </span>
-      </div>
+      <h3 className="text-[15px] font-medium">
+        {g.title}
+        {slot === "desktop" && <Star />}
+      </h3>
       <button
         type="button"
         disabled={!!busy}

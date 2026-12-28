@@ -83,4 +83,4 @@ Bản hướng dẫn hiện ngay cạnh chỗ tải ảnh trong `/studio`; các 
 
 Ảnh và video Gallery theo bảng đầu trang (1200×900; video 1280×960, hoặc quay màn hình ngang đặt trọn trên nền màu).
 
-Studio tự cắt, thu nhỏ và nén theo bảng này, nên cứ tải bản gốc nét nhất.
+Studio chỉ nhận ảnh **webp**, rồi tự cắt, thu nhỏ và nén theo bảng này. Xuất webp chất lượng cao (90 trở lên) đúng kích thước là đẹp nhất.

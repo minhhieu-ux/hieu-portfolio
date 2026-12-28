@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { sizesOf } from "@/lib/clips";
-import { GUIDES, POSTER, TALL_KB, type ImageSlot } from "./guide";
+import { GUIDES, ONLY_WEBP, POSTER, TALL_KB, type ImageSlot } from "./guide";
 
 // An uploaded picture made ready for the site, by the rules in guide.ts: the
 // right way up, cut to its frame, never enlarged, webp at the best quality
@@ -15,7 +15,6 @@ const DIRS: Partial<Record<ImageSlot, string>> = {
 const print = (b: Buffer) =>
   createHash("sha256").update(b).digest("hex").slice(0, 10);
 const GOOD = [86, 82, 78, 74, 70, 65];
-const OK = ["jpeg", "png", "webp", "heif", "avif", "tiff"];
 
 export async function makeImage(
   input: Buffer,
@@ -26,8 +25,12 @@ export async function makeImage(
   const g = slot === "poster" ? POSTER : GUIDES[slot];
   const src = sharp(input, { limitInputPixels: 120e6 });
   const meta = await src.metadata().catch(() => null);
-  if (!meta || !OK.includes(meta.format ?? ""))
-    throw new Error("Không đọc được ảnh này. Hãy xuất lại webp, jpg hoặc png.");
+  // (a video's still is made by the studio itself, as jpeg)
+  if (
+    meta?.format !== "webp" &&
+    !(slot === "poster" && meta?.format === "jpeg")
+  )
+    throw new Error(ONLY_WEBP);
   const turned = (meta.orientation ?? 1) > 4;
   const w0 = turned ? meta.height : meta.width;
   const h0 = turned ? meta.width : meta.height;

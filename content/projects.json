@@ -1,5 +1,107 @@
 [
   {
+    "name": "EVA#2",
+    "short": "A website for EVA, an exhibition in Hanoi, built in Framer",
+    "intro": "The website of EVA#2, Exposed Virtual Anonymity, an exhibition in Hanoi art directed by Gydient. I had one small part in it: designing the site around the show's artwork and building it in Framer, in English and Vietnamese.",
+    "client": "EVA — Exposed Virtual Anonymity",
+    "year": 2026,
+    "services": [
+      "Website Design",
+      "Framer",
+      "Responsive"
+    ],
+    "credits": [
+      [
+        "Art Direction",
+        "Gydient"
+      ],
+      [
+        "Designer",
+        "Gydient & Minh Hiếu"
+      ],
+      [
+        "Developer",
+        "Minh Hiếu"
+      ],
+      [
+        "Others",
+        "Written and directed by Gydient and Thao Dan Nguyen Phan. Presented by Core Design. Co-organized by Zeit Media."
+      ]
+    ],
+    "demo": [
+      [
+        "Website",
+        "https://eva-identity.com/"
+      ]
+    ],
+    "cover": {
+      "desktop": {
+        "src": "/images/work/eva/cover.webp",
+        "width": 2400,
+        "height": 1800
+      }
+    },
+    "tint": "#0b1fd0",
+    "og": "/images/og/eva-2.jpg",
+    "gallery": [
+      {
+        "site": "eva"
+      },
+      {
+        "img": {
+          "src": "/images/work/eva/04.webp",
+          "width": 1920,
+          "height": 982
+        }
+      },
+      {
+        "play": "eva"
+      },
+      {
+        "img": {
+          "src": "/images/work/eva/01.webp",
+          "width": 2400,
+          "height": 1350
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/eva/02.webp",
+          "width": 2400,
+          "height": 1706
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/eva/03.webp",
+          "width": 2400,
+          "height": 1350
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/eva/05.webp",
+          "width": 2400,
+          "height": 1350
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/eva/14.webp",
+          "width": 2400,
+          "height": 2012
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/eva/09.webp",
+          "width": 2400,
+          "height": 1188
+        }
+      }
+    ]
+  },
+  {
     "name": "Orée",
     "ongoing": true,
     "short": "An identity for a bakery, café and co-working space in Thanh Hoa",
@@ -1532,108 +1634,6 @@
           "src": "/images/work/infilogis/11.webp",
           "width": 2400,
           "height": 1525
-        }
-      }
-    ]
-  },
-  {
-    "name": "EVA#2",
-    "short": "A website for EVA, an exhibition in Hanoi, built in Framer",
-    "intro": "The website of EVA#2, Exposed Virtual Anonymity, an exhibition in Hanoi art directed by Gydient. I had one small part in it: designing the site around the show's artwork and building it in Framer, in English and Vietnamese.",
-    "client": "EVA — Exposed Virtual Anonymity",
-    "year": 2026,
-    "services": [
-      "Website Design",
-      "Framer",
-      "Responsive"
-    ],
-    "credits": [
-      [
-        "Art Direction",
-        "Gydient"
-      ],
-      [
-        "Designer",
-        "Gydient & Minh Hiếu"
-      ],
-      [
-        "Developer",
-        "Minh Hiếu"
-      ],
-      [
-        "Others",
-        "Written and directed by Gydient and Thao Dan Nguyen Phan. Presented by Core Design. Co-organized by Zeit Media."
-      ]
-    ],
-    "demo": [
-      [
-        "Website",
-        "https://eva-identity.com/"
-      ]
-    ],
-    "cover": {
-      "desktop": {
-        "src": "/images/work/eva/cover.webp",
-        "width": 2400,
-        "height": 1800
-      }
-    },
-    "tint": "#0b1fd0",
-    "og": "/images/og/eva-2.jpg",
-    "gallery": [
-      {
-        "site": "eva"
-      },
-      {
-        "img": {
-          "src": "/images/work/eva/04.webp",
-          "width": 1920,
-          "height": 982
-        }
-      },
-      {
-        "play": "eva"
-      },
-      {
-        "img": {
-          "src": "/images/work/eva/01.webp",
-          "width": 2400,
-          "height": 1350
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/eva/02.webp",
-          "width": 2400,
-          "height": 1706
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/eva/03.webp",
-          "width": 2400,
-          "height": 1350
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/eva/05.webp",
-          "width": 2400,
-          "height": 1350
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/eva/14.webp",
-          "width": 2400,
-          "height": 2012
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/eva/09.webp",
-          "width": 2400,
-          "height": 1188
         }
       }
     ]

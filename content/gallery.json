@@ -16,13 +16,13 @@
     }
   },
   {
-    "title": "Cinematic Streaming App",
+    "title": "Task management",
     "image": {
-      "src": "/images/shots/cinematic-streaming.webp",
+      "src": "/images/shots/task-management.webp",
       "width": 1200,
       "height": 900
     },
-    "href": "https://dribbble.com/shots/26606842-Cinematic-Streaming-App-UI-Dark-Mode"
+    "href": "https://dribbble.com/shots/25665700-Task-management"
   },
   {
     "title": "My Portfolio",
@@ -38,13 +38,13 @@
     "title": "Dashboard — Modern Admin UI"
   },
   {
-    "title": "Task management",
+    "title": "Cinematic Streaming App",
     "image": {
-      "src": "/images/shots/task-management.webp",
+      "src": "/images/shots/cinematic-streaming.webp",
       "width": 1200,
       "height": 900
     },
-    "href": "https://dribbble.com/shots/25665700-Task-management"
+    "href": "https://dribbble.com/shots/26606842-Cinematic-Streaming-App-UI-Dark-Mode"
   },
   {
     "title": "Vietson Logistics — Footer",

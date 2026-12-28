@@ -1,15 +1,15 @@
 "use client";
 
-import { missing, SHORT_MAX, TEXT } from "@/lib/studio/guide";
+import { missing, INTRO_MAX, SHORT_MAX } from "@/lib/studio/guide";
 import { slugify } from "@/lib/slug";
 import type { Entry } from "@/lib/work";
 import type { Block, Files } from "./api";
 import { Covers } from "./covers";
 import { Gallery, move } from "./gallery";
-import { bare, Field, Icon, quiet, Section, Text, Tick } from "./ui";
+import { bare, button, Field, Icon, quiet, Section, Text, Tick } from "./ui";
 
 export const box =
-  "h-10 w-full rounded-lg border border-black/10 bg-white px-3 text-[16px] sm:text-[14px] outline-none focus:border-black/40";
+  "w-full rounded-lg border border-black/10 bg-white px-3 py-2.5 text-[16px] leading-[1.45] sm:text-[14px] outline-none focus:border-black/40";
 
 export function Editor({
   p,
@@ -39,7 +39,6 @@ export function Editor({
   const role = p.services.find((s) =>
     /\b(designer|developer|director|manager|engineer)\b/i.test(s),
   );
-  const intro = p.intro.length;
 
   return (
     <div className="flex flex-col gap-3">
@@ -53,9 +52,9 @@ export function Editor({
         <div className="grid gap-5 md:grid-cols-2">
           <Text
             label="Tên dự án"
+            need
             value={p.name}
             onChange={(name) => set({ name })}
-            hint={`${slug ? `minhhieu.design/${slug}. ` : ""}${was ? "" : TEXT.name}`}
             warn={
               !!was &&
               slugify(was) !== slug &&
@@ -64,28 +63,19 @@ export function Editor({
           />
           <Text
             label="Mô tả ngắn"
+            need
             value={p.short}
             onChange={(short) => set({ short })}
             max={SHORT_MAX}
-            hint={TEXT.short}
-            warn={
-              p.short.length > SHORT_MAX &&
-              "Có thể dài hơn 2 dòng ở màn Work, nên rút gọn."
-            }
           />
           <div className="md:col-span-2">
             <Text
               label="Giới thiệu"
+              need
               value={p.intro}
               onChange={(intro) => set({ intro })}
               rows={4}
-              hint={TEXT.intro}
-              warn={
-                (intro > 300 && `${intro} ký tự, hơi dài. Nên dưới 260.`) ||
-                (intro > 0 &&
-                  intro < 90 &&
-                  "Hơi ngắn, thêm một câu nữa sẽ đủ ý.")
-              }
+              max={INTRO_MAX}
             />
           </div>
           <Text
@@ -97,9 +87,8 @@ export function Editor({
             label="Studio"
             value={p.studio}
             onChange={(studio) => set({ studio })}
-            hint="Nếu làm cùng một studio. Không có thì để trống."
           />
-          <Field label="Năm">
+          <Field label="Năm" need>
             {(id) => (
               <input
                 id={id}
@@ -118,10 +107,11 @@ export function Editor({
           </Field>
           <Text
             label="Services"
+            need
             value={p.services.join("\n")}
             onChange={(v) => set({ services: v.split("\n") })}
             rows={4}
-            hint={TEXT.services}
+            placeholder="Mỗi dòng một dịch vụ"
             warn={
               role &&
               `“${role}” là chức danh. Ghi việc đã làm, ví dụ Website Design.`
@@ -131,15 +121,8 @@ export function Editor({
       </Section>
 
       <Covers p={p} slug={slug} files={files} onChange={onChange} />
-      <Gallery
-        p={p}
-        slug={slug}
-        files={files}
-        blocks={blocks}
-        onChange={onChange}
-      />
 
-      <Section title="Người tham gia" note={TEXT.credits}>
+      <Section title="Người tham gia">
         <datalist id="labels">
           {[
             "Art Direction",
@@ -206,7 +189,7 @@ export function Editor({
                   rows={3}
                   value={names}
                   onChange={(e) => put([label, e.target.value])}
-                  className={`${box} h-auto py-2.5 leading-[1.45]`}
+                  className={`${box}`}
                 />
               </li>
             );
@@ -221,86 +204,95 @@ export function Editor({
         </button>
       </Section>
 
-      <Section title="Link demo" note="Mở ở tab mới, nằm dưới mục Live demo.">
-        {demo.map(([label, url], i) => (
-          <div key={i} className="flex items-center gap-2">
-            <input
-              aria-label="Tên link"
-              placeholder="Website"
-              value={label}
-              className={`${box} max-w-40`}
-              onChange={(e) =>
-                setDemo(
-                  demo.map((d, k) => (k === i ? [e.target.value, d[1]] : d)),
-                )
-              }
-            />
-            <input
-              aria-label="Địa chỉ link"
-              placeholder="https://"
-              inputMode="url"
-              value={url}
-              className={box}
-              onChange={(e) =>
-                setDemo(
-                  demo.map((d, k) =>
-                    k === i ? [d[0], e.target.value.trim()] : d,
-                  ),
-                )
-              }
-            />
-            <button
-              type="button"
-              className={bare}
-              aria-label="Gỡ link"
-              onClick={() => setDemo(demo.filter((_, k) => k !== i))}
-            >
-              <Icon name="x" />
-            </button>
-          </div>
-        ))}
-        <button
-          type="button"
-          className={`${quiet} self-start`}
-          onClick={() => setDemo([...demo, ["", ""]])}
-        >
-          <Icon name="plus" /> Thêm link
-        </button>
-      </Section>
+      <div className="grid gap-3 md:grid-cols-2">
+        <Section title="Link demo">
+          {demo.map(([label, url], i) => (
+            <div key={i} className="flex items-center gap-2">
+              <input
+                aria-label="Tên link"
+                placeholder="Website"
+                value={label}
+                className={`${box} max-w-40`}
+                onChange={(e) =>
+                  setDemo(
+                    demo.map((d, k) => (k === i ? [e.target.value, d[1]] : d)),
+                  )
+                }
+              />
+              <input
+                aria-label="Địa chỉ link"
+                placeholder="https://"
+                inputMode="url"
+                value={url}
+                className={box}
+                onChange={(e) =>
+                  setDemo(
+                    demo.map((d, k) =>
+                      k === i ? [d[0], e.target.value.trim()] : d,
+                    ),
+                  )
+                }
+              />
+              <button
+                type="button"
+                className={bare}
+                aria-label="Gỡ link"
+                onClick={() => setDemo(demo.filter((_, k) => k !== i))}
+              >
+                <Icon name="x" />
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            className={`${quiet} self-start`}
+            onClick={() => setDemo([...demo, ["", ""]])}
+          >
+            <Icon name="plus" /> Thêm link
+          </button>
+        </Section>
 
-      <Section title="Màu">
-        <div className="grid gap-5 md:grid-cols-2">
-          <Field label="Màu ở thanh dự án" hint={TEXT.tint}>
-            {(id) => (
-              <Colour
-                id={id}
-                value={p.tint}
-                onChange={(tint) => set({ tint })}
+        <Section title="Màu">
+          <div className="flex flex-col gap-5">
+            <Field label="Màu ở thanh dự án">
+              {(id) => (
+                <Colour
+                  id={id}
+                  value={p.tint}
+                  onChange={(tint) => set({ tint })}
+                />
+              )}
+            </Field>
+            <div className="flex flex-col gap-3">
+              <Tick
+                label="Cover là logo trên nền một màu"
+                checked={!!p.flat}
+                onChange={(on) => set({ flat: on ? p.tint : undefined })}
               />
-            )}
-          </Field>
-          <div className="flex flex-col gap-3">
-            <Tick
-              label="Cover là logo trên nền một màu"
-              hint={TEXT.flat}
-              checked={!!p.flat}
-              onChange={(on) => set({ flat: on ? p.tint : undefined })}
-            />
-            {p.flat && (
-              <Colour
-                id="flat"
-                value={p.flat}
-                onChange={(flat) => set({ flat })}
-              />
-            )}
+              {p.flat && (
+                <Colour
+                  id="flat"
+                  value={p.flat}
+                  onChange={(flat) => set({ flat })}
+                />
+              )}
+            </div>
           </div>
-        </div>
-      </Section>
+        </Section>
+      </div>
+
+      <Gallery
+        p={p}
+        slug={slug}
+        files={files}
+        blocks={blocks}
+        onChange={onChange}
+      />
 
       <button
         type="button"
         onClick={onRemove}
-        className={`${quiet} self-start text-[#b3361a]`}
+        className={`${button} self-start bg-[#d92d20] text-white hover:bg-[#b42318]`}
       >
         Xoá dự án này
       </button>

@@ -14,7 +14,7 @@ import {
   type Files,
 } from "./api";
 import { GuideText } from "./guide-text";
-import { bare, Icon, primary, Section } from "./ui";
+import { bare, Icon, primary, remove, Section } from "./ui";
 
 type Part = Entry["gallery"][number];
 type Shown = Extract<Part, { img: unknown }>;
@@ -125,19 +125,177 @@ export function Gallery({
   };
 
   const rows = rowsOf(p.gallery);
-  // (whom it shares its row with, counted from one)
-  const mate = (i: number) => {
-    const row = rows.find((r) => r.length > 1 && r.some(({ k }) => k === i));
-    const other = row?.find(({ k }) => k !== i);
-    return other && other.k + 1;
-  };
-
   return (
-    <Section
-      title={`Ảnh, video trong dự án (${p.gallery.length})`}
-      note="Hiện theo đúng thứ tự này. Muốn hai ảnh cùng một hàng: bấm “Nửa hàng” ở cả hai ảnh liền nhau; hai ảnh luôn cao bằng nhau và không bị cắt (điện thoại thì xếp trên dưới). Phần “bấm được” là mockup viết bằng code: đổi chỗ hoặc gỡ được, làm mới thì cần code."
-    >
-      <div className="grid gap-6 ">
+    <Section title={`Ảnh, video trong dự án (${p.gallery.length})`}>
+      {!!p.gallery.length && (
+        <ol className="flex flex-col gap-3">
+          {rows.map((row) => (
+            // Two that share a row on the site share a frame here
+            <li
+              key={keyOf(row[0].pic)}
+              className={`grid overflow-hidden rounded-xl border ${row.length > 1 ? "gap-1 border-black sm:grid-cols-2" : "border-black/10"}`}
+            >
+              {row.map(({ pic: g, k: i }) => (
+                <div
+                  key={keyOf(g)}
+                  draggable
+                  onDragStart={(e) => {
+                    setHeld(i);
+                    e.dataTransfer.effectAllowed = "move";
+                  }}
+                  onDragEnd={() => setHeld(null)}
+                  onDragOver={(e) => held !== null && e.preventDefault()}
+                  onDrop={(e) => {
+                    if (held === null) return;
+                    e.preventDefault();
+                    set((list) => move(list, held, i));
+                    setHeld(null);
+                  }}
+                  className={`flex min-w-0 ${held === i ? "opacity-40" : ""}`}
+                >
+                  <div className="relative grid aspect-3/2 w-36 shrink-0 place-items-center overflow-hidden bg-black/5 sm:w-56">
+                    {"img" in g ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- may not be on the site yet
+                      <img
+                        src={showing(g.img.src, files, 384)}
+                        alt=""
+                        loading="lazy"
+                        draggable={false}
+                        className="absolute inset-0 size-full object-contain"
+                      />
+                    ) : (
+                      <span className="px-2 text-center text-[12px] leading-[1.35] font-medium max-sm:self-end max-sm:pb-3 sm:px-10 sm:text-[13px]">
+                        {labelOf(g)}
+                      </span>
+                    )}
+                    {"img" in g && g.video && (
+                      <>
+                        <video
+                          src={playing(g.video, files)}
+                          muted
+                          loop
+                          playsInline
+                          preload="none"
+                          onPointerEnter={(e) =>
+                            void e.currentTarget.play().catch(() => {})
+                          }
+                          onPointerLeave={(e) => e.currentTarget.pause()}
+                          className="absolute inset-0 size-full object-contain"
+                        />
+                        <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-white px-2 py-0.5 text-[11px] font-medium">
+                          Video
+                        </span>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      className={remove}
+                      aria-label={`Gỡ ảnh ${i + 1}`}
+                      onClick={() => set((l) => l.filter((_, k) => k !== i))}
+                    >
+                      <Icon name="x" />
+                    </button>
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-wrap content-center items-center gap-1 p-2 sm:px-4">
+                    {"img" in g && (
+                      <>
+                        <button
+                          type="button"
+                          aria-pressed={!!g.half}
+                          data-half={i}
+                          className={`h-8 cursor-pointer rounded-lg px-2 text-[12px] font-medium ${g.half ? "bg-black text-white" : "bg-black/5 hover:bg-black/10"}`}
+                          onClick={() => {
+                            set((l) =>
+                              l.map((x, k) =>
+                                k === i && "img" in x
+                                  ? { ...x, half: !x.half }
+                                  : x,
+                              ),
+                            );
+                            // (moving in or out of a pair's frame drops the focus)
+                            requestAnimationFrame(() =>
+                              document
+                                .querySelector<HTMLElement>(
+                                  `[data-half="${i}"]`,
+                                )
+                                ?.focus({ preventScroll: true }),
+                            );
+                          }}
+                        >
+                          Nửa hàng
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!!busy}
+                          aria-label={`Thay file ${i + 1}`}
+                          className="h-8 cursor-pointer rounded-lg px-2 text-[12px] font-medium hover:bg-black/5 disabled:opacity-30"
+                          onClick={() => {
+                            swap.current = keyOf(g);
+                            pick.current?.click();
+                          }}
+                        >
+                          Thay
+                        </button>
+                      </>
+                    )}
+                    <span className="ml-auto flex">
+                      <button
+                        type="button"
+                        className={bare}
+                        aria-label={`Đưa ảnh ${i + 1} lên trước`}
+                        disabled={!i}
+                        onClick={() => set((l) => move(l, i, i - 1))}
+                      >
+                        <Icon name="up" />
+                      </button>
+                      <button
+                        type="button"
+                        className={bare}
+                        aria-label={`Đưa ảnh ${i + 1} ra sau`}
+                        disabled={i === p.gallery.length - 1}
+                        onClick={() => set((l) => move(l, i, i + 1))}
+                      >
+                        <Icon name="down" />
+                      </button>
+                    </span>
+                    {"img" in g && ((g.half && row.length < 2) || small(g)) && (
+                      <p className="w-full px-2 text-[12px] font-medium text-[#b3361a]">
+                        {[
+                          g.half && row.length < 2 && "Chưa có cặp",
+                          small(g) && `Ảnh nhỏ, rộng ${g.img.width} px`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </li>
+          ))}
+        </ol>
+      )}
+      {!!blocks.length && (
+        <label className="flex flex-wrap items-center gap-3 text-[13px]">
+          Thêm phần có sẵn chưa dùng
+          <select
+            value=""
+            onChange={(e) => {
+              const b = blocks[+e.target.value];
+              if (b) set((l) => [...l, b]);
+            }}
+            className="h-10 rounded-lg border border-black/10 bg-white px-3"
+          >
+            <option value="">Chọn…</option>
+            {blocks.map((b, i) => (
+              <option key={keyOf(b)} value={i}>
+                {labelOf(b)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <div className="grid items-center gap-6 md:grid-cols-[1fr_auto] md:gap-8">
         <div
           onDragOver={(e) => {
             if (!e.dataTransfer.types.includes("Files")) return;
@@ -151,7 +309,7 @@ export function Gallery({
             setOver(false);
             void take([...e.dataTransfer.files]);
           }}
-          className={`grid min-h-44 place-items-center rounded-xl border border-dashed border-black/25 bg-black/[0.03] p-6 text-center ${over ? "ring-2 ring-accent" : ""}`}
+          className={`grid min-h-36 place-items-center rounded-xl border border-dashed border-black/25 bg-black/[0.03] p-6 text-center ${over ? "ring-2 ring-accent" : ""}`}
         >
           <div className="flex flex-col items-center gap-3">
             <p className="text-[13px] text-black/60" aria-live="polite">
@@ -183,7 +341,7 @@ export function Gallery({
             }}
           />
         </div>
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-[auto_auto] md:gap-8">
           {(["gallery", "clip"] as const).map((slot) => (
             <div key={slot} className="flex flex-col gap-3">
               <h3 className="text-[15px] font-medium">{GUIDES[slot].title}</h3>
@@ -201,162 +359,6 @@ export function Gallery({
           {e}
         </p>
       ))}
-
-      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {p.gallery.map((g, i) => (
-          <li
-            key={keyOf(g)}
-            draggable
-            onDragStart={(e) => {
-              setHeld(i);
-              e.dataTransfer.effectAllowed = "move";
-            }}
-            onDragEnd={() => setHeld(null)}
-            onDragOver={(e) => held !== null && e.preventDefault()}
-            onDrop={(e) => {
-              if (held === null) return;
-              e.preventDefault();
-              set((list) => move(list, held, i));
-              setHeld(null);
-            }}
-            className={`flex flex-col overflow-hidden rounded-xl border border-black/10 ${held === i ? "opacity-40" : ""}`}
-          >
-            <div className="relative grid aspect-4/3 place-items-center bg-black/5">
-              {"img" in g ? (
-                // eslint-disable-next-line @next/next/no-img-element -- may not be on the site yet
-                <img
-                  src={showing(g.img.src, files, 384)}
-                  alt=""
-                  loading="lazy"
-                  draggable={false}
-                  className="size-full object-contain"
-                />
-              ) : (
-                <span className="px-3 text-center text-[13px] font-medium">
-                  {labelOf(g)}
-                </span>
-              )}
-              {"img" in g && g.video && (
-                <>
-                  <video
-                    src={playing(g.video, files)}
-                    muted
-                    loop
-                    playsInline
-                    preload="none"
-                    onPointerEnter={(e) =>
-                      void e.currentTarget.play().catch(() => {})
-                    }
-                    onPointerLeave={(e) => e.currentTarget.pause()}
-                    className="absolute inset-0 size-full object-contain"
-                  />
-                  <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-white px-2 py-0.5 text-[11px] font-medium">
-                    Video
-                  </span>
-                </>
-              )}
-            </div>
-            {"img" in g && (
-              <div className="flex items-center gap-1 px-1 pt-1">
-                <button
-                  type="button"
-                  aria-pressed={!!g.half}
-                  className={`h-8 cursor-pointer rounded-lg px-2 text-[12px] font-medium ${g.half ? "bg-black text-white" : "bg-black/5 hover:bg-black/10"}`}
-                  onClick={() =>
-                    set((l) =>
-                      l.map((x, k) =>
-                        k === i && "img" in x ? { ...x, half: !x.half } : x,
-                      ),
-                    )
-                  }
-                >
-                  Nửa hàng
-                </button>
-                <button
-                  type="button"
-                  disabled={!!busy}
-                  aria-label={`Thay file ${i + 1}`}
-                  className="h-8 cursor-pointer rounded-lg px-2 text-[12px] font-medium hover:bg-black/5 disabled:opacity-30"
-                  onClick={() => {
-                    swap.current = keyOf(g);
-                    pick.current?.click();
-                  }}
-                >
-                  Thay
-                </button>
-              </div>
-            )}
-            {"img" in g && g.half && (
-              <p
-                className={`px-2 pt-1 text-[12px] ${mate(i) ? "text-black/60" : "font-medium text-[#b3361a]"}`}
-              >
-                {mate(i)
-                  ? `Cùng hàng với ${mate(i)}`
-                  : "Chưa có cặp, đang rộng cả hàng"}
-              </p>
-            )}
-            <div className="flex items-center gap-0.5 p-1">
-              <span className="min-w-0 flex-1 truncate pl-1.5 text-[12px] text-black/55 tabular-nums">
-                {i + 1}
-                {"img" in g && (
-                  <span
-                    className={small(g) ? "font-medium text-[#b3361a]" : ""}
-                  >
-                    {" "}
-                    · {g.img.width} px{small(g) && ", nhỏ"}
-                  </span>
-                )}
-              </span>
-              <button
-                type="button"
-                className={bare}
-                aria-label={`Đưa ảnh ${i + 1} lên trước`}
-                disabled={!i}
-                onClick={() => set((l) => move(l, i, i - 1))}
-              >
-                <Icon name="up" />
-              </button>
-              <button
-                type="button"
-                className={bare}
-                aria-label={`Đưa ảnh ${i + 1} ra sau`}
-                disabled={i === p.gallery.length - 1}
-                onClick={() => set((l) => move(l, i, i + 1))}
-              >
-                <Icon name="down" />
-              </button>
-              <button
-                type="button"
-                className={bare}
-                aria-label={`Gỡ ảnh ${i + 1}`}
-                onClick={() => set((l) => l.filter((_, k) => k !== i))}
-              >
-                <Icon name="x" />
-              </button>
-            </div>
-          </li>
-        ))}
-      </ol>
-      {!!blocks.length && (
-        <label className="flex flex-wrap items-center gap-3 text-[13px]">
-          Thêm phần có sẵn chưa dùng
-          <select
-            value=""
-            onChange={(e) => {
-              const b = blocks[+e.target.value];
-              if (b) set((l) => [...l, b]);
-            }}
-            className="h-10 rounded-lg border border-black/10 bg-white px-3"
-          >
-            <option value="">Chọn…</option>
-            {blocks.map((b, i) => (
-              <option key={keyOf(b)} value={i}>
-                {labelOf(b)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
     </Section>
   );
 }

@@ -214,7 +214,10 @@ export function checkGallery(input: unknown): {
   const gallery = list(input).flatMap((raw, i): ShotEntry[] => {
     const s = obj(raw);
     const title = text(s.title, 80) ?? "";
-    if (!title) errors.push(`Gallery: thẻ số ${i + 1} chưa có tên`);
+    if (!title)
+      errors.push(
+        `Gallery: cột ${(i % 3) + 1}, ảnh thứ ${((i / 3) | 0) + 1} chưa có alt text`,
+      );
     const image = img(s.image);
     const id = typeof s.live === "string" ? s.live : image?.src;
     // (the same one twice would be two cards of one name to the page)

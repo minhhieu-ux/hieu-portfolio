@@ -29,9 +29,9 @@ const KEEP = "studio-draft";
 type Draft = Doc & { base: string; files: Files };
 type Tab = "projects" | "gallery" | "about";
 const TABS: [Tab, string][] = [
-  ["projects", "Dự án"],
-  ["gallery", "Gallery"],
+  ["projects", "Work"],
   ["about", "About"],
+  ["gallery", "Gallery"],
 ];
 type Site = "" | "wait" | "live" | "failed" | "slow";
 
@@ -433,7 +433,7 @@ export function Studio() {
           </Notice>
         )}
         {site && !dirty && (
-          <Notice bad={site === "failed"}>
+          <Notice bad={site === "failed"} good={site === "live"}>
             {
               {
                 wait: "Đã gửi. Web đang dựng lại, thường mất 1–2 phút. Bạn có thể đóng trang này.",
@@ -631,15 +631,17 @@ export function Studio() {
 
 function Notice({
   bad,
+  good,
   children,
 }: {
   bad?: boolean;
+  good?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div
       role="status"
-      className={`rounded-2xl px-4 py-3 text-[14px] leading-[1.5] ${bad ? "bg-[#ffe9df]" : "bg-black/5"}`}
+      className={`rounded-2xl px-4 py-3 text-[14px] leading-[1.5] ${bad ? "bg-[#ffe9df]" : good ? "bg-[#dcf5e3] text-[#0f5a2c]" : "bg-black/5"}`}
     >
       {children}
     </div>

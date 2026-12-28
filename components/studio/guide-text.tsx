@@ -8,7 +8,7 @@ export function GuideText({ slot }: { slot: Slot }) {
       "Kích thước",
       g.height ? `${g.width}×${g.height} px` : `rộng ${g.width} px`,
     ],
-    ["Tỉ lệ", g.ratio],
+    ...(g.ratio ? [["Tỉ lệ", g.ratio]] : []),
     ["Định dạng", g.formats],
     [
       "Dung lượng",

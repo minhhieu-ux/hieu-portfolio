@@ -11,18 +11,29 @@ export const primary = `${button} bg-black text-white hover:bg-black/85`;
 export const quiet = `${button} bg-black/5 text-black hover:bg-black/10`;
 export const bare =
   "grid size-9 cursor-pointer place-items-center rounded-lg text-black/60 hover:bg-black/5 hover:text-black disabled:cursor-default disabled:opacity-25 focus-visible:outline-2 focus-visible:outline-accent";
+/** In the corner of a picture. */
+export const remove =
+  "absolute top-2 right-2 grid size-8 cursor-pointer place-items-center rounded-full bg-white text-black shadow-[0_0_0_1px_rgb(20_22_26/0.1)] hover:bg-black hover:text-white focus-visible:outline-2 focus-visible:outline-accent";
 const input =
   "w-full rounded-lg border border-black/10 bg-white px-3 py-2.5 text-[16px] sm:text-[14px] leading-[1.45] text-black outline-none placeholder:text-black/30 focus:border-black/40";
 
+/** Beside the label of what a project can't go without. */
+export const Star = () => (
+  <span className="text-[#e5281e]">
+    <span aria-hidden> *</span>
+    <span className="sr-only"> (bắt buộc)</span>
+  </span>
+);
+
 export function Field({
   label,
-  hint,
+  need,
   warn,
   count,
   children,
 }: {
   label: string;
-  hint?: string;
+  need?: boolean;
   warn?: string | false;
   count?: ReactNode;
   children: (id: string) => ReactNode;
@@ -33,6 +44,7 @@ export function Field({
       <div className="flex items-baseline justify-between gap-3">
         <label htmlFor={id} className="text-[13px] font-medium">
           {label}
+          {need && <Star />}
         </label>
         <span className="text-[12px] text-black/50 tabular-nums">{count}</span>
       </div>
@@ -41,9 +53,6 @@ export function Field({
         <p className="text-[12px] leading-[1.45] font-medium text-[#b3361a]">
           {warn}
         </p>
-      )}
-      {hint && (
-        <p className="text-[12px] leading-[1.45] text-black/55">{hint}</p>
       )}
     </div>
   );
@@ -55,8 +64,9 @@ export function Text({
   rows,
   max,
   label,
-  hint,
+  need,
   warn,
+  count,
   placeholder,
 }: {
   value: string | undefined;
@@ -64,8 +74,9 @@ export function Text({
   rows?: number;
   max?: number; // counted, not enforced
   label: string;
-  hint?: string;
+  need?: boolean;
   warn?: string | false;
+  count?: ReactNode; // in place of the letters over max
   placeholder?: string;
 }) {
   const n = (value ?? "").length;
@@ -79,14 +90,15 @@ export function Text({
   return (
     <Field
       label={label}
-      hint={hint}
+      need={need}
       warn={warn}
       count={
-        max && (
+        count ??
+        (max && (
           <span className={n > max ? "font-medium text-[#b3361a]" : ""}>
             {n}/{max}
           </span>
-        )
+        ))
       }
     >
       {(id) =>
@@ -104,12 +116,10 @@ export function Tick({
   checked,
   onChange,
   label,
-  hint,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   label: string;
-  hint?: string;
 }) {
   return (
     <label className="flex cursor-pointer items-start gap-3">
@@ -119,37 +129,21 @@ export function Tick({
         onChange={(e) => onChange(e.target.checked)}
         className="mt-0.5 size-4 shrink-0 accent-[#14161a]"
       />
-      <span className="flex flex-col gap-0.5">
-        <span className="text-[13px] font-medium">{label}</span>
-        {hint && (
-          <span className="text-[12px] leading-[1.45] text-black/55">
-            {hint}
-          </span>
-        )}
-      </span>
+      <span className="text-[13px] font-medium">{label}</span>
     </label>
   );
 }
 
 export function Section({
   title,
-  note,
   children,
 }: {
   title: string;
-  note?: string;
   children: ReactNode;
 }) {
   return (
     <section className={`${card} flex flex-col gap-5`}>
-      <header className="flex flex-col gap-1">
-        <h2 className="text-[18px] leading-tight font-medium">{title}</h2>
-        {note && (
-          <p className="max-w-[70ch] text-[13px] leading-[1.5] text-black/55">
-            {note}
-          </p>
-        )}
-      </header>
+      <h2 className="text-[18px] leading-tight font-medium">{title}</h2>
       {children}
     </section>
   );
@@ -158,11 +152,12 @@ export function Section({
 export function Icon({
   name,
 }: {
-  name: "up" | "down" | "x" | "plus" | "back" | "out";
+  name: "up" | "down" | "right" | "x" | "plus" | "back" | "out";
 }) {
   const d = {
     up: "M8 13V3M3.5 7.5 8 3l4.5 4.5",
     down: "M8 3v10M3.5 8.5 8 13l4.5-4.5",
+    right: "M3 8h10M8.5 3.5 13 8l-4.5 4.5",
     x: "m4 4 8 8m0-8-8 8",
     plus: "M8 3v10M3 8h10",
     back: "M13 8H3m4.5-4.5L3 8l4.5 4.5",

@@ -49,9 +49,7 @@ type Store = {
 
 // --- GitHub ----------------------------------------------------------------
 
-const REPO =
-  process.env.STUDIO_REPO ??
-  `${process.env.VERCEL_GIT_REPO_OWNER}/${process.env.VERCEL_GIT_REPO_SLUG}`;
+const REPO = process.env.STUDIO_REPO ?? "minhhieu-ux/hieu-portfolio";
 const BRANCH = process.env.STUDIO_BRANCH ?? "main";
 
 async function gh<T>(url: string, method = "GET", body?: unknown): Promise<T> {

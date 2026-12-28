@@ -1,7 +1,7 @@
 import type { About } from "@/lib/about";
 import { sizesOf } from "@/lib/clips";
 import type { ShotEntry } from "@/lib/shots";
-import { UPLOAD_MAX, type ImageSlot } from "@/lib/studio/guide";
+import { ONLY_WEBP, UPLOAD_MAX, type ImageSlot } from "@/lib/studio/guide";
 import type { Entry, Img } from "@/lib/work";
 
 export type Files = Record<string, string>;
@@ -55,46 +55,18 @@ export const uid = () =>
     b.toString(16).padStart(2, "0"),
   ).join("");
 
-/** An image file's size, the right way up. */
-export async function sizeOf(file: File) {
+async function measure(file: File) {
   const bmp = await createImageBitmap(file).catch(() => null);
-  if (!bmp)
-    throw new Error(
-      /hei[cf]/i.test(file.name + file.type)
-        ? "Ảnh HEIC của iPhone chưa dùng được ở đây. Hãy xuất ra jpg."
-        : "Không đọc được ảnh này. Hãy xuất lại webp, jpg hoặc png.",
-    );
+  if (!bmp) throw new Error("Không đọc được ảnh này. Hãy xuất lại webp.");
   const size = { width: bmp.width, height: bmp.height };
   bmp.close();
   return size;
 }
 
-// The original goes as it is, unless it's too heavy to send: then a copy that
-// is still larger than anything the site shows.
-async function light(file: File): Promise<Blob> {
-  if (file.size <= UPLOAD_MAX) return file;
-  const bmp = await createImageBitmap(file);
-  for (const [most, quality] of [
-    [3200, 0.95],
-    [2800, 0.9],
-    [2400, 0.88],
-  ]) {
-    const k = Math.min(1, most / Math.max(bmp.width, bmp.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * k);
-    c.height = Math.round(bmp.height * k);
-    const ctx = c.getContext("2d");
-    if (!ctx) break;
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, c.width, c.height);
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise<Blob | null>((r) =>
-      c.toBlob(r, "image/jpeg", quality),
-    );
-    if (blob && blob.size <= UPLOAD_MAX) return blob;
-  }
-  throw new Error("Ảnh quá nặng. Hãy xuất lại dưới 4 MB.");
+/** A chosen picture's size; only webp goes any further. */
+export async function sizeOf(file: File) {
+  if (file.type !== "image/webp") throw new Error(ONLY_WEBP);
+  return measure(file);
 }
 
 export async function uploadImage(
@@ -103,7 +75,9 @@ export async function uploadImage(
   slug: string,
   focus = { x: 0.5, y: 0.5 },
 ) {
-  const { width, height } = await sizeOf(file);
+  const { width, height } = await (slot === "poster" ? measure : sizeOf)(file);
+  if (file.size > UPLOAD_MAX)
+    throw new Error("Ảnh quá nặng. Hãy xuất lại dưới 4 MB.");
   const q = new URLSearchParams({
     slot,
     slug,
@@ -112,7 +86,7 @@ export async function uploadImage(
   });
   const made = await api<Made>(`/upload?${q}`, {
     method: "POST",
-    body: await light(file),
+    body: file,
   });
   return { ...made, from: [width, height] as [number, number] };
 }
