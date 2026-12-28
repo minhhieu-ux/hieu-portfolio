@@ -481,13 +481,13 @@ export function WorkDetail({
         </button>
       </CornerCard>
 
-      {/* The cover, as it opened out: across the panel, in its own proportions, uncropped. Every picture is a card running to
+      {/* The cover, as it opened out: the whole panel, below lg across it in its own proportions, uncropped. Every picture is a card running to
           the panel's sides (no frame round them; the panel's own corners
           clip the outer ones), 4 (below lg 6) apart, on the panel's grey, above the
           foot, which waits underneath, pinned to the bottom */}
-      <section className="relative z-[1] bg-background">
+      <section className="relative z-[1] bg-background lg:h-full">
         <div
-          className={`${CARD_CORNER} relative overflow-clip`}
+          className={`${CARD_CORNER} relative overflow-clip lg:h-full lg:aspect-auto!`}
           style={{ aspectRatio: coverRatio(p) }}
         >
           <Image

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { WorkDetail } from "@/components/work-detail";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { arriving, useLeave } from "@/lib/leave";
-import { coverFit, coverRatio, FEATURED, projects, reel } from "@/lib/work";
+import { coverFit, FEATURED, projects, reel } from "@/lib/work";
 import { tie } from "@/lib/tie";
 import { workOpen } from "@/lib/work-open";
 import { allProjects } from "@/lib/site";
@@ -128,6 +128,7 @@ const OPEN_TIME = 0.75; // s to open a cover out to the panel
 // Stacking order of the covers.
 const Z_CALM = "2"; // settling back after a hover
 const Z_HOVER = "3"; // under the cursor: above every other cover
+const Z_OPEN = "4"; // opened out to the panel
 const LAPS = 15; // laps of the list in the scroll length; we start in the middle one…
 const MID = Math.floor(LAPS / 2);
 const ROAM = 2; // …and go back to it only from further than this many laps out
@@ -207,7 +208,6 @@ export function WorkReel() {
       if (!stage || !scroller) return;
       const frames = gsap.utils.toArray<HTMLElement>("[data-frame]", stage);
       const strip = stage.querySelector<HTMLElement>("[data-strip]");
-      const veil = stage.querySelector<HTMLElement>("[data-veil]");
       let blurNow = 0; // Figma px at the ends, this frame
       // A cover opened (or opening) has its corners rounded; back in the
       // strip they're square again.
@@ -487,18 +487,12 @@ export function WorkReel() {
           if (zoom && z !== c.z) zoom.style.transform = c.z = z;
         }
         // The open cover: from its place in the strip out to the study's
-        // first card, across the panel, uncropped (lib/grow.ts). It may be
-        // shorter than the panel: the panel's grey comes up under it, over
-        // the strip.
-        if (veil)
-          veil.style.opacity =
-            open.i < 0 ? "0" : Math.min(1, open.p * 1.5).toFixed(3);
+        // first card, the whole panel (lib/grow.ts).
         if (open.i >= 0) {
           const j = (((open.i - (k + lo)) % N) + N) % N;
           const el = frames[open.i];
           const c = last[open.i];
           const p = open.p;
-          const full = W / coverRatio(reel[open.i]);
           const w0 = ws[j];
           const h0 = hs[j];
           const y0 =
@@ -517,12 +511,12 @@ export function WorkReel() {
           const { sx, sy, transform, pic } = grow(
             el,
             zoom,
-            { w: W, h: full },
+            { w: W, h: H },
             {
               x: x0 * (1 - p),
               y: y0 * (1 - p),
               w: w0 + (W - w0) * p,
-              h: h0 + (full - h0) * p,
+              h: h0 + (H - h0) * p,
             },
             ratioOf(img),
             z,
@@ -540,12 +534,13 @@ export function WorkReel() {
                 : `${rIn.toFixed(2)}px`
               : `${((rIn * p) / sx).toFixed(2)}px / ${((rIn * p) / sy).toFixed(2)}px`;
           const w = `${W}px`;
-          const h = `${full.toFixed(2)}px`;
+          const h = `${H}px`;
           if (w !== c.w) el.style.width = c.w = w;
           if (h !== c.h) el.style.height = c.h = h;
           el.style.visibility = c.o = "";
           el.style.filter = c.f = "";
-          el.style.zIndex = String(N + 2); // over the grey
+          // (above the way in's own stacking too)
+          el.style.zIndex = enter.on ? String(N + 1) : Z_OPEN;
         }
         // The list holds five copies; the middle one is centred, so the
         // names above and below run on round the loop. The active name
@@ -831,7 +826,7 @@ export function WorkReel() {
         focus(-1);
       };
 
-      // Open a cover out across the panel, or put it back.
+      // Open a cover out to the whole panel, or put it back.
       let leaving = false; // closing: the study is hidden, not yet gone
       let openedAt = 0;
       const setOpen = (i: number) => {
@@ -1200,7 +1195,6 @@ export function WorkReel() {
         // Hidden (another page) or gone: the next visit starts closed, with
         // nothing stacked.
         if (layer) layer.style.zIndex = "";
-        if (veil) veil.style.opacity = "0";
         frames.forEach((f, i) => {
           f.style.zIndex = "";
           unround(i);
@@ -1248,13 +1242,6 @@ export function WorkReel() {
             data-strip
             className="absolute inset-0 [perspective-origin:50%_50%]"
           >
-            {/* Under an open cover: over every other one, even as they
-                come in (see `enter`) */}
-            <div
-              data-veil
-              className="pointer-events-none absolute inset-0 bg-background opacity-0"
-              style={{ zIndex: reel.length + 1 }}
-            />
             {reel.map((p, i) => {
               // The first ones up (the pile) load ahead of the rest.
               const d = Math.abs(i - FEATURED);

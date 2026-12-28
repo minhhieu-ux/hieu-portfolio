@@ -38,7 +38,7 @@ import { matches, WorkSearch } from "./work-search";
 // of project on the left half; the year and the role on the right half.
 // (Touch screens, with no hover, always show the line.) Over a card the
 // "View project" pill follows the pointer, as on Work. Click a card: its
-// cover opens out, from where it is, across the panel, uncropped (the cards fading out behind it) and becomes the
+// cover opens out, from where it is, over the whole panel (below desktop: across it, uncropped, the cards fading out behind it) and becomes the
 // case study, right here (as on Work); back or Esc shrinks it into its card
 // again (the card of the project shown, if "Next project" moved on). Close (top right) returns to Work.
 // On phones and tablets this is Work itself (work-home.tsx), with a search
@@ -83,11 +83,12 @@ const painted = (copy: HTMLElement) =>
     new Promise((r) => window.setTimeout(r, 400)),
   ]);
 
-// The open cover's size, as in the study: across the panel, uncropped.
+// The open cover's size, as in the study: the whole panel on desktop, below
+// it across the panel, uncropped.
 const ratioAt = (i: number) => coverRatio(projects[i % projects.length]);
 const opened = (host: HTMLElement, i: number) => ({
   w: host.clientWidth,
-  h: host.clientWidth / ratioAt(i),
+  h: isDesktop() ? host.clientHeight : host.clientWidth / ratioAt(i),
 });
 
 export function AllWork({ base }: { base: "/" | "/all" }) {
@@ -247,8 +248,9 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     left: 0,
     top: 0,
     width: "100%",
-    height: "auto",
-    aspectRatio: String(ratioAt(i)),
+    ...(isDesktop()
+      ? { height: "100%" }
+      : { height: "auto", aspectRatio: String(ratioAt(i)) }),
     borderRadius: corner(host),
   });
 

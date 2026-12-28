@@ -104,8 +104,8 @@ export const coverFit = (p: Project) =>
     ? ({ objectFit: "contain", backgroundColor: p.flat } as const)
     : ({ objectFit: "cover" } as const);
 
-/** A cover's own proportions (width / height): opened out, it goes across the
- *  panel and is as tall as that makes it. */
+/** A cover's own proportions (width / height): opened out below
+ *  desktop, it goes across the panel and is as tall as that makes it. */
 export const coverRatio = (p: Project) =>
   p.cover.desktop.width / p.cover.desktop.height;
 
