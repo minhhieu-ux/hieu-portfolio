@@ -160,6 +160,22 @@
   }
 }
 
+/* Phones and tablets, Work's cards (components/all-work.tsx): under the foot
+   they wait aslant, held by the top left corner; coming in, the right side
+   lifts. A transition, so the scroll never waits for it. */
+@media (prefers-reduced-motion: no-preference) {
+  @media (width < 64rem), (width < 80rem) and (orientation: portrait) {
+    [data-card-in] > a {
+      transform-origin: 0 0;
+      transition: transform 0.9s cubic-bezier(0.3, 0.7, 0.2, 1);
+    }
+    [data-card-in][data-tilt] > a {
+      transform: rotate(3deg);
+      transition: none;
+    }
+  }
+}
+
 /* A stroke (pathLength 1, dashes "1 2") drawing itself from its start, or
    from its end. Out of the way by a little more than its length, or its round
    cap shows as a dot. */

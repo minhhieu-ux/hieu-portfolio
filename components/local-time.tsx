@@ -10,6 +10,8 @@ import { usePage } from "@/lib/study-url";
 // to the top-left corner of the right-hand panel (the "Available" pill has
 // the other one). Instrument Sans Regular 13, white through
 // mix-blend-difference, so it reads dark on the grey and light over a cover.
+// (On Work it only ever lies on the grey: plain dark there, as a blend over
+// the moving strip is drawn again with every frame of it.)
 // Desktop only: phones and tablets have it in their top bar.
 const clock = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Ho_Chi_Minh",
@@ -47,9 +49,9 @@ function Clock() {
   return (
     <p
       aria-hidden={hidden || undefined}
-      className={`transition-opacity duration-300 ${hidden ? "opacity-0" : ""} pointer-events-none absolute top-2 left-2 z-20 max-lg:hidden m-0 flex h-8 items-center px-3 font-ui text-[max(12px,calc(var(--u)*13))] font-normal tracking-[0.01em] whitespace-nowrap text-white mix-blend-difference`}
+      className={`transition-opacity duration-300 ${hidden ? "opacity-0" : ""} pointer-events-none absolute top-2 left-2 z-20 max-lg:hidden m-0 flex h-8 items-center px-3 font-ui text-[max(12px,calc(var(--u)*13))] font-normal tracking-[0.01em] whitespace-nowrap ${pathname === "/" ? "text-[#0f0f0f]" : "text-white mix-blend-difference"}`}
     >
-      <span className="text-white/50">Hanoi, UTC+7</span>
+      <span className="opacity-50">Hanoi, UTC+7</span>
       <time className="ml-[0.25em] tabular-nums">{now}</time>
     </p>
   );

@@ -55,7 +55,7 @@ const HEIGHTS = [
   [389, 509, 389, 509],
 ];
 const COLUMNS = 3;
-const PEEK = 72; // px of a card in view, below desktop, before it swings in (what the search and its fade cover)
+const PEEK = 130; // px of a card in view, below desktop, before it lifts: clear of the search and its fade, so the lift is seen
 const OPEN_TIME = 0.9; // s, as Work's
 // Going home on phones and tablets: off at once under the finger, then slower
 const HOME = { duration: 0.6, ease: "power3.out" };
@@ -97,6 +97,12 @@ const opened = (host: HTMLElement, i: number) => ({
   w: host.clientWidth,
   h: isDesktop() ? host.clientHeight : host.clientWidth / ratioAt(i),
 });
+
+// A card's lift, while it runs (a CSS transition: [data-tilt], globals.css).
+const lifting = (li: HTMLElement) =>
+  (li.firstElementChild?.getAnimations() ?? []).filter(
+    (a) => a instanceof CSSTransition && a.transitionProperty === "transform",
+  );
 
 export function AllWork({ base }: { base: "/" | "/all" }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -153,15 +159,18 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
   const turnBack = useRef<(() => void) | null>(null);
   const visit = useRef(0);
   const scroller = () => ref.current?.closest("section") ?? null;
-  // Phones and tablets: each card's swing into place (below).
-  const swings = useRef<{ li: HTMLElement; tween: gsap.core.Timeline }[]>([]);
-  // What's in view lies straight, at once.
+  // Phones and tablets: what's in view lies straight, at once (a card lifts
+  // into place as it comes up: below).
   const settle = useCallback(() => {
     const list = ref.current?.closest("section");
     const foot = list?.getBoundingClientRect().bottom ?? 0;
-    for (const { li, tween } of swings.current)
-      if (li.offsetParent && li.getBoundingClientRect().top < foot - PEEK)
-        tween.progress(1);
+    const cards =
+      ref.current?.querySelectorAll<HTMLElement>("[data-card-in]") ?? [];
+    for (const li of cards)
+      if (li.offsetParent && li.getBoundingClientRect().top < foot - PEEK) {
+        delete li.dataset.tilt;
+        lifting(li).forEach((a) => a.finish());
+      }
   }, []);
 
   // A copy of a card's cover, laid over the panel at the card's place.
@@ -313,12 +322,17 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       studyClosed();
     };
     turnBack.current = () => void (off = true);
-    // Still on its way in: it lies down first.
-    const swing = swings.current.find(({ li }) => li.contains(cover))?.tween;
-    if (swing && swing.progress() < 1) {
-      await gsap.to(swing, { progress: 1, duration: 0.15, ease: "none" });
-      if (now !== visit.current) return; // left the page meanwhile
-      if (off) return drop();
+    // Still lifting: it gets there first.
+    const li = cover.closest<HTMLElement>("[data-card-in]");
+    if (li) {
+      delete li.dataset.tilt;
+      const lifts = lifting(li);
+      if (lifts.length) {
+        lifts.forEach((a) => a.updatePlaybackRate(6));
+        await Promise.all(lifts.map((a) => a.finished.catch(() => {})));
+        if (now !== visit.current) return; // left the page meanwhile
+        if (off) return drop();
+      }
     }
     const copy = fly(cover, host);
     lay(copy);
@@ -401,7 +415,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
         covers = find(); // (dealt again)
       }
       const h = host.getBoundingClientRect();
-      // (a sliver doesn't count: on phones it hasn't swung in yet)
+      // (a sliver doesn't count: on phones it hasn't lifted yet)
       const inView = (r: DOMRect) =>
         r.bottom > h.top + PEEK && r.top < h.bottom - PEEK;
       const cover =
@@ -597,70 +611,65 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     return () => void wait.kill();
   }, [base]);
 
-  // Phones and tablets: a card swings in from the left as it comes up from
-  // the foot: aslant and fading in, then straight, by itself, wherever the
-  // scroll stops. Every time: off the foot again, it's set back. What's in
-  // view from the start is straight already.
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add(MOTION_OK, () => {
-        const root = ref.current;
-        const scroller = root?.closest("section");
-        if (!root || !scroller || desktop) return;
-        swings.current = gsap.utils
-          .toArray<HTMLElement>("[data-card-in]", root)
-          .map((li) => {
-            const card = li.firstElementChild;
-            const tween = gsap
-              .timeline({ paused: true })
-              .fromTo(
-                card,
-                { xPercent: -30, rotation: 6, transformOrigin: "0% 0%" },
-                { xPercent: 0, rotation: 0, duration: 1.1, ease: "power2.out" },
-                0,
-              )
-              .fromTo(
-                card,
-                // (a trace, not none: it's drawn, its picture decoded, before
-                // it swings in rather than as it starts to)
-                { opacity: 0.01 },
-                { opacity: 1, duration: 0.35, ease: "none" },
-                0,
-              );
-            return { li, tween };
-          });
-        settle();
-        for (const { li, tween } of swings.current) {
-          const at = { trigger: li, scroller, end: "max" };
-          ScrollTrigger.create({
-            ...at,
-            start: `top bottom-=${PEEK}`,
-            onEnter: () => void tween.play(),
-          });
-          ScrollTrigger.create({
-            ...at,
-            start: "top bottom",
-            onLeaveBack: () => void tween.pause(0),
-          });
+  // Phones and tablets: below the foot a card waits aslant, its left corner in
+  // place, its right side a little low; as it comes up it lifts straight, by
+  // itself, wherever the scroll stops. Every time: off the foot again, it's
+  // set back. What's in view from the start is straight already. Nothing runs
+  // with the scroll: the browser says when a card comes in, and turns it by
+  // itself ([data-tilt], globals.css), off the page's own thread.
+  useEffect(() => {
+    const root = ref.current?.closest("section");
+    const list = ref.current;
+    if (!root || !list || desktop) return;
+    const cards = [...list.querySelectorAll<HTMLElement>("[data-card-in]")];
+    const comes = new IntersectionObserver(
+      (es) => {
+        for (const e of es)
+          if (e.isIntersecting) delete (e.target as HTMLElement).dataset.tilt;
+      },
+      { root, rootMargin: `0px 0px -${PEEK}px 0px` },
+    );
+    const goes = new IntersectionObserver(
+      (es) => {
+        for (const e of es)
+          if (
+            !e.isIntersecting &&
+            e.rootBounds &&
+            e.boundingClientRect.height &&
+            e.boundingClientRect.top >= e.rootBounds.bottom
+          )
+            (e.target as HTMLElement).dataset.tilt = "";
+      },
+      { root },
+    );
+    // Its picture fetched and unpacked a screen or two ahead: done as it
+    // comes in, that holds the scroll up.
+    const nears = new IntersectionObserver(
+      (es) => {
+        for (const e of es) {
+          if (!e.isIntersecting) continue;
+          nears.unobserve(e.target);
+          const img = e.target.querySelector("img");
+          if (!img) continue;
+          img.loading = "eager";
+          img.decode().catch(() => {});
         }
-      });
-      return () => {
-        swings.current = [];
-        mm.revert();
-      };
-    },
-    { scope: ref, dependencies: [desktop], revertOnUpdate: true },
-  );
+      },
+      { root, rootMargin: "0px 0px 200% 0px" },
+    );
+    for (const li of cards) for (const o of [comes, goes, nears]) o.observe(li);
+    return () => {
+      for (const o of [comes, goes, nears]) o.disconnect();
+      for (const li of cards) delete li.dataset.tilt;
+    };
+  }, [desktop]);
   // A search moves the cards: what it brings into view is straight.
   useEffect(() => {
-    if (!swings.current.length) return;
-    settle();
-    ScrollTrigger.refresh();
-  }, [query, settle]);
+    if (!desktop) settle();
+  }, [query, desktop, settle]);
 
   // Each card fades up the first time it comes into view (below desktop only
-  // those there from the start: the rest swing in, above).
+  // those there from the start: the rest lift, above).
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
@@ -809,14 +818,16 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
                       if (cover) openAt(i, cover);
                     }}
                     onPointerEnter={(e) => {
+                      // (a finger only scrolling past fetches nothing)
+                      if (e.pointerType !== "mouse") return;
                       const cover =
                         e.currentTarget.querySelector<HTMLElement>(
                           "[data-cover]",
                         );
                       if (cover) fetchLarge(cover);
                     }}
-                    // (its own layer on phones: swinging in, it's only moved)
-                    className="group flex flex-col outline-none max-lg:[will-change:transform,opacity] lg:h-[calc(var(--u)*var(--h))]"
+                    // (its own layer on phones: lifting, it's only turned)
+                    className="group flex flex-col outline-none max-lg:will-change-transform lg:h-[calc(var(--u)*var(--h))]"
                     style={{ "--h": h } as React.CSSProperties}
                   >
                     <span

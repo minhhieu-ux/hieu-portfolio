@@ -143,6 +143,10 @@ const COPY_MID = Math.floor(COPIES / 2);
 // (its accents too), and down to the rest's grey before its neighbours.
 const FADE =
   "linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.4) 45.6%, #000 46.7%, #000 52.4%, rgb(0 0 0 / 0.38) 54.4%, rgb(0 0 0 / 0.4) 69.5%, transparent 100%)";
+// Safari and Edge: the same as the panel's grey laid over the names, as a
+// mask is worked out again with every frame they move.
+const VEIL =
+  "linear-gradient(to bottom, rgb(240 240 240 / 1) 0%, rgb(240 240 240 / 0.6) 45.6%, rgb(240 240 240 / 0) 46.7%, rgb(240 240 240 / 0) 52.4%, rgb(240 240 240 / 0.62) 54.4%, rgb(240 240 240 / 0.6) 69.5%, rgb(240 240 240 / 1) 100%)";
 
 // The way in, first the pile: how many covers land on each other in the
 // middle, how long after one another (s), and how long each takes to land.
@@ -1291,7 +1295,7 @@ export function WorkReel() {
             apart, 24 from the left edge */}
         <div
           data-list
-          className="absolute top-1/2 left-6 h-97.5 w-60 -translate-y-1/2 select-none narrow:sr-only"
+          className="absolute top-1/2 left-6 h-97.5 w-60 -translate-y-1/2 overflow-clip select-none narrow:sr-only [.lite_&]:[mask-image:none]! [.lite_&]:[-webkit-mask-image:none]!"
           style={{ maskImage: FADE, WebkitMaskImage: FADE }}
         >
           {/* The arrow stays on the line; the names come to it */}
@@ -1363,6 +1367,11 @@ export function WorkReel() {
               />
             </span>
           ))}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 hidden [.lite_&]:block"
+            style={{ backgroundImage: VEIL }}
+          />
         </div>
 
         {/* Minimap (Figma 62:3250): the projects' squares, 21 from the
