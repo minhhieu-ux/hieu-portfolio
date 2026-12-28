@@ -6,6 +6,8 @@ import { useEffect, useRef } from "react";
 // case study's back (top left) and All projects' close (top right). The card
 // phones and tablets have in their top bar (Figma 117:7285), 48 (36 at
 // least), its corners in proportion, flat, as it lies on the pictures; 12 in.
+// All projects' fades out as a project is pressed, and back in as it closes
+// ([data-away] on the list, components/all-work.tsx).
 // It goes up out of sight as you scroll down, and comes back as soon as you
 // scroll up, or at the top. Pointed at, its icon is drawn again, stroke after
 // stroke (draw-in, draw-back: globals.css).
@@ -90,11 +92,11 @@ export function CornerCard({
   }, []);
 
   return (
-    <div className="pointer-events-none sticky top-0 z-10 h-0 max-lg:hidden">
+    <div className="pointer-events-none sticky top-0 z-[12] h-0 max-lg:hidden">
       <div
         ref={ref}
         data-corner
-        className={`absolute top-3 ${side === "left" ? "left-3" : "right-3"} transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none [&[data-away]:not(:has(:focus-visible))]:translate-y-[calc(-100%-var(--u)*16)] [&[data-away]:not(:has(:focus-visible))]:opacity-0`}
+        className={`absolute top-3 ${side === "left" ? "left-3" : "right-3"} transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none [&[data-away]:not(:has(:focus-visible))]:translate-y-[calc(-100%-var(--u)*16)] [&[data-away]:not(:has(:focus-visible))]:opacity-0 [[data-away]_&]:opacity-0 [[data-away]_&]:duration-150 [[data-away]_&]:*:pointer-events-none!`}
       >
         {children}
       </div>

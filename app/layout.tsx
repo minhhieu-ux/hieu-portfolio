@@ -59,8 +59,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         {/* Marks JS as available before paint, so [data-reveal] content can
-            start hidden and be revealed by GSAP without a flash. */}
-        <script>{`document.documentElement.classList.add('js')`}</script>
+            start hidden and be revealed by GSAP without a flash. And marks
+            Safari (every browser on an iPhone or iPad is one) and Edge as
+            `lite`: they're slow at blurs, so they go without (lib/screen.ts) */}
+        <script>{`(function(c,u){c.add('js');if(/Edg/.test(u)||(/AppleWebKit/.test(u)&&!/Chrome|Chromium|Android/.test(u)))c.add('lite')})(document.documentElement.classList,navigator.userAgent)`}</script>
       </head>
       <body className="flex min-h-full flex-col">{children}</body>
     </html>

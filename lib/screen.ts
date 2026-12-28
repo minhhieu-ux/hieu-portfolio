@@ -8,3 +8,7 @@ export const DESKTOP =
   "(min-width: 1024px) and (orientation: landscape), (min-width: 1280px)";
 
 export const isDesktop = () => window.matchMedia(DESKTOP).matches;
+
+/** Safari and Edge (marked in app/layout.tsx): no blur while things move,
+ *  and a plain white search bar. In CSS: `.lite`. */
+export const isLite = () => document.documentElement.classList.contains("lite");

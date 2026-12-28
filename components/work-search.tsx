@@ -163,7 +163,9 @@ export function WorkSearch({
     <div
       data-raise
       data-search
-      className="pointer-events-none sticky bottom-0 z-[5] h-0"
+      // (over a cover on its way out or home, components/all-work.tsx: it fades
+      // out and back in there instead of being passed over)
+      className="pointer-events-none sticky bottom-0 z-[12] h-0 transition-[opacity,visibility] duration-200 [[data-away]_&]:invisible [[data-away]_&]:opacity-0"
     >
       {/* The fade to the page's grey. No blur, which would show its top edge
           as a line across the pictures (Figma has 2) */}

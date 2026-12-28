@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
 import { siteTitle, titleOf } from "@/lib/site";
 import { projects, slugOf } from "@/lib/work";
 
@@ -41,33 +41,44 @@ export function usePage() {
 }
 export const pageNow = () => pageOf(window.location.pathname, place);
 
+/** The address becomes the project's. */
+export function studyOpened(i: number) {
+  const url = `/${slugOf(projects[i % projects.length])}`;
+  const { pathname, search } = window.location;
+  if (pathname === url) return;
+  // `study`: there's a list right behind it in the history
+  if (known.has(pathname) || search)
+    window.history.replaceState(
+      { study: window.history.state?.study },
+      "",
+      url,
+    );
+  else window.history.pushState({ study: true }, "", url);
+}
+
 /** Keeps the address in step with the open case study (`detail`). */
 export function useStudyUrl(
   detail: number | null,
   base: string,
   /** The browser's back and forward. */
-  go: { open: (i: number) => void; close: () => void },
+  go: {
+    open: (i: number) => void;
+    /** `still`: the browser has already moved the page itself (a swipe). */
+    close: (still: boolean) => void;
+  },
 ) {
   useEffect(() => {
     place = base;
     listeners.forEach((l) => l());
   }, [base]);
 
+  // (Once each: coming back to a page left with a study open runs this again
+  // with that study, just before it's let go.)
+  const told = useRef<number | null>(null);
   useEffect(() => {
-    if (detail === null) return;
-    const p = projects[detail];
-    const url = `/${slugOf(p)}`;
-    const { pathname, search } = window.location;
-    if (pathname !== url) {
-      // `study`: there's a list right behind it in the history
-      if (known.has(pathname) || search)
-        window.history.replaceState(
-          { study: window.history.state?.study },
-          "",
-          url,
-        );
-      else window.history.pushState({ study: true }, "", url);
-    }
+    if (told.current === detail) return;
+    told.current = detail;
+    if (detail !== null) studyOpened(detail);
   }, [detail]);
 
   // The tab's title. Next puts back the title of the page that was loaded
@@ -87,14 +98,15 @@ export function useStudyUrl(
     return () => watch.disconnect();
   }, [detail, base]);
 
-  const onPop = useEffectEvent(() => {
+  const onPop = useEffectEvent((e: PopStateEvent) => {
     const i = studyAt();
     if (i >= 0) {
       if (i !== detail) go.open(i);
-    } else if (detail !== null && window.location.pathname === base) go.close();
+    } else if (window.location.pathname === base)
+      go.close(e.hasUAVisualTransition); // (or still on its way open)
   });
   useEffect(() => {
-    const pop = () => onPop();
+    const pop = (e: PopStateEvent) => onPop(e);
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, []);

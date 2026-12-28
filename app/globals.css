@@ -150,7 +150,10 @@
    page 62 down (components/mobile-chrome.tsx): Work's search. */
 @media (width < 40rem), (width < 80rem) and (orientation: portrait) {
   [data-raise] {
-    transition: translate var(--menu-time) var(--menu-ease);
+    transition:
+      translate var(--menu-time) var(--menu-ease),
+      opacity 0.2s,
+      visibility 0.2s;
   }
   :root[data-menu] [data-raise] {
     translate: 0 -62px;
@@ -376,5 +379,11 @@ body {
   @media (width >= 64rem) and (orientation: landscape), (width >= 80rem) {
     background-color: rgb(255 255 255 / 0.5);
     backdrop-filter: blur(20px);
+  }
+
+  /* Safari and Edge: plain white, nothing to work out as the page scrolls */
+  .lite & {
+    background-color: #fff !important;
+    backdrop-filter: none !important;
   }
 }

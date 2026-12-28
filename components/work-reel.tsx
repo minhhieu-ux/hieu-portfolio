@@ -13,7 +13,7 @@ import { allProjects } from "@/lib/site";
 import { studyAt, studyClosed, useStudyUrl } from "@/lib/study-url";
 import { play } from "@/lib/sound";
 import { grow, isWhole, ratioOf, ungrow } from "@/lib/grow";
-import { isDesktop } from "@/lib/screen";
+import { isDesktop, isLite } from "@/lib/screen";
 
 // Work (Figma 36:1789): the projects as one vertical strip of covers down
 // the middle of the panel, their names listed on the left.
@@ -232,6 +232,7 @@ export function WorkReel() {
       const calm = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
       ).matches;
+      const lite = isLite();
       const N = frames.length;
       if (N < 2) return;
 
@@ -360,7 +361,7 @@ export function WorkReel() {
           intro.textContent = tie(reel[i].short);
           // The new text shows at once, coming into focus from a blur (it
           // never fades out or hides in between).
-          if (!calm) {
+          if (!calm && !lite) {
             introSwap?.kill();
             introSwap = gsap.fromTo(
               intro,
@@ -648,17 +649,18 @@ export function WorkReel() {
         }
         // Blur at the two ends, with the speed (how far the strip lags). Not
         // on phones and tablets: a filter coming and going on a moving layer
-        // flickers on iOS.
-        blurNow = across
-          ? 0
-          : Math.round(
-              Math.max(
-                BLUR_REST,
-                calm
-                  ? 0
-                  : Math.min(BLUR_MAX, Math.abs(goal - pos) * BLUR_PER_SPEED),
-              ) * 2,
-            ) / 2;
+        // flickers on iOS. Nor on Safari and Edge, which drop frames over it.
+        blurNow =
+          across || lite
+            ? 0
+            : Math.round(
+                Math.max(
+                  BLUR_REST,
+                  calm
+                    ? 0
+                    : Math.min(BLUR_MAX, Math.abs(goal - pos) * BLUR_PER_SPEED),
+                ) * 2,
+              ) / 2;
         // A new project on the centre line: the names and squares step to it.
         const to = Math.round(pos);
         if (to !== page.to) {
@@ -1258,12 +1260,12 @@ export function WorkReel() {
                     style={{ backgroundColor: p.flat }}
                   >
                     {/* While a cover is hovered, the others' pictures blur
-                        (6 Figma px) by CSS: [data-hover] on the stage,
+                        (6 Figma px; not on Safari and Edge) by CSS: [data-hover] on the stage,
                         [data-hot] on the hovered frame */}
                     <div
                       data-zoom
                       // (its own layer on touch screens: the zoom never redraws the picture)
-                      className="absolute inset-0 narrow:will-change-transform transition-[filter] duration-[450ms] ease-out [[data-hover]_[data-frame]:not([data-hot])_&]:[filter:blur(calc(var(--u)*6))]"
+                      className="absolute inset-0 narrow:will-change-transform transition-[filter] duration-[450ms] ease-out [:root:not(.lite)_[data-hover]_[data-frame]:not([data-hot])_&]:[filter:blur(calc(var(--u)*6))]"
                     >
                       <Image
                         src={p.cover.desktop}
@@ -1343,7 +1345,7 @@ export function WorkReel() {
             <span
               key={side}
               aria-hidden
-              className={`pointer-events-none absolute inset-x-0 h-[42%] ${side === "top" ? "top-0" : "bottom-0"}`}
+              className={`pointer-events-none absolute inset-x-0 h-[42%] [.lite_&]:hidden ${side === "top" ? "top-0" : "bottom-0"}`}
             >
               <span
                 className="absolute inset-0 backdrop-blur-[calc(var(--u)*1.2)]"

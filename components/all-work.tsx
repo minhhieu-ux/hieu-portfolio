@@ -18,7 +18,12 @@ import { arriving, useLeave } from "@/lib/leave";
 import { grow, isWhole, ratioOf, type Box } from "@/lib/grow";
 import { isDesktop } from "@/lib/screen";
 import { useDesktop } from "@/lib/use-desktop";
-import { studyAt, studyClosed, useStudyUrl } from "@/lib/study-url";
+import {
+  studyAt,
+  studyClosed,
+  studyOpened,
+  useStudyUrl,
+} from "@/lib/study-url";
 import { workOpen } from "@/lib/work-open";
 import { CardVideo, stillVideo } from "./card-video";
 import { CornerCard, cornerCard, CornerIcon } from "./corner-card";
@@ -52,6 +57,8 @@ const HEIGHTS = [
 const COLUMNS = 3;
 const PEEK = 72; // px of a card in view, below desktop, before it swings in (what the search and its fade cover)
 const OPEN_TIME = 0.9; // s, as Work's
+// Going home on phones and tablets: off at once under the finger, then slower
+const HOME = { duration: 0.6, ease: "power3.out" };
 
 const MOTION = () => window.matchMedia(MOTION_OK).matches;
 
@@ -142,6 +149,8 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
   // The cover on its way home, and which visit this is: leaving the page
   // half-way drops both.
   const home = useRef<HTMLElement | null>(null);
+  // While a cover is on its way out: turns it back.
+  const turnBack = useRef<(() => void) | null>(null);
   const visit = useRef(0);
   const scroller = () => ref.current?.closest("section") ?? null;
   // Phones and tablets: each card's swing into place (below).
@@ -193,7 +202,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     i: number,
     card: Box & { r: number },
     out: boolean,
-    duration: number,
+    way: { duration: number; ease: string },
     end: () => void,
     top = 0, // where the open cover stands (the study may be scrolled)
   ) => {
@@ -233,38 +242,43 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       copy.style.borderRadius = `${(r / sx).toFixed(2)}px / ${(r / sy).toFixed(2)}px`;
     };
     place();
-    gsap.to(at, {
+    return gsap.to(at, {
       p: out ? 1 : 0,
-      duration: MOTION() ? duration : 0,
-      ease: "expo.inOut",
+      duration: MOTION() ? way.duration : 0,
+      ease: way.ease,
       onUpdate: place,
       // (with reduced motion this is at once, before `glide` returns)
       onComplete: end,
     });
   };
 
-  // Where the study's own cover will be.
-  const fill = (host: HTMLElement, i: number) => ({
-    left: 0,
-    top: 0,
-    width: "100%",
-    ...(isDesktop()
-      ? { height: "100%" }
-      : { height: "auto", aspectRatio: String(ratioAt(i)) }),
-    borderRadius: corner(host),
-  });
+  // Lays a copy where the study's own cover is (`top`: the study may be
+  // scrolled). Written straight to its style: GSAP would mix the ratio with
+  // the card's own ("4 / 3") into another, as tall as the whole panel.
+  const lie = (copy: HTMLElement, host: HTMLElement, i: number, top = 0) =>
+    Object.assign(copy.style, {
+      left: "0",
+      top: "0",
+      width: "100%",
+      height: isDesktop() ? "100%" : "auto",
+      aspectRatio: isDesktop() ? "auto" : String(ratioAt(i)),
+      borderRadius: `${corner(host)}px`,
+      transform: `translate3d(0, ${top}px, 0)`,
+    });
 
   // "Next project": its cover goes under the study in place of this one's.
   const goOn = (i: number) => {
+    if (busy.current) return; // on its way home already
     const cover = ref.current?.querySelector<HTMLElement>(
       `[data-cover="${i % projects.length}"]`,
     );
     if (cover && panel) {
       fetchLarge(cover);
       const copy = fly(cover, panel);
-      gsap.set(copy, fill(panel, i));
+      lie(copy, panel, i);
       void painted(copy).then(() => {
-        if (!under.current) return copy.remove(); // closed meanwhile
+        // (closed meanwhile)
+        if (!under.current || busy.current) return copy.remove();
         lay(copy);
         setDetail(i);
       });
@@ -281,16 +295,36 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     workOpen.aside(true);
     sc.style.overflowY = "hidden"; // the cards hold still underneath
     fetchLarge(cover);
+    if (ref.current) ref.current.dataset.away = ""; // the search and Close step aside
+    // The address from the start: back, already now, is back to the list.
+    studyOpened(i);
+    const now = visit.current;
+    let off = false; // back was pressed before the cover had set out
+    const drop = () => {
+      delete ref.current?.dataset.away;
+      turnBack.current = null;
+      lay(null);
+      veil.current?.remove();
+      veil.current = null;
+      cover.style.visibility = "";
+      sc.style.overflowY = "";
+      workOpen.aside(false);
+      busy.current = false;
+      studyClosed();
+    };
+    turnBack.current = () => void (off = true);
     // Still on its way in: it lies down first.
     const swing = swings.current.find(({ li }) => li.contains(cover))?.tween;
     if (swing && swing.progress() < 1) {
       await gsap.to(swing, { progress: 1, duration: 0.15, ease: "none" });
-      if (!sc.offsetParent) return; // left the page meanwhile
+      if (now !== visit.current) return; // left the page meanwhile
+      if (off) return drop();
     }
     const copy = fly(cover, host);
     lay(copy);
     await painted(copy);
     if (under.current !== copy) return; // left the page meanwhile
+    if (off) return drop();
     // The card's video, stopped where it was, melts into the cover
     gsap.to(copy.querySelectorAll("[data-loop]"), {
       autoAlpha: 0,
@@ -309,137 +343,192 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     };
     const el = cloak(host);
     el.style.zIndex = "8"; // under the cover
-    gsap.to(el, {
+    const dim = gsap.to(el, {
       opacity: 1,
       duration: MOTION() ? OPEN_TIME * 0.5 : 0,
       ease: "power1.inOut",
     });
-    glide(copy, host, i, card, true, OPEN_TIME, () => {
+    const way = { duration: OPEN_TIME, ease: "expo.inOut" };
+    const out = glide(copy, host, i, card, true, way, () => {
       if (under.current !== copy) return; // left the page meanwhile
+      turnBack.current = null;
       // Keeps to the panel if it resizes.
-      gsap.set(copy, fill(host, i));
+      lie(copy, host, i);
       setPanel(host);
       setDetail(i);
       cover.style.visibility = "";
       busy.current = false;
     });
+    // Back on the way: the same way home, from where it is.
+    if (out.progress() < 1)
+      turnBack.current = () => {
+        if (!out.time()) {
+          out.kill();
+          return drop(); // (not a frame yet)
+        }
+        turnBack.current = () => {}; // (once)
+        play("close");
+        workOpen.aside(false);
+        dim.reverse();
+        delete ref.current?.dataset.away;
+        out.eventCallback("onReverseComplete", () => {
+          if (now === visit.current) drop();
+        });
+        // (all but there, it would seem to hesitate)
+        if (out.progress() > 0.85) out.progress(0.85);
+        out.timeScale(1.5).reverse();
+      };
   };
 
-  const close = useCallback(async () => {
-    const host = panel;
-    const sc = scroller();
-    const root = ref.current;
-    if (!host || !sc || !root || busy.current || detail === null) return;
-    busy.current = true;
-    const at = detail % projects.length;
-    // The card of the project shown: the one that opened it if still in
-    // view, else the first, brought into view (the cards are behind).
-    const find = () => [
-      ...root.querySelectorAll<HTMLElement>(`[data-cover="${at}"]`),
-    ];
-    let covers = find();
-    // "Next project" may have led to one the search leaves out.
-    if (covers[0] && !covers[0].offsetWidth) {
-      flushSync(() => setQuery(""));
-      covers = find(); // (dealt again)
-    }
-    const h = host.getBoundingClientRect();
-    const cover =
-      covers.find((c) => {
-        const r = c.getBoundingClientRect();
-        return r.bottom > h.top && r.top < h.bottom;
-      }) ?? covers[0];
-    if (!cover) return;
-    const r0 = cover.getBoundingClientRect();
-    if (r0.bottom <= h.top || r0.top >= h.bottom)
-      sc.scrollTo({
-        top: sc.scrollTop + r0.top - h.top - (h.height - r0.height) / 2,
-        behavior: "instant",
+  // `still`: at once, the browser having moved the page itself.
+  const close = useCallback(
+    async (still = false) => {
+      if (turnBack.current) return turnBack.current();
+      const host = panel;
+      const sc = scroller();
+      const root = ref.current;
+      if (!host || !sc || !root || busy.current || detail === null) return;
+      const at = detail % projects.length;
+      // The card of the project shown: the one that opened it if still in
+      // view, else the first, brought into view (the cards are behind).
+      const find = () => [
+        ...root.querySelectorAll<HTMLElement>(`[data-cover="${at}"]`),
+      ];
+      let covers = find();
+      // "Next project" may have led to one the search leaves out.
+      if (covers[0] && !covers[0].offsetWidth) {
+        flushSync(() => setQuery(""));
+        covers = find(); // (dealt again)
+      }
+      const h = host.getBoundingClientRect();
+      // (a sliver doesn't count: on phones it hasn't swung in yet)
+      const inView = (r: DOMRect) =>
+        r.bottom > h.top + PEEK && r.top < h.bottom - PEEK;
+      const cover =
+        covers.find((c) => inView(c.getBoundingClientRect())) ?? covers[0];
+      if (!cover) return;
+      busy.current = true;
+      const r0 = cover.getBoundingClientRect();
+      if (!inView(r0))
+        sc.scrollTo({
+          top: sc.scrollTop + r0.top - h.top - (h.height - r0.height) / 2,
+          behavior: "instant",
+        });
+      settle();
+      // All there to land on, even if it had yet to fade in.
+      gsap.set(cover.closest("[data-card-in]"), {
+        autoAlpha: 1,
+        y: 0,
+        overwrite: true,
       });
-    settle();
-    const study = host.querySelector<HTMLElement>("[role=dialog]");
-    const done = () => {
-      cover.style.visibility = "";
-      veil.current?.remove();
-      veil.current = null;
-      sc.style.overflowY = "";
-      setDetail(null);
-      busy.current = false;
-      studyClosed();
-    };
-    // The grey comes up over the study's text and pictures (at once on
-    // desktop, where the cover always flies home, from the panel's top), then
-    // lifts off the cards. Below desktop the cover goes home from where it
-    // stands; scrolled out of view, there's nothing to fly: only the grey.
-    if (study) study.style.overflowY = "hidden"; // no coasting on meanwhile
-    const top = isDesktop() ? 0 : -(study?.scrollTop ?? 0);
-    const flies = top > -opened(host, at).h;
-    const copy = flies ? fly(cover, host) : null;
-    home.current = copy;
-    const now = visit.current;
-    const r = cover.getBoundingClientRect();
-    if (copy) {
-      gsap.set(copy, { ...fill(host, at), y: top });
-      copy.style.zIndex = "11"; // over the study, which steps aside
-      await painted(copy);
-      if (now !== visit.current) return; // left the page meanwhile
-    }
-    const old = veil.current; // (still hides the cards until the new one has)
-    const grey = cloak(host);
-    grey.style.zIndex = "10"; // over the study (it comes after it)
-    if (isDesktop()) grey.style.opacity = "1";
-    else
-      await gsap.to(grey, {
-        opacity: 1,
-        duration: MOTION() ? 0.18 : 0,
-        ease: "none",
-      });
-    old?.remove();
-    if (now !== visit.current) return;
-    lay(null);
-    if (study) {
-      gsap.killTweensOf(study);
-      study.style.visibility = "hidden";
-    }
-    play("close");
-    workOpen.aside(false);
-    workOpen.foot(false);
-    gsap.to(grey, {
-      opacity: 0,
-      duration: MOTION() ? 0.45 : 0,
-      ease: "power1.inOut",
-      onComplete: copy ? undefined : done,
-    });
-    if (!copy) return;
-    cover.style.visibility = "hidden";
-    const card = {
-      x: r.left - h.left,
-      y: r.top - h.top,
-      w: r.width,
-      h: r.height,
-      r: parseFloat(getComputedStyle(cover).borderTopLeftRadius) || 0,
-    };
-    glide(
-      copy,
-      host,
-      at,
-      card,
-      false,
-      OPEN_TIME * 0.85,
-      () => {
-        copy.remove();
-        home.current = null;
-        if (now === visit.current) done();
-      },
-      top,
-    );
-  }, [detail, panel, settle]);
+      // A mouse resting on it would open its line, and shrink its cover, under
+      // the one flying home: not until that's landed.
+      root.style.pointerEvents = "none";
+      const study = host.querySelector<HTMLElement>("[role=dialog]");
+      const done = () => {
+        delete root.dataset.away;
+        cover.style.visibility = "";
+        veil.current?.remove();
+        veil.current = null;
+        sc.style.overflowY = "";
+        root.style.pointerEvents = "";
+        setDetail(null);
+        busy.current = false;
+        studyClosed();
+      };
+      if (still) {
+        lay(null);
+        workOpen.aside(false);
+        workOpen.foot(false);
+        return done();
+      }
+      // The grey comes up over the study's text and pictures (at once on
+      // desktop, where the cover always flies home, from the panel's top), then
+      // lifts off the cards. Below desktop the cover goes home from where it
+      // stands, at once, over that grey; scrolled out of view, there's nothing
+      // to fly: only the grey.
+      if (study) study.style.overflowY = "hidden"; // no coasting on meanwhile
+      const place = () => (isDesktop() ? 0 : -(study?.scrollTop ?? 0));
+      let top = place();
+      const flies = top > -opened(host, at).h;
+      const copy = flies ? fly(cover, host) : null;
+      home.current = copy;
+      const now = visit.current;
+      const r = cover.getBoundingClientRect();
+      if (copy) {
+        lie(copy, host, at, top);
+        copy.style.zIndex = "11"; // over the study, which steps aside
+        await painted(copy);
+        if (now !== visit.current) return; // left the page meanwhile
+        top = place(); // (it may have coasted on a little)
+        lie(copy, host, at, top);
+      }
+      const old = veil.current; // (still hides the cards until the new one has)
+      const grey = cloak(host);
+      grey.style.zIndex = "10"; // over the study (it comes after it)
+      play("close");
+      workOpen.aside(false);
+      workOpen.foot(false);
+      const lift = () => {
+        old?.remove();
+        if (now !== visit.current) return;
+        lay(null);
+        delete root.dataset.away;
+        if (study) {
+          gsap.killTweensOf(study);
+          study.style.visibility = "hidden";
+        }
+        gsap.to(grey, {
+          opacity: 0,
+          duration: MOTION() ? (isDesktop() ? 0.45 : 0.35) : 0,
+          ease: "power1.inOut",
+          onComplete: copy ? undefined : done,
+        });
+      };
+      if (isDesktop()) {
+        grey.style.opacity = "1";
+        lift();
+      } else
+        gsap.to(grey, {
+          opacity: 1,
+          duration: MOTION() ? 0.12 : 0,
+          ease: "none",
+          onComplete: lift,
+        });
+      if (!copy) return;
+      // (the study's own, still there under the grey, would show twice)
+      const own = study?.querySelector<HTMLElement>("[data-study-cover]");
+      if (own) own.style.visibility = "hidden";
+      cover.style.visibility = "hidden";
+      const card = {
+        x: r.left - h.left,
+        y: r.top - h.top,
+        w: r.width,
+        h: r.height,
+        r: parseFloat(getComputedStyle(cover).borderTopLeftRadius) || 0,
+      };
+      glide(
+        copy,
+        host,
+        at,
+        card,
+        false,
+        isDesktop() ? { duration: OPEN_TIME * 0.85, ease: "expo.inOut" } : HOME,
+        () => {
+          copy.remove();
+          home.current = null;
+          if (now === visit.current) done();
+        },
+        top,
+      );
+    },
+    [detail, panel, settle],
+  );
 
   // The sidebar's Work item and Esc close it; leaving the page, it's gone.
   useEffect(() => {
-    if (detail === null) return;
-    workOpen.set(detail);
-    const off = workOpen.onClose(close);
+    if (detail !== null) workOpen.set(detail);
+    const off = workOpen.onClose(() => void close());
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
     };
@@ -449,21 +538,24 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       window.removeEventListener("keydown", onKey);
     };
   }, [detail, close]);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const sc = ref.current?.closest("section");
+    const visits = visit;
+    return () => {
+      if (sc) sc.style.overflowY = ""; // (Work's reel may take it over)
       under.current?.remove();
       under.current = null;
       veil.current?.remove();
       veil.current = null;
       home.current?.remove();
       home.current = null;
-      visit.current++;
+      turnBack.current = null;
+      visits.current++;
       workOpen.set(null);
       workOpen.aside(false);
       workOpen.foot(false);
-    },
-    [],
-  );
+    };
+  }, []);
 
   // Back from another page (the router keeps this one as it was): always the
   // list, from its top, never the study that was open or half open.
@@ -474,6 +566,8 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     setDetail(null);
     busy.current = false;
     sc.style.overflowY = "";
+    root.style.pointerEvents = "";
+    delete root.dataset.away;
     sc.scrollTop = 0;
     root
       .querySelectorAll<HTMLElement>("[data-cover]")
@@ -493,7 +587,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
   const openAsked = useEffectEvent(bring);
   useStudyUrl(detail, base, {
     open: (i) => (detail === null ? bring(i) : goOn(i)),
-    close: () => void close(),
+    close: (still) => void close(still),
   });
   useEffect(() => {
     const i = studyAt();
@@ -783,7 +877,11 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       {detail !== null &&
         panel &&
         createPortal(
-          <WorkDetail index={detail} onClose={close} onNext={goOn} />,
+          <WorkDetail
+            index={detail}
+            onClose={() => void close()}
+            onNext={goOn}
+          />,
           panel,
         )}
     </div>

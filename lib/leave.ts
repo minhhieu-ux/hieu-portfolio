@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
 import { gsap, MOTION_OK, ScrollTrigger } from "@/lib/gsap";
-import { isDesktop } from "@/lib/screen";
+import { isDesktop, isLite } from "@/lib/screen";
 import { pageNow } from "@/lib/study-url";
 
 // Leaving a page: what's in the right-hand panel goes out first, in the
@@ -200,6 +200,7 @@ function leaveTween(from: string, onDone: () => void) {
         : { y: 60 * u };
   gsap.to(targets, {
     ...look,
+    ...(isLite() && { filter: "none" }),
     autoAlpha: 0,
     duration: 0.45,
     ease: "power3.in",
