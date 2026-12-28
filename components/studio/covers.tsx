@@ -36,10 +36,10 @@ export function Covers({
   return (
     <Section
       title="Cover"
-      note="Ba loại, đều khung 4:3. Desktop là bắt buộc; Mobile và Video để trống thì dùng ảnh Desktop thay."
+      note="Khung 4:3. Ảnh là bắt buộc; Video để trống thì thẻ dự án hiện ảnh."
     >
-      <div className="grid gap-6 md:grid-cols-3 md:gap-5">
-        {(["desktop", "mobile", "video"] as const).map((slot) => (
+      <div className="grid gap-6 md:grid-cols-2">
+        {(["desktop", "video"] as const).map((slot) => (
           <CoverBox
             key={slot}
             slot={slot}
@@ -196,13 +196,7 @@ function CoverBox({
           (has || fallback) && (
             // eslint-disable-next-line @next/next/no-img-element -- may not be on the site yet
             <img
-              src={showing(
-                (slot === "mobile" && p.cover.mobile) || p.cover.desktop
-                  ? ((slot === "mobile" && p.cover.mobile) || p.cover.desktop)
-                      .src
-                  : "",
-                files,
-              )}
+              src={showing(p.cover.desktop.src, files)}
               alt=""
               className={`absolute inset-0 size-full object-cover ${fallback ? "opacity-20" : ""}`}
             />
@@ -215,7 +209,7 @@ function CoverBox({
           >
             {busy ||
               (fallback
-                ? "Đang dùng ảnh Desktop. Bấm để thêm riêng."
+                ? "Đang hiện ảnh. Bấm để thêm video."
                 : "Bấm hoặc kéo file vào đây")}
           </span>
         )}
@@ -306,7 +300,6 @@ function CoverVideo({ src, files }: { src: string; files: Files }) {
 // How the cover comes out in the places that cut it differently.
 function Previews({ p, files }: { p: Entry; files: Files }) {
   const desk = showing(p.cover.desktop.src, files);
-  const phone = p.cover.mobile ? showing(p.cover.mobile.src, files) : desk;
   const fit = p.flat
     ? { objectFit: "contain" as const, backgroundColor: p.flat }
     : { objectFit: "cover" as const };
@@ -316,8 +309,8 @@ function Previews({ p, files }: { p: Entry; files: Files }) {
     {
       label: "Trang dự án trên điện thoại",
       ratio: "4/3",
-      src: phone,
-      fit: p.cover.mobile ? { objectFit: "cover" as const } : fit,
+      src: desk,
+      fit,
       title: true,
     },
     {

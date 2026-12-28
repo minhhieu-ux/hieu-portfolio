@@ -13,7 +13,6 @@ import { CardVideo } from "@/components/card-video";
 import { CornerCard, cornerCard, CornerIcon } from "@/components/corner-card";
 import { EvaPlay } from "@/components/eva-play";
 import { OreePlay } from "@/components/oree-play";
-import { MobileCover } from "@/components/mobile-cover";
 import { linked, RunLink } from "@/components/run-link";
 import { TeslaFooter, TeslaIntro } from "@/components/tesla-live";
 import { VietsonFooter } from "@/components/vietson-footer";
@@ -507,7 +506,6 @@ export function WorkDetail({
             sizes={STUDY_SIZES}
             style={coverFit(p)}
           />
-          {p.cover.mobile && <MobileCover key={p.name} img={p.cover.mobile} />}
           <div
             data-fresh
             className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black/40 to-transparent"

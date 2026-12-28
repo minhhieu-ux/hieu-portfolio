@@ -389,19 +389,6 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     if (copy) {
       gsap.set(copy, { ...fill(host), y: top });
       copy.style.zIndex = "11"; // over the study, which steps aside
-      // The study's own cover for phones, over the card's: it melts away on
-      // the way home.
-      const own = study?.querySelector<HTMLElement>("[data-mobile-cover]");
-      if (own?.offsetWidth && getComputedStyle(own).opacity !== "0") {
-        const top = own.cloneNode(true) as HTMLElement;
-        copy.appendChild(top);
-        gsap.to(top, {
-          opacity: 0,
-          duration: MOTION() ? 0.4 : 0,
-          delay: MOTION() ? 0.15 : 0,
-          ease: "none",
-        });
-      }
       await painted(copy);
       if (now !== visit.current) return; // left the page meanwhile
     }

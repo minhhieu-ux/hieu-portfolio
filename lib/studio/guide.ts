@@ -1,11 +1,10 @@
 import type { Entry } from "@/lib/work";
 
-// The studio's rules for pictures and videos, in one place: the text beside
+// The studio's rules for pictures and videos, in one place: the sizes beside
 // every upload, the checks on it and what the server makes of it all come
 // from here (and docs/IMAGE-GUIDELINE.md says the same).
 export type Slot =
   | "desktop"
-  | "mobile"
   | "video"
   | "gallery"
   | "clip" // a case study's video
@@ -25,44 +24,17 @@ export type Guide = {
   accept: string;
   /** The finished file's limit, KB. */
   kb: number;
-  where: string;
-  tips: string[];
 };
 
 export const GUIDES: Record<Slot, Guide> = {
   desktop: {
-    title: "Desktop",
+    title: "Ảnh",
     width: 2400,
     height: 1800,
     ratio: "4:3",
     formats: "webp, jpg hoặc png",
     accept: "image/webp,image/jpeg,image/png,image/avif",
     kb: 350,
-    where:
-      "Màn Work, All projects, đầu trang dự án, nền sau mockup và ảnh xem trước khi gửi link.",
-    tips: [
-      "Đặt chủ thể ở giữa, chừa ít nhất 10% mỗi cạnh: ô ở All projects cao hơn 4:3 nên cắt hai bên.",
-      "Điện thoại, laptop trong ảnh phải thấy trọn, không chạm mép.",
-      "Góc dưới bên trái là chỗ tên dự án: tránh để chữ hoặc chi tiết quan trọng ở đó.",
-      "Xuất thẳng từ file gốc, đừng phóng to ảnh nhỏ.",
-    ],
-  },
-  mobile: {
-    title: "Mobile",
-    width: 1800,
-    height: 1350,
-    ratio: "4:3",
-    formats: "webp, jpg hoặc png",
-    accept: "image/webp,image/jpeg,image/png,image/avif",
-    kb: 250,
-    where:
-      "Đầu trang dự án trên điện thoại và tablet dọc. Bỏ trống thì dùng ảnh Desktop.",
-    tips: [
-      "Chủ thể nằm ở nửa trên: tên dự án che khoảng 45% phía dưới, bên trái.",
-      "Chủ thể lớn hơn bản Desktop, vì trên điện thoại ảnh chỉ rộng cỡ 7 cm.",
-      "Phần dưới ảnh nên tối hoặc ít chi tiết để tên màu trắng dễ đọc.",
-      "Không để chữ nhỏ trong ảnh, người xem không đọc được.",
-    ],
   },
   video: {
     title: "Video",
@@ -72,14 +44,6 @@ export const GUIDES: Record<Slot, Guide> = {
     formats: "mp4 hoặc mov (H.264)",
     accept: "video/mp4,video/quicktime,video/webm",
     kb: 1500,
-    where:
-      "Thẻ dự án ở All projects và danh sách Work trên điện thoại, tự chạy lặp lại. Bỏ trống thì thẻ hiện ảnh Desktop.",
-    tips: [
-      "Dài 4–8 giây, khung đầu và khung cuối giống nhau để lặp không bị giật.",
-      "60 khung hình/giây: video 30 fps làm cả trang cuộn kém mượt.",
-      "Khung đầu nên giống ảnh Desktop, vì ảnh đó hiện trước khi video chạy.",
-      "Không cần tiếng, tiếng sẽ được bỏ. Tránh chữ nhỏ và chuyển cảnh quá nhanh.",
-    ],
   },
   gallery: {
     title: "Ảnh",
@@ -88,14 +52,6 @@ export const GUIDES: Record<Slot, Guide> = {
     formats: "webp, jpg hoặc png",
     accept: "image/webp,image/jpeg,image/png,image/avif",
     kb: 350,
-    where:
-      "Trang chi tiết, ảnh luôn thấy trọn, không bị cắt. Rộng hết khung, hoặc hai ảnh cùng một hàng.",
-    tips: [
-      "Mỗi dự án 6–12 ảnh. Ảnh mạnh nhất đặt đầu tiên.",
-      "Xen kẽ ảnh toàn cảnh với ảnh cận chi tiết.",
-      "Màn hình website, app: đặt trên nền màu, hiện trọn khung máy.",
-      "Không dùng ảnh logo phóng to, bị cắt hoặc mờ.",
-    ],
   },
   clip: {
     title: "Video",
@@ -104,13 +60,6 @@ export const GUIDES: Record<Slot, Guide> = {
     formats: "mp4 hoặc mov (H.264)",
     accept: "video/mp4,video/quicktime,video/webm",
     kb: 2500,
-    where:
-      "Trang chi tiết, xen giữa các ảnh, tự chạy lặp lại khi vào khung nhìn.",
-    tips: [
-      "Dài 4–10 giây, khung đầu và khung cuối giống nhau. Không cần tiếng.",
-      "60 khung hình/giây: video 30 fps làm cả trang cuộn kém mượt.",
-      "Mỗi dự án 1–3 video là đủ, nhiều hơn thì điện thoại nặng.",
-    ],
   },
   shot: {
     title: "Ảnh",
@@ -120,12 +69,6 @@ export const GUIDES: Record<Slot, Guide> = {
     formats: "webp, jpg hoặc png",
     accept: "image/webp,image/jpeg,image/png,image/avif",
     kb: 100,
-    where: "Tường ảnh ở trang Gallery. Bấm vào thì ảnh mở to gấp đôi.",
-    tips: [
-      "Màn hình đặt giữa, chừa lề đều. Điện thoại, laptop phải thấy trọn.",
-      "Mỗi ảnh một ý: ít chi tiết, nhìn rõ cả khi thẻ nhỏ.",
-      "Đặt cạnh ảnh khác tông để tường ảnh không bị dồn màu.",
-    ],
   },
   reel: {
     title: "Video",
@@ -135,13 +78,6 @@ export const GUIDES: Record<Slot, Guide> = {
     formats: "mp4 hoặc mov (H.264)",
     accept: "video/mp4,video/quicktime,video/webm",
     kb: 800,
-    where: "Tường ảnh ở trang Gallery, tự chạy lặp lại khi vào khung nhìn.",
-    tips: [
-      "Dài 4–10 giây, khung đầu và khung cuối giống nhau. Không cần tiếng.",
-      "60 khung hình/giây: video 30 fps làm cả trang kém mượt.",
-      "Quay màn hình website thì chọn “Giữ trọn trên nền màu”.",
-      "Đặt xa nhau, đừng để hai video cạnh nhau.",
-    ],
   },
   portrait: {
     title: "Ảnh chân dung",
@@ -151,11 +87,6 @@ export const GUIDES: Record<Slot, Guide> = {
     formats: "webp, jpg hoặc png",
     accept: "image/webp,image/jpeg,image/png,image/avif",
     kb: 120,
-    where: "Đầu trang About.",
-    tips: [
-      "Mặt nằm ở nửa trên, chừa chút khoảng trống trên đầu.",
-      "Nền sáng, ít chi tiết.",
-    ],
   },
 };
 
@@ -193,7 +124,7 @@ export const SHORT_MAX = 64;
 export const missing = (p: Partial<Entry>) =>
   [
     !p.name && "tên",
-    !p.cover?.desktop && "cover Desktop",
+    !p.cover?.desktop && "ảnh cover",
     !p.short && "mô tả ngắn",
     !p.intro && "đoạn giới thiệu",
     !p.year && "năm",

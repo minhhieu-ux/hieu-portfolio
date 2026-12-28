@@ -43,45 +43,11 @@ export function Editor({
 
   return (
     <div className="flex flex-col gap-3">
-      <section
-        className={`flex flex-col gap-4 rounded-2xl p-4 sm:p-6 ${lacks.length ? "bg-[#ffe9df]" : "bg-white"}`}
-      >
-        {lacks.length ? (
-          <div className="flex flex-col gap-1 text-[14px] leading-[1.5]">
-            <p className="font-medium">Còn thiếu: {lacks.join(", ")}.</p>
-            <p className="text-black/65">
-              Làm lần lượt: đặt tên, thêm cover Desktop, viết mô tả, rồi thêm
-              6–12 ảnh. Đủ rồi thì tắt “Bản nháp” để hiện lên web.
-            </p>
-          </div>
-        ) : (
-          <p className="text-[14px] font-medium">
-            {p.draft
-              ? "Đã đủ nội dung. Tắt “Bản nháp” để dự án hiện trên web."
-              : "Dự án đang hiện trên web."}
-          </p>
-        )}
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Tick
-            label="Bản nháp"
-            hint="Không hiện trên web. File vẫn nằm trên GitHub công khai, nên đừng đưa nội dung cần giữ kín."
-            checked={!!p.draft}
-            onChange={(draft) => set({ draft })}
-          />
-          <Tick
-            label="In progress"
-            hint="Dự án đang làm: hiện badge cạnh năm."
-            checked={!!p.ongoing}
-            onChange={(ongoing) => set({ ongoing })}
-          />
-          <Tick
-            label="Coming soon"
-            hint="Chỉ có cover và tên, chưa mở trang chi tiết đầy đủ."
-            checked={!!p.soon}
-            onChange={(soon) => set({ soon })}
-          />
-        </div>
-      </section>
+      {!!lacks.length && (
+        <p className="rounded-2xl bg-[#ffe9df] px-4 py-3 text-[14px] leading-[1.5] sm:px-6">
+          Còn thiếu: {lacks.join(", ")}. Đủ rồi mới đăng được.
+        </p>
+      )}
 
       <Section title="Thông tin">
         <div className="grid gap-5 md:grid-cols-2">

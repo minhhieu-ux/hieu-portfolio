@@ -5,8 +5,7 @@ import type { Site } from "@/lib/sites";
 import { slugify } from "@/lib/slug";
 
 // Projects on the Work page, in list order. Pictures live in
-// public/images/work/<slug> (2400 wide). A project whose case study isn't
-// ready yet is `soon`: its cover, a name and "coming soon", no pictures.
+// public/images/work/<slug> (2400 wide).
 
 /** A picture in public/. Its name is never used again for another one:
  *  browsers keep it for a month (next.config.ts). */
@@ -14,11 +13,8 @@ export type Img = { src: string; width: number; height: number };
 
 /** A project's cover. */
 export type Cover = {
-  /** 4:3. Everywhere, unless one of the two below takes its place. */
+  /** The picture, 4:3: everywhere, on phones too. */
   desktop: Img;
-  /** 4:3, with room for the name: over the desktop one at the top of the case
-   *  study on phones and tablets. */
-  mobile?: Img;
   /** 4:3, silent, a loop: its card in All projects plays it (card-video.tsx).
    *  The files are <video>-1280.mp4 and <video>-800.mp4. */
   video?: string;
@@ -62,9 +58,6 @@ export type Project = {
   studio?: string;
   /** Pages to open in a new tab, under "Live demo". */
   demo?: [label: string, url: string][];
-  soon?: boolean;
-  /** Not on the real site yet. */
-  draft?: boolean;
   /** Its link preview, 1200×630. */
   og: string;
   /** The team, shown beside the details (Figma 60:2706): any label, and who,
@@ -85,13 +78,7 @@ export type Entry = Omit<Project, "gallery"> & {
 // plain colour (`flat`), side by side, in the reel, the minimap and the three
 // columns of All projects. The first one is in focus when Work opens
 // (FEATURED, below).
-const shown = (data as unknown as Entry[]).filter(
-  // A draft shows only while working on the site, never on the real one
-  (e) =>
-    e.name &&
-    e.cover.desktop &&
-    (!e.draft || process.env.NODE_ENV === "development"),
-);
+const shown = data as unknown as Entry[];
 export const projects: Project[] = shown.map((e) => ({
   ...e,
   gallery: e.gallery.flatMap((g): Picture[] => {
@@ -115,8 +102,8 @@ export const coverFit = (p: Project) =>
     ? ({ objectFit: "contain", backgroundColor: p.flat } as const)
     : ({ objectFit: "cover" } as const);
 
-/** What kind of work it was, in a word or two (or that it's on its way). */
-export const kindOf = (p: Project) => (p.soon ? "Coming soon" : p.services[0]);
+/** What kind of work it was, in a word or two. */
+export const kindOf = (p: Project) => p.services[0];
 
 /** The strip on the Work page: each project once, in a loop. The wheel needs
  *  eight or so to stay full. */

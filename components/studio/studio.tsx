@@ -255,7 +255,6 @@ export function Studio() {
     const id = uid();
     const p = {
       name: "",
-      draft: true,
       short: "",
       intro: "",
       year: new Date().getFullYear(),
@@ -599,7 +598,6 @@ export function Studio() {
             .map((i) => (
               <li key={i.id}>
                 {nameWas(i) ? "Sửa" : "Thêm"} {i.p.name || "dự án chưa có tên"}
-                {i.p.draft && " (bản nháp, không hiện trên web)"}
               </li>
             ))}
           {gone.map((p) => (

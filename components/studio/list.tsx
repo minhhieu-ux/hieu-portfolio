@@ -21,8 +21,7 @@ export function List({
   onOrder: (items: Item[]) => void;
 }) {
   const [held, setHeld] = useState<number | null>(null);
-  // Drafts aren't on the site: they don't come between two projects
-  const live = items.filter(({ p }) => !p.draft && p.cover.desktop);
+  const live = items.filter(({ p }) => !!p.cover.desktop);
   const url = (i: Item) =>
     i.p.cover.desktop ? showing(i.p.cover.desktop.src, files, 256) : "";
   const tones = useTones(items.map(url));
@@ -86,7 +85,6 @@ export function List({
                       p.year,
                       p.services[0],
                       `${p.gallery.length} ảnh`,
-                      p.cover.mobile && "cover Mobile",
                       p.cover.video && "có video",
                       tone &&
                         (tone.light < 0.35
@@ -100,7 +98,6 @@ export function List({
                   </span>
                   <span className="flex flex-wrap gap-x-3 text-[12px] font-medium text-[#b3361a] empty:hidden">
                     {changed.has(id) && <span>Vừa sửa</span>}
-                    {p.draft && <span>Bản nháp</span>}
                     {!!lacks.length && <span>Thiếu {lacks.join(", ")}</span>}
                     {note && <span>{note}</span>}
                   </span>

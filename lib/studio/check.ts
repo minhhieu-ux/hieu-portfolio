@@ -67,11 +67,8 @@ export function check(input: unknown): { projects: Entry[]; errors: string[] } {
     slugs.add(slug);
     const cover = obj(p.cover);
     const desktop = img(cover.desktop);
-    const draft = p.draft === true;
     const entry = tidy({
       name,
-      draft,
-      soon: p.soon === true,
       ongoing: p.ongoing === true,
       short: text(p.short, 200) ?? "",
       intro: text(p.intro, 1500) ?? "",
@@ -116,7 +113,6 @@ export function check(input: unknown): { projects: Entry[]; errors: string[] } {
       })(),
       cover: tidy({
         desktop: desktop as Img,
-        mobile: img(cover.mobile),
         video: file(cover.video, "/videos/"),
       }),
       tint: colour(p.tint) ?? "#868686",
@@ -142,13 +138,11 @@ export function check(input: unknown): { projects: Entry[]; errors: string[] } {
         return play ? [{ play }] : [];
       }),
     }) as Entry;
-    // A draft may be half done; what goes live may not.
-    if (!draft)
-      for (const m of missing(entry)) errors.push(`${who}: thiếu ${m}`);
+    for (const m of missing(entry)) errors.push(`${who}: thiếu ${m}`);
     return entry;
   });
-  if (projects.filter((p) => !p.draft).length < 8)
-    errors.push("Màn Work cần ít nhất 8 dự án đang hiện để vòng ảnh đủ dài");
+  if (projects.length < 8)
+    errors.push("Màn Work cần ít nhất 8 dự án để vòng ảnh đủ dài");
   return { projects, errors };
 }
 
