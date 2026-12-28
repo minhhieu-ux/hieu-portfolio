@@ -147,17 +147,10 @@
 }
 
 /* What's at the panel's foot stays in sight when the open menu pushes the
-   page 62 down (components/mobile-chrome.tsx): the title on a case study's
-   cover, Work's search. */
+   page 62 down (components/mobile-chrome.tsx): Work's search. */
 @media (width < 40rem), (width < 80rem) and (orientation: portrait) {
-  [data-lift] {
-    transition: bottom var(--menu-time) var(--menu-ease);
-  }
   [data-raise] {
     transition: translate var(--menu-time) var(--menu-ease);
-  }
-  :root[data-menu] [data-lift] {
-    bottom: 78px;
   }
   :root[data-menu] [data-raise] {
     translate: 0 -62px;

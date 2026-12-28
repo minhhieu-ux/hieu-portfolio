@@ -13,9 +13,9 @@ import {
 import { createPortal, flushSync } from "react-dom";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { play } from "@/lib/sound";
-import { coverFit, kindOf, projects, slugOf } from "@/lib/work";
+import { coverFit, coverRatio, kindOf, projects, slugOf } from "@/lib/work";
 import { arriving, useLeave } from "@/lib/leave";
-import { grow, isWhole, ratioOf, menuRoom, type Box } from "@/lib/grow";
+import { grow, isWhole, ratioOf, type Box } from "@/lib/grow";
 import { isDesktop } from "@/lib/screen";
 import { useDesktop } from "@/lib/use-desktop";
 import { studyAt, studyClosed, useStudyUrl } from "@/lib/study-url";
@@ -38,8 +38,7 @@ import { matches, WorkSearch } from "./work-search";
 // of project on the left half; the year and the role on the right half.
 // (Touch screens, with no hover, always show the line.) Over a card the
 // "View project" pill follows the pointer, as on Work. Click a card: its
-// cover opens out, from where it is, to the whole panel (below desktop: 4:3
-// across its top, the cards fading out behind it) and becomes the
+// cover opens out, from where it is, across the panel, uncropped (the cards fading out behind it) and becomes the
 // case study, right here (as on Work); back or Esc shrinks it into its card
 // again (the card of the project shown, if "Next project" moved on). Close (top right) returns to Work.
 // On phones and tablets this is Work itself (work-home.tsx), with a search
@@ -84,11 +83,11 @@ const painted = (copy: HTMLElement) =>
     new Promise((r) => window.setTimeout(r, 400)),
   ]);
 
-// The open cover's size, as in the study: the whole panel on desktop, 4:3
-// across it below.
-const opened = (host: HTMLElement) => ({
+// The open cover's size, as in the study: across the panel, uncropped.
+const ratioAt = (i: number) => coverRatio(projects[i % projects.length]);
+const opened = (host: HTMLElement, i: number) => ({
   w: host.clientWidth,
-  h: isDesktop() ? host.clientHeight + menuRoom() : (host.clientWidth * 3) / 4,
+  h: host.clientWidth / ratioAt(i),
 });
 
 export function AllWork({ base }: { base: "/" | "/all" }) {
@@ -120,7 +119,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
   const [panel, setPanel] = useState<HTMLElement | null>(null);
   const busy = useRef(false); // a cover on its way out or home
   const hideTag = useRef(() => {});
-  // The open project's cover, full panel, under its study for as long as
+  // The open project's cover, across the panel, under its study for as long as
   // that's open: the study fades in over it (its own, larger picture may
   // still be loading), and the cards never show through.
   const under = useRef<HTMLElement | null>(null);
@@ -128,8 +127,8 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     if (under.current !== el) under.current?.remove();
     under.current = el;
   };
-  // Below desktop that cover is only 4:3, at the panel's top: this, the
-  // panel's grey, hides the cards round and under it.
+  // That cover may be shorter than the panel: this, the panel's grey, hides
+  // the cards round and under it.
   const veil = useRef<HTMLElement | null>(null);
   const cloak = (host: HTMLElement) => {
     const el = document.createElement("div");
@@ -190,13 +189,14 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
   const glide = (
     copy: HTMLElement,
     host: HTMLElement,
+    i: number,
     card: Box & { r: number },
     out: boolean,
     duration: number,
-    end: (full: { w: number; h: number }) => void,
+    end: () => void,
     top = 0, // where the open cover stands (the study may be scrolled)
   ) => {
-    const full = opened(host);
+    const full = opened(host, i);
     const img = copy.querySelector("img");
     const ratio = ratioOf(img);
     const r1 = corner(host);
@@ -238,18 +238,17 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       ease: "expo.inOut",
       onUpdate: place,
       // (with reduced motion this is at once, before `glide` returns)
-      onComplete: () => end(full),
+      onComplete: end,
     });
   };
 
   // Where the study's own cover will be.
-  const fill = (host: HTMLElement) => ({
+  const fill = (host: HTMLElement, i: number) => ({
     left: 0,
     top: 0,
     width: "100%",
-    ...(isDesktop()
-      ? { height: "100%" }
-      : { height: "auto", aspectRatio: "4 / 3" }),
+    height: "auto",
+    aspectRatio: String(ratioAt(i)),
     borderRadius: corner(host),
   });
 
@@ -261,15 +260,9 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     if (cover && panel) {
       fetchLarge(cover);
       const copy = fly(cover, panel);
-      gsap.set(copy, fill(panel));
+      gsap.set(copy, fill(panel, i));
       void painted(copy).then(() => {
         if (!under.current) return copy.remove(); // closed meanwhile
-        // Turned from desktop since it opened: nothing hides the cards yet.
-        if (!isDesktop() && !veil.current) {
-          const el = cloak(panel);
-          el.style.zIndex = "8";
-          el.style.opacity = "1";
-        }
         lay(copy);
         setDetail(i);
       });
@@ -312,21 +305,17 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       h: r.height,
       r: parseFloat(getComputedStyle(cover).borderTopLeftRadius) || 0,
     };
-    if (!isDesktop()) {
-      const el = cloak(host);
-      el.style.zIndex = "8"; // under the cover
-      gsap.to(el, {
-        opacity: 1,
-        duration: MOTION() ? OPEN_TIME * 0.5 : 0,
-        ease: "power1.inOut",
-      });
-    }
-    glide(copy, host, card, true, OPEN_TIME, (full) => {
+    const el = cloak(host);
+    el.style.zIndex = "8"; // under the cover
+    gsap.to(el, {
+      opacity: 1,
+      duration: MOTION() ? OPEN_TIME * 0.5 : 0,
+      ease: "power1.inOut",
+    });
+    glide(copy, host, i, card, true, OPEN_TIME, () => {
       if (under.current !== copy) return; // left the page meanwhile
-      // Keeps to the panel if it resizes (never shorter than it got: the
-      // menu may still be closing).
-      gsap.set(copy, fill(host));
-      if (isDesktop()) copy.style.height = `max(100%, ${full.h}px)`;
+      // Keeps to the panel if it resizes.
+      gsap.set(copy, fill(host, i));
       setPanel(host);
       setDetail(i);
       cover.style.visibility = "";
@@ -376,32 +365,33 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       busy.current = false;
       studyClosed();
     };
-    // Below desktop the grey comes up over the study's text and pictures,
-    // then lifts off the cards. The cover goes home from where it stands;
-    // scrolled out of view, there's nothing to fly: only the grey.
+    // The grey comes up over the study's text and pictures (at once on
+    // desktop, where the cover always flies home, from the panel's top), then
+    // lifts off the cards. Below desktop the cover goes home from where it
+    // stands; scrolled out of view, there's nothing to fly: only the grey.
     if (study) study.style.overflowY = "hidden"; // no coasting on meanwhile
     const top = isDesktop() ? 0 : -(study?.scrollTop ?? 0);
-    const flies = top > -opened(host).h;
+    const flies = top > -opened(host, at).h;
     const copy = flies ? fly(cover, host) : null;
     home.current = copy;
     const now = visit.current;
     const r = cover.getBoundingClientRect();
     if (copy) {
-      gsap.set(copy, { ...fill(host), y: top });
+      gsap.set(copy, { ...fill(host, at), y: top });
       copy.style.zIndex = "11"; // over the study, which steps aside
       await painted(copy);
       if (now !== visit.current) return; // left the page meanwhile
     }
     const old = veil.current; // (still hides the cards until the new one has)
-    const grey = isDesktop() ? null : cloak(host);
-    if (grey) {
-      grey.style.zIndex = "10"; // over the study (it comes after it)
+    const grey = cloak(host);
+    grey.style.zIndex = "10"; // over the study (it comes after it)
+    if (isDesktop()) grey.style.opacity = "1";
+    else
       await gsap.to(grey, {
         opacity: 1,
         duration: MOTION() ? 0.18 : 0,
         ease: "none",
       });
-    }
     old?.remove();
     if (now !== visit.current) return;
     lay(null);
@@ -412,13 +402,12 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     play("close");
     workOpen.aside(false);
     workOpen.foot(false);
-    if (grey)
-      gsap.to(grey, {
-        opacity: 0,
-        duration: MOTION() ? 0.45 : 0,
-        ease: "power1.inOut",
-        onComplete: copy ? undefined : done,
-      });
+    gsap.to(grey, {
+      opacity: 0,
+      duration: MOTION() ? 0.45 : 0,
+      ease: "power1.inOut",
+      onComplete: copy ? undefined : done,
+    });
     if (!copy) return;
     cover.style.visibility = "hidden";
     const card = {
@@ -431,6 +420,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     glide(
       copy,
       host,
+      at,
       card,
       false,
       OPEN_TIME * 0.85,
@@ -530,7 +520,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
               .timeline({ paused: true })
               .fromTo(
                 card,
-                { xPercent: -30, rotation: 12, transformOrigin: "0% 0%" },
+                { xPercent: -30, rotation: 6, transformOrigin: "0% 0%" },
                 { xPercent: 0, rotation: 0, duration: 1.1, ease: "power2.out" },
                 0,
               )
@@ -607,6 +597,13 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
               onComplete: () => void ScrollTrigger.refresh(true), // (once scrolling rests)
             }),
         });
+        // Left for another page, which keeps this one for its return: the
+        // cards are simply there again. (Undoing the fade alone would put
+        // back where it began: hidden, for good, as sliding in skips this.)
+        return () => {
+          gsap.killTweensOf(cards);
+          gsap.set(cards, { clearProps: "opacity,visibility,transform" });
+        };
       });
       return () => mm.revert();
     },

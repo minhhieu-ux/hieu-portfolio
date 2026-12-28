@@ -1,4 +1,4 @@
-// A cover opening out to the panel (Work, All projects), and back. It takes
+// A cover opening out across the panel (Work, All projects), and back. It takes
 // its final size at once and gets there by transforms alone: no layout and
 // no re-drawn picture on the way, so phones keep up.
 
@@ -63,10 +63,3 @@ export const ratioOf = (img: HTMLImageElement | null | undefined) =>
 /** Whether a cover shows whole (`coverFit` in lib/work.ts). */
 export const isWhole = (img: HTMLImageElement | null | undefined) =>
   img?.style.objectFit === "contain";
-
-/** Phones: the room the open menu takes from the panel just now (it's on its
- *  way closed when a cover opens out, which goes to the panel's full height). */
-export function menuRoom() {
-  const row = document.querySelector<HTMLElement>("[data-menu-room]");
-  return row?.offsetHeight ?? 0;
-}

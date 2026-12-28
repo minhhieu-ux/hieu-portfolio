@@ -199,7 +199,7 @@ export function MobileTop() {
 
   useEffect(() => {
     if (!open) return;
-    // What's pinned to the page's foot rises with it ([data-lift]).
+    // What's pinned to the page's foot rises with it ([data-raise]).
     const root = document.documentElement;
     root.dataset.menu = "";
     const close = () => setOpen(false);
@@ -252,7 +252,6 @@ export function MobileTop() {
       {/* (-mb: closed, it leaves no second gap) */}
       <div
         data-top
-        data-menu-room
         data-open={open || undefined}
         className="group -mb-1.5 hidden h-0 shrink-0 transition-[height] duration-(--menu-time) ease-(--menu-ease) data-open:h-[62px] foot:block"
       >

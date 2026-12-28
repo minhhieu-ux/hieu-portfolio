@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
-import { coverFit, kindOf, reel } from "@/lib/work";
+import { coverFit, coverRatio, reel } from "@/lib/work";
 import { tieEnd } from "@/lib/tie";
 import { workOpen } from "@/lib/work-open";
 import { isDesktop } from "@/lib/screen";
@@ -19,7 +19,7 @@ import { VietsonFooter } from "@/components/vietson-footer";
 import { SiteMockup } from "@/components/site-mockup";
 
 // A project's case study, over the Work reel once its cover has opened out
-// to the panel. It starts on that same cover, full panel, so the hand-over
+// across the panel. It starts on that same cover, on the same spot, so the hand-over
 // is seamless; scroll down past the project's details through the
 // pictures, each in its own card, to the next project at the end.
 // - Each picture fades in (settling from a little larger) the first time
@@ -34,7 +34,6 @@ import { SiteMockup } from "@/components/site-mockup";
 // The study's cards: the site's one card corner (16, iOS squircle where the
 // browser has it).
 const CARD_CORNER = "rounded-card";
-const CARD = `${CARD_CORNER} relative size-full overflow-clip`;
 // "In progress", beside the year (it doesn't make its line any taller)
 const BADGE =
   "ml-[0.6em] inline-block rounded-full px-[0.75em] py-[0.35em] -my-[0.35em] align-[0.06em] text-[0.82em] leading-none font-medium";
@@ -218,14 +217,6 @@ export function WorkDetail({
               }),
           });
         }
-        gsap.from("[data-hero-text] > *", {
-          y: 24,
-          autoAlpha: 0,
-          duration: 0.8,
-          stagger: 0.08,
-          ease: "expo.out",
-          delay: 0.1,
-        });
       });
 
       // The foot's content comes up as the last picture slides off it, and
@@ -490,12 +481,15 @@ export function WorkDetail({
         </button>
       </CornerCard>
 
-      {/* The cover, as it opened out: the whole panel, below lg 4:3. Every picture is a card running to
+      {/* The cover, as it opened out: across the panel, in its own proportions, uncropped. Every picture is a card running to
           the panel's sides (no frame round them; the panel's own corners
           clip the outer ones), 4 (below lg 6) apart, on the panel's grey, above the
           foot, which waits underneath, pinned to the bottom */}
-      <section className="relative z-[1] h-full bg-background max-lg:h-auto">
-        <div className={`${CARD} max-lg:aspect-[4/3] max-lg:h-auto`}>
+      <section className="relative z-[1] bg-background">
+        <div
+          className={`${CARD_CORNER} relative overflow-clip`}
+          style={{ aspectRatio: coverRatio(p) }}
+        >
           <Image
             data-study-cover
             src={p.cover.desktop}
@@ -506,35 +500,15 @@ export function WorkDetail({
             sizes={STUDY_SIZES}
             style={coverFit(p)}
           />
-          <div
-            data-fresh
-            className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black/40 to-transparent"
-          />
-          {/* Figma 60:2703: 16 in from the card's left and bottom */}
-          <div
-            data-hero-text
-            data-lift
-            className="absolute inset-x-[max(12px,calc(var(--u)*16))] bottom-[max(12px,calc(var(--u)*16))] text-white"
-          >
-            <p className="font-ui text-[max(14px,calc(var(--u)*20))] max-lg:text-[clamp(14px,1.9vw,20px)] leading-none max-lg:leading-[1.43] tracking-[-0.01em]">
-              {[p.year, kindOf(p)].filter(Boolean).join(" · ")}
-              {p.ongoing && (
-                <span className={`${BADGE} bg-[#14161A]/60`}>In progress</span>
-              )}
-            </p>
-            <h2 className="mt-[max(6px,calc(var(--u)*8))] max-lg:mt-3 font-pixel text-[max(32px,calc(var(--u)*64))] max-lg:text-[clamp(40px,13vw,56px)] sm:max-lg:text-[64px] leading-none font-bold tracking-[calc(var(--u)*-2)] uppercase">
-              {p.name}
-            </h2>
-          </div>
         </div>
       </section>
 
       {/* The details (Figma 60:2706): a white card, 16 in, two halves 32
-          apart — "Project overview" with the intro at its foot; the facts
+          apart — the project's name (48, phones 32) with the intro at its foot; the facts
           and the team in two columns. The card is as tall as the facts, which
-          then start level with the label; only when they're shorter than the
-          intro does it set the height, 16 under its label, and they sit at
-          the foot. Below lg they stack, the intro 8 under its label, the
+          then start level with the name; only when they're shorter than the
+          intro does it set the height, 24 under the name, and they sit at
+          the foot. Below lg they stack, the intro 24 under the name, the
           facts 32 under it */}
       <section className="relative z-[1] bg-background pt-1 max-lg:pt-1.5">
         <div
@@ -542,13 +516,13 @@ export function WorkDetail({
           data-fresh // in view from the start below lg
           className={`${CARD_CORNER} flex flex-col gap-8 bg-white p-[max(12px,calc(var(--u)*16))] font-ui leading-[1.2] tracking-[-0.01em] max-lg:leading-[1.3] max-lg:tracking-normal lg:flex-row lg:gap-[calc(var(--u)*32)]`}
         >
-          <div className="flex flex-1 flex-col justify-between gap-[max(16px,calc(var(--u)*16))] max-lg:gap-2">
-            <p
+          <div className="flex flex-1 flex-col justify-between gap-[max(24px,calc(var(--u)*24))]">
+            <h2
               data-flip
-              className="text-[max(11px,calc(var(--u)*12))] sm:max-lg:text-[clamp(13px,1.6vw,16px)] font-medium text-black/40"
+              className="font-pixel text-[max(32px,calc(var(--u)*48))] leading-none font-bold tracking-[calc(var(--u)*-2)] text-balance uppercase text-black max-lg:text-[32px] sm:max-lg:text-[clamp(32px,5.5vw,48px)]"
             >
-              Project overview
-            </p>
+              {p.name}
+            </h2>
             <p
               data-flip
               className="max-w-[calc(var(--u)*498)] text-[max(17px,calc(var(--u)*20))] sm:max-lg:text-[clamp(20px,2.8vw,28px)] font-medium text-pretty text-black max-lg:max-w-none lg:text-balance"
@@ -614,7 +588,7 @@ export function WorkDetail({
         </div>
       </section>
 
-      {/* The pictures: only the cover fills the panel; these run to its
+      {/* The pictures: as the cover, these run to the panel's
           sides and keep their own proportions, uncropped, each card 4 below
           the last one; the grey around the cards is solid, so the foot
           underneath doesn't show through */}
