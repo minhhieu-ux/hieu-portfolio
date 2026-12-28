@@ -105,114 +105,6 @@
     ]
   },
   {
-    "name": "Orée",
-    "ongoing": true,
-    "short": "An identity for a bakery, café and co-working space in Thanh Hoa",
-    "intro": "An identity for Orée, a bakery, café and co-working space in Thanh Hoa. The O is an eye that looks around; big letters, the city's 36 and a handful of bright stickers carry it from tote bags to posters.",
-    "client": "Orée",
-    "year": 2026,
-    "services": [
-      "Brand Identity",
-      "Logo",
-      "Packaging",
-      "Poster"
-    ],
-    "tags": [
-      "Brand Identity",
-      "Logo"
-    ],
-    "credits": [
-      [
-        "Designer",
-        "Minh Hiếu"
-      ]
-    ],
-    "cover": {
-      "desktop": {
-        "src": "/images/work/oree/cover.webp",
-        "width": 2400,
-        "height": 1816
-      }
-    },
-    "tint": "#e8b41a",
-    "og": "/images/og/oree.jpg",
-    "gallery": [
-      {
-        "play": "oree"
-      },
-      {
-        "img": {
-          "src": "/images/work/oree/01.webp",
-          "width": 2400,
-          "height": 2000
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/oree/02.webp",
-          "width": 2400,
-          "height": 1052
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/oree/14.webp",
-          "width": 2400,
-          "height": 1600
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/oree/04.webp",
-          "width": 2400,
-          "height": 1052
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/oree/16.webp",
-          "width": 2400,
-          "height": 1640
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/oree/13.webp",
-          "width": 2400,
-          "height": 1120
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/oree/15.webp",
-          "width": 2400,
-          "height": 1600
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/oree/05.webp",
-          "width": 2400,
-          "height": 1380
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/oree/06.webp",
-          "width": 2400,
-          "height": 1280
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/oree/12.webp",
-          "width": 2400,
-          "height": 1350
-        }
-      }
-    ]
-  },
-  {
     "name": "InfiLogis",
     "short": "A website for an e-commerce order, warehouse and transport platform",
     "intro": "A website for InfiLogis, an order, warehouse and transport platform for e-commerce. One modular system, with a photo grid that shifts in and out of focus, carries every page from desktop to mobile.",
@@ -317,6 +209,239 @@
           "src": "/images/work/infilogis/11.webp",
           "width": 2400,
           "height": 1525
+        }
+      }
+    ]
+  },
+  {
+    "name": "Arctos",
+    "short": "A Shopify theme by Bearplus that flexes around any brand",
+    "intro": "A Shopify theme by Bearplus, built to flex around any brand and shown here on a streetwear store from the northern wilderness. I looked after the design system, designed components, sections and pages with the team, and helped set up the theme's settings, so merchants can make it their own without code.",
+    "year": 2026,
+    "studio": "Bearplus",
+    "services": [
+      "E-commerce",
+      "Shopify Theme",
+      "Design System",
+      "Components & Sections",
+      "Page Design",
+      "Theme Settings"
+    ],
+    "tags": [
+      "E-commerce"
+    ],
+    "credits": [
+      [
+        "Art Direction",
+        "Kenny"
+      ],
+      [
+        "Designer",
+        "Kenny\nMinh Hieu\n& Bearplus team"
+      ]
+    ],
+    "demo": [
+      [
+        "Theme demo",
+        "https://arctos-main.myshopify.com/"
+      ]
+    ],
+    "cover": {
+      "desktop": {
+        "src": "/images/work/arctos/cover.webp",
+        "width": 2400,
+        "height": 1351
+      }
+    },
+    "tint": "#c81e0f",
+    "og": "/images/og/arctos.jpg",
+    "gallery": [
+      {
+        "site": "arctos"
+      },
+      {
+        "img": {
+          "src": "/images/work/arctos/07.webp",
+          "width": 2400,
+          "height": 1348
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/arctos/03.webp",
+          "width": 2400,
+          "height": 1706
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/arctos/04.webp",
+          "width": 2400,
+          "height": 2804
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/arctos/05.webp",
+          "width": 2400,
+          "height": 1808
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/arctos/09.webp",
+          "width": 2400,
+          "height": 1810
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/arctos/02.webp",
+          "width": 2400,
+          "height": 1350
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/arctos/11.webp",
+          "width": 2400,
+          "height": 1330
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/arctos/08.webp",
+          "width": 2400,
+          "height": 2818
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/arctos/10.webp",
+          "width": 2400,
+          "height": 1346
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/arctos/15.webp",
+          "width": 2400,
+          "height": 2008
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/arctos/12.webp",
+          "width": 2400,
+          "height": 2088
+        }
+      }
+    ]
+  },
+  {
+    "name": "Orée",
+    "ongoing": true,
+    "short": "An identity for a bakery, café and co-working space in Thanh Hoa",
+    "intro": "An identity for Orée, a bakery, café and co-working space in Thanh Hoa. The O is an eye that looks around; big letters, the city's 36 and a handful of bright stickers carry it from tote bags to posters.",
+    "client": "Orée",
+    "year": 2026,
+    "services": [
+      "Brand Identity",
+      "Logo",
+      "Packaging",
+      "Poster"
+    ],
+    "tags": [
+      "Brand Identity",
+      "Logo"
+    ],
+    "credits": [
+      [
+        "Designer",
+        "Minh Hiếu"
+      ]
+    ],
+    "cover": {
+      "desktop": {
+        "src": "/images/work/oree/cover.webp",
+        "width": 2400,
+        "height": 1816
+      }
+    },
+    "tint": "#e8b41a",
+    "og": "/images/og/oree.jpg",
+    "gallery": [
+      {
+        "play": "oree"
+      },
+      {
+        "img": {
+          "src": "/images/work/oree/01.webp",
+          "width": 2400,
+          "height": 2000
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/oree/02.webp",
+          "width": 2400,
+          "height": 1052
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/oree/14.webp",
+          "width": 2400,
+          "height": 1600
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/oree/04.webp",
+          "width": 2400,
+          "height": 1052
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/oree/16.webp",
+          "width": 2400,
+          "height": 1640
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/oree/13.webp",
+          "width": 2400,
+          "height": 1120
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/oree/15.webp",
+          "width": 2400,
+          "height": 1600
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/oree/05.webp",
+          "width": 2400,
+          "height": 1380
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/oree/06.webp",
+          "width": 2400,
+          "height": 1280
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/oree/12.webp",
+          "width": 2400,
+          "height": 1350
         }
       }
     ]
@@ -479,421 +604,6 @@
     ]
   },
   {
-    "name": "Arctos",
-    "short": "A Shopify theme by Bearplus that flexes around any brand",
-    "intro": "A Shopify theme by Bearplus, built to flex around any brand and shown here on a streetwear store from the northern wilderness. I looked after the design system, designed components, sections and pages with the team, and helped set up the theme's settings, so merchants can make it their own without code.",
-    "year": 2026,
-    "studio": "Bearplus",
-    "services": [
-      "E-commerce",
-      "Shopify Theme",
-      "Design System",
-      "Components & Sections",
-      "Page Design",
-      "Theme Settings"
-    ],
-    "tags": [
-      "E-commerce"
-    ],
-    "credits": [
-      [
-        "Art Direction",
-        "Kenny"
-      ],
-      [
-        "Designer",
-        "Kenny\nMinh Hieu\n& Bearplus team"
-      ]
-    ],
-    "demo": [
-      [
-        "Theme demo",
-        "https://arctos-main.myshopify.com/"
-      ]
-    ],
-    "cover": {
-      "desktop": {
-        "src": "/images/work/arctos/cover.webp",
-        "width": 2400,
-        "height": 1351
-      }
-    },
-    "tint": "#c81e0f",
-    "og": "/images/og/arctos.jpg",
-    "gallery": [
-      {
-        "site": "arctos"
-      },
-      {
-        "img": {
-          "src": "/images/work/arctos/07.webp",
-          "width": 2400,
-          "height": 1348
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/arctos/03.webp",
-          "width": 2400,
-          "height": 1706
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/arctos/04.webp",
-          "width": 2400,
-          "height": 2804
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/arctos/05.webp",
-          "width": 2400,
-          "height": 1808
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/arctos/09.webp",
-          "width": 2400,
-          "height": 1810
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/arctos/02.webp",
-          "width": 2400,
-          "height": 1350
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/arctos/11.webp",
-          "width": 2400,
-          "height": 1330
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/arctos/08.webp",
-          "width": 2400,
-          "height": 2818
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/arctos/10.webp",
-          "width": 2400,
-          "height": 1346
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/arctos/15.webp",
-          "width": 2400,
-          "height": 2008
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/arctos/12.webp",
-          "width": 2400,
-          "height": 2088
-        }
-      }
-    ]
-  },
-  {
-    "name": "C-TVTL",
-    "short": "A counselling app for students and their parents",
-    "intro": "A counselling app for students and their parents. Take a short survey to see how you're doing, book an expert, then talk it through by chat or video call.",
-    "client": "C-TVTL",
-    "year": 2025,
-    "services": [
-      "Mobile App",
-      "UI Design",
-      "User Flow"
-    ],
-    "tags": [
-      "Mobile App"
-    ],
-    "credits": [
-      [
-        "Designer",
-        "Minh Hiếu"
-      ]
-    ],
-    "cover": {
-      "desktop": {
-        "src": "/images/work/c-tvtl/cover.webp",
-        "width": 2336,
-        "height": 1752
-      }
-    },
-    "tint": "#0f85ff",
-    "og": "/images/og/c-tvtl.jpg",
-    "gallery": [
-      {
-        "app": "ctvtl"
-      },
-      {
-        "img": {
-          "src": "/images/work/c-tvtl/09.webp",
-          "width": 2400,
-          "height": 2226
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/c-tvtl/03.webp",
-          "width": 2400,
-          "height": 2048
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/c-tvtl/02.webp",
-          "width": 2400,
-          "height": 1454
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/c-tvtl/17.webp",
-          "width": 2400,
-          "height": 2226
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/c-tvtl/04.webp",
-          "width": 2400,
-          "height": 1454
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/c-tvtl/06.webp",
-          "width": 2400,
-          "height": 2052
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/c-tvtl/05.webp",
-          "width": 2400,
-          "height": 1240
-        }
-      }
-    ]
-  },
-  {
-    "name": "Spin Industry",
-    "short": "A website for a Web3 group in finance, games and technology",
-    "intro": "A website for Spin Industry, a Web3 group that brings finance, games and technology together. Every product has a page of its own, in one calm grey world lit up by colourful 3D objects.",
-    "client": "Spin Industry",
-    "year": 2025,
-    "services": [
-      "Website Design",
-      "Responsive",
-      "3D Direction"
-    ],
-    "tags": [
-      "Website"
-    ],
-    "credits": [
-      [
-        "Designer",
-        "Minh Hiếu"
-      ]
-    ],
-    "cover": {
-      "desktop": {
-        "src": "/images/work/spin-industry/cover.webp",
-        "width": 2400,
-        "height": 1800
-      }
-    },
-    "tint": "#3a3a3c",
-    "og": "/images/og/spin-industry.jpg",
-    "gallery": [
-      {
-        "site": "spin"
-      },
-      {
-        "img": {
-          "src": "/images/work/spin-industry/01.webp",
-          "width": 2400,
-          "height": 1500
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/spin-industry/10.webp",
-          "width": 2400,
-          "height": 1336
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/spin-industry/03.webp",
-          "width": 2400,
-          "height": 1706
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/spin-industry/06.webp",
-          "width": 2400,
-          "height": 1680
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/spin-industry/04.webp",
-          "width": 2400,
-          "height": 1554
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/spin-industry/05.webp",
-          "width": 2400,
-          "height": 1526
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/spin-industry/09.webp",
-          "width": 2400,
-          "height": 1500
-        }
-      }
-    ]
-  },
-  {
-    "name": "TopDev",
-    "short": "A UX study and redesign of an IT job site in Vietnam",
-    "intro": "A UX study of TopDev, an IT job site in Vietnam. Three of us tested the site with its users, then redesigned job search, sign-up and the CV builder. Our final project at UX Foundation, and the Best Team award.",
-    "year": 2023,
-    "services": [
-      "UX Design",
-      "User Research",
-      "Heuristic Evaluation",
-      "Usability Testing",
-      "User Flow"
-    ],
-    "tags": [
-      "UX Design"
-    ],
-    "credits": [
-      [
-        "Designer",
-        "Mai Hương Phan\nLê Tài Mỹ Lộc\nMinh Hiếu"
-      ],
-      [
-        "Others",
-        "Lecturer: Vũ Tuyên Hoàng"
-      ]
-    ],
-    "cover": {
-      "desktop": {
-        "src": "/images/work/topdev/cover.webp",
-        "width": 2336,
-        "height": 1768
-      }
-    },
-    "tint": "#dd4229",
-    "flat": "#dd4229",
-    "og": "/images/og/topdev.jpg",
-    "gallery": [
-      {
-        "img": {
-          "src": "/images/work/topdev/02.webp",
-          "width": 2400,
-          "height": 1520
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/topdev/04.webp",
-          "width": 2400,
-          "height": 1280
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/topdev/05.webp",
-          "width": 2400,
-          "height": 1240
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/topdev/03.webp",
-          "width": 2400,
-          "height": 2750
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/topdev/20.webp",
-          "width": 2336,
-          "height": 1752
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/topdev/06.webp",
-          "width": 2400,
-          "height": 1000
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/topdev/09.webp",
-          "width": 2400,
-          "height": 2310
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/topdev/12.webp",
-          "width": 2400,
-          "height": 1240
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/topdev/16.webp",
-          "width": 2400,
-          "height": 1800
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/topdev/10.webp",
-          "width": 2400,
-          "height": 1280
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/topdev/18.webp",
-          "width": 2400,
-          "height": 1880
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/topdev/19.webp",
-          "width": 2400,
-          "height": 1400
-        }
-      }
-    ]
-  },
-  {
     "name": "Tesla Education",
     "short": "A warm, playful website for an international school in Vietnam",
     "intro": "A website for Tesla Education, an international school in Ho Chi Minh City. Warm colours, rounded type, arches borrowed from the building and a chameleon in uniform walk parents through the school. Two pages are rebuilt in Webflow, with their motion.",
@@ -1019,6 +729,296 @@
       },
       {
         "play": "tesla-footer"
+      }
+    ]
+  },
+  {
+    "name": "Spin Industry",
+    "short": "A website for a Web3 group in finance, games and technology",
+    "intro": "A website for Spin Industry, a Web3 group that brings finance, games and technology together. Every product has a page of its own, in one calm grey world lit up by colourful 3D objects.",
+    "client": "Spin Industry",
+    "year": 2025,
+    "services": [
+      "Website Design",
+      "Responsive",
+      "3D Direction"
+    ],
+    "tags": [
+      "Website"
+    ],
+    "credits": [
+      [
+        "Designer",
+        "Minh Hiếu"
+      ]
+    ],
+    "cover": {
+      "desktop": {
+        "src": "/images/work/spin-industry/cover.webp",
+        "width": 2400,
+        "height": 1800
+      }
+    },
+    "tint": "#3a3a3c",
+    "og": "/images/og/spin-industry.jpg",
+    "gallery": [
+      {
+        "site": "spin"
+      },
+      {
+        "img": {
+          "src": "/images/work/spin-industry/01.webp",
+          "width": 2400,
+          "height": 1500
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/spin-industry/10.webp",
+          "width": 2400,
+          "height": 1336
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/spin-industry/03.webp",
+          "width": 2400,
+          "height": 1706
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/spin-industry/06.webp",
+          "width": 2400,
+          "height": 1680
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/spin-industry/04.webp",
+          "width": 2400,
+          "height": 1554
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/spin-industry/05.webp",
+          "width": 2400,
+          "height": 1526
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/spin-industry/09.webp",
+          "width": 2400,
+          "height": 1500
+        }
+      }
+    ]
+  },
+  {
+    "name": "C-TVTL",
+    "short": "A counselling app for students and their parents",
+    "intro": "A counselling app for students and their parents. Take a short survey to see how you're doing, book an expert, then talk it through by chat or video call.",
+    "client": "C-TVTL",
+    "year": 2025,
+    "services": [
+      "Mobile App",
+      "UI Design",
+      "User Flow"
+    ],
+    "tags": [
+      "Mobile App"
+    ],
+    "credits": [
+      [
+        "Designer",
+        "Minh Hiếu"
+      ]
+    ],
+    "cover": {
+      "desktop": {
+        "src": "/images/work/c-tvtl/cover.webp",
+        "width": 2336,
+        "height": 1752
+      }
+    },
+    "tint": "#0f85ff",
+    "og": "/images/og/c-tvtl.jpg",
+    "gallery": [
+      {
+        "app": "ctvtl"
+      },
+      {
+        "img": {
+          "src": "/images/work/c-tvtl/09.webp",
+          "width": 2400,
+          "height": 2226
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/c-tvtl/03.webp",
+          "width": 2400,
+          "height": 2048
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/c-tvtl/02.webp",
+          "width": 2400,
+          "height": 1454
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/c-tvtl/17.webp",
+          "width": 2400,
+          "height": 2226
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/c-tvtl/04.webp",
+          "width": 2400,
+          "height": 1454
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/c-tvtl/06.webp",
+          "width": 2400,
+          "height": 2052
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/c-tvtl/05.webp",
+          "width": 2400,
+          "height": 1240
+        }
+      }
+    ]
+  },
+  {
+    "name": "TopDev",
+    "short": "A UX study and redesign of an IT job site in Vietnam",
+    "intro": "A UX study of TopDev, an IT job site in Vietnam. Three of us tested the site with its users, then redesigned job search, sign-up and the CV builder. Our final project at UX Foundation, and the Best Team award.",
+    "year": 2023,
+    "services": [
+      "UX Design",
+      "User Research",
+      "Heuristic Evaluation",
+      "Usability Testing",
+      "User Flow"
+    ],
+    "tags": [
+      "UX Design"
+    ],
+    "credits": [
+      [
+        "Designer",
+        "Mai Hương Phan\nLê Tài Mỹ Lộc\nMinh Hiếu"
+      ],
+      [
+        "Others",
+        "Lecturer: Vũ Tuyên Hoàng"
+      ]
+    ],
+    "cover": {
+      "desktop": {
+        "src": "/images/work/topdev/cover.webp",
+        "width": 2336,
+        "height": 1768
+      }
+    },
+    "tint": "#dd4229",
+    "flat": "#dd4229",
+    "og": "/images/og/topdev.jpg",
+    "gallery": [
+      {
+        "img": {
+          "src": "/images/work/topdev/02.webp",
+          "width": 2400,
+          "height": 1520
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/topdev/04.webp",
+          "width": 2400,
+          "height": 1280
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/topdev/05.webp",
+          "width": 2400,
+          "height": 1240
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/topdev/03.webp",
+          "width": 2400,
+          "height": 2750
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/topdev/20.webp",
+          "width": 2336,
+          "height": 1752
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/topdev/06.webp",
+          "width": 2400,
+          "height": 1000
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/topdev/09.webp",
+          "width": 2400,
+          "height": 2310
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/topdev/12.webp",
+          "width": 2400,
+          "height": 1240
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/topdev/16.webp",
+          "width": 2400,
+          "height": 1800
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/topdev/10.webp",
+          "width": 2400,
+          "height": 1280
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/topdev/18.webp",
+          "width": 2400,
+          "height": 1880
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/topdev/19.webp",
+          "width": 2400,
+          "height": 1400
+        }
       }
     ]
   },
@@ -1367,172 +1367,6 @@
     ]
   },
   {
-    "name": "PowerShop Thailand",
-    "short": "A one-page website for an air conditioner service in Thailand",
-    "intro": "A one-page website for PowerShop, an air conditioner and home appliance service in Thailand. Every service, partner and step of a job is on one long page, for homes and businesses alike.",
-    "client": "PowerShop Sivadon",
-    "year": 2022,
-    "services": [
-      "Website Design",
-      "Responsive"
-    ],
-    "tags": [
-      "Website"
-    ],
-    "credits": [
-      [
-        "Designer",
-        "Minh Hiếu"
-      ]
-    ],
-    "cover": {
-      "desktop": {
-        "src": "/images/work/powershop/cover.webp",
-        "width": 2400,
-        "height": 1800
-      }
-    },
-    "tint": "#c99f6e",
-    "og": "/images/og/powershop-thailand.jpg",
-    "gallery": [
-      {
-        "site": "powershop"
-      },
-      {
-        "img": {
-          "src": "/images/work/powershop/01.webp",
-          "width": 2400,
-          "height": 1680
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/powershop/03.webp",
-          "width": 2400,
-          "height": 1176
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/powershop/11.webp",
-          "width": 2400,
-          "height": 1218
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/powershop/02.webp",
-          "width": 2400,
-          "height": 2136
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/powershop/08.webp",
-          "width": 2400,
-          "height": 300
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/powershop/04.webp",
-          "width": 2400,
-          "height": 1626
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/powershop/13.webp",
-          "width": 2400,
-          "height": 1162
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/powershop/07.webp",
-          "width": 2400,
-          "height": 738
-        }
-      }
-    ]
-  },
-  {
-    "name": "Sonic Loans",
-    "short": "A landing page that explains personal loans in Singapore",
-    "intro": "A landing page for Sonic Loans, a guide to personal loans in Singapore. It explains the kinds of loan, the papers you need and how to apply, step by step.",
-    "client": "Sonic Loans",
-    "year": 2024,
-    "services": [
-      "Landing Page",
-      "UI Design"
-    ],
-    "tags": [
-      "Website"
-    ],
-    "credits": [
-      [
-        "Designer",
-        "Minh Hiếu"
-      ]
-    ],
-    "cover": {
-      "desktop": {
-        "src": "/images/work/sonic-loans/cover.webp",
-        "width": 2400,
-        "height": 1800
-      }
-    },
-    "tint": "#ff6a13",
-    "og": "/images/og/sonic-loans.jpg",
-    "gallery": [
-      {
-        "site": "sonicLoans"
-      },
-      {
-        "img": {
-          "src": "/images/work/sonic-loans/02.webp",
-          "width": 2400,
-          "height": 1200
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/sonic-loans/03.webp",
-          "width": 2400,
-          "height": 1200
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/sonic-loans/07.webp",
-          "width": 2400,
-          "height": 762
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/sonic-loans/05.webp",
-          "width": 2400,
-          "height": 722
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/sonic-loans/06.webp",
-          "width": 2400,
-          "height": 1000
-        }
-      },
-      {
-        "img": {
-          "src": "/images/work/sonic-loans/09.webp",
-          "width": 2400,
-          "height": 1120
-        }
-      }
-    ]
-  },
-  {
     "name": "Virical",
     "short": "A logo and mobile app for a smart home, room by room",
     "intro": "The logo and mobile app of Virical, a smart home for every room. Lights, locks, gates and air conditioners in one place, with scenes to run them together.",
@@ -1696,6 +1530,172 @@
       },
       {
         "play": "vietson"
+      }
+    ]
+  },
+  {
+    "name": "Sonic Loans",
+    "short": "A landing page that explains personal loans in Singapore",
+    "intro": "A landing page for Sonic Loans, a guide to personal loans in Singapore. It explains the kinds of loan, the papers you need and how to apply, step by step.",
+    "client": "Sonic Loans",
+    "year": 2024,
+    "services": [
+      "Landing Page",
+      "UI Design"
+    ],
+    "tags": [
+      "Website"
+    ],
+    "credits": [
+      [
+        "Designer",
+        "Minh Hiếu"
+      ]
+    ],
+    "cover": {
+      "desktop": {
+        "src": "/images/work/sonic-loans/cover.webp",
+        "width": 2400,
+        "height": 1800
+      }
+    },
+    "tint": "#ff6a13",
+    "og": "/images/og/sonic-loans.jpg",
+    "gallery": [
+      {
+        "site": "sonicLoans"
+      },
+      {
+        "img": {
+          "src": "/images/work/sonic-loans/02.webp",
+          "width": 2400,
+          "height": 1200
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/sonic-loans/03.webp",
+          "width": 2400,
+          "height": 1200
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/sonic-loans/07.webp",
+          "width": 2400,
+          "height": 762
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/sonic-loans/05.webp",
+          "width": 2400,
+          "height": 722
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/sonic-loans/06.webp",
+          "width": 2400,
+          "height": 1000
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/sonic-loans/09.webp",
+          "width": 2400,
+          "height": 1120
+        }
+      }
+    ]
+  },
+  {
+    "name": "PowerShop Thailand",
+    "short": "A one-page website for an air conditioner service in Thailand",
+    "intro": "A one-page website for PowerShop, an air conditioner and home appliance service in Thailand. Every service, partner and step of a job is on one long page, for homes and businesses alike.",
+    "client": "PowerShop Sivadon",
+    "year": 2022,
+    "services": [
+      "Website Design",
+      "Responsive"
+    ],
+    "tags": [
+      "Website"
+    ],
+    "credits": [
+      [
+        "Designer",
+        "Minh Hiếu"
+      ]
+    ],
+    "cover": {
+      "desktop": {
+        "src": "/images/work/powershop/cover.webp",
+        "width": 2400,
+        "height": 1800
+      }
+    },
+    "tint": "#c99f6e",
+    "og": "/images/og/powershop-thailand.jpg",
+    "gallery": [
+      {
+        "site": "powershop"
+      },
+      {
+        "img": {
+          "src": "/images/work/powershop/01.webp",
+          "width": 2400,
+          "height": 1680
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/powershop/03.webp",
+          "width": 2400,
+          "height": 1176
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/powershop/11.webp",
+          "width": 2400,
+          "height": 1218
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/powershop/02.webp",
+          "width": 2400,
+          "height": 2136
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/powershop/08.webp",
+          "width": 2400,
+          "height": 300
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/powershop/04.webp",
+          "width": 2400,
+          "height": 1626
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/powershop/13.webp",
+          "width": 2400,
+          "height": 1162
+        }
+      },
+      {
+        "img": {
+          "src": "/images/work/powershop/07.webp",
+          "width": 2400,
+          "height": 738
+        }
       }
     ]
   }
