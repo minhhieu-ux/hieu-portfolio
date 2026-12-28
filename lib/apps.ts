@@ -35,7 +35,7 @@ const back = (to: string): Spot => [to, "Back", 12, 58, 46, 46];
 export const tidiApp: App = {
   name: "Tidi Express",
   base: "/images/work/tidi-express/app",
-  backdrop: "/images/work/tidi-express/blur.webp",
+  backdrop: "/images/work/tidi-express/blur-2.webp",
   screens: [
     {
       id: "welcome",
@@ -515,7 +515,7 @@ export const ourMomentsApp: App = {
 export const viricalApp: App = {
   name: "Virical",
   base: "/images/work/virical/app",
-  backdrop: "/images/work/virical/blur.webp",
+  backdrop: "/images/work/virical/blur-2.webp",
   phone: 812,
   screens: [
     {
@@ -664,7 +664,7 @@ export const viricalApp: App = {
 export const memoryMapApp: App = {
   name: "Memory Map",
   base: "/images/work/memory-map/app",
-  backdrop: "/images/work/memory-map/blur.webp",
+  backdrop: "/images/work/memory-map/blur-2.webp",
   phone: 812,
   screens: [
     {

@@ -2,9 +2,9 @@ import Image from "next/image";
 import { Panel } from "@/components/panel";
 import { AboutDials } from "@/components/mobile-chrome";
 import { Reveal } from "@/components/reveal";
+import { about, glue } from "@/lib/about";
 import { email, phone, socials } from "@/lib/site";
 import { Water } from "@/components/water";
-import portrait from "@/public/images/about/portrait.webp";
 
 // About — Figma 61:3010. Top left, 72 down and 24 in: the portrait (210×242,
 // corners 8, #ccc behind). The headline (Instrument Sans Medium 72, leading 1,
@@ -53,23 +53,6 @@ function Lines({ lines }: { lines: React.ReactNode[] }) {
     </span>
   ));
 }
-
-const experience = [
-  ["Bearplus", "2025-26", "https://bear.plus/"],
-  ["Lifesup", "2023-25", "https://lifesup.com.vn/"],
-  ["WWIN", "2023", "https://wwin.vn/"],
-  ["Afada", "2022", "https://afada.vn/"],
-];
-const capabilities = [
-  "UI/UX Design",
-  "Website Design",
-  "Application Design",
-  "Design System",
-  "Brand identity",
-  "Shopify Design",
-  "Framer",
-  "Development",
-];
 
 function Row({
   label,
@@ -125,6 +108,17 @@ function Item({ href, children }: { href?: string; children: string }) {
   );
 }
 
+// (its last line ends in grey: "and more")
+const clients = about.clients.map((line, i) =>
+  about.clientsMore && i === about.clients.length - 1 ? (
+    <span key="more">
+      {glue(line)} <span className="text-black/40">{about.clientsMore}</span>
+    </span>
+  ) : (
+    glue(line)
+  ),
+);
+
 export default function AboutPage() {
   return (
     <Panel
@@ -144,7 +138,7 @@ export default function AboutPage() {
               {/* The frame (corners 8) stays put; this slides up inside it */}
               <div className="absolute inset-0 bg-[#ccc]">
                 <Image
-                  src={portrait}
+                  src={about.portrait}
                   alt="Portrait of Ngo Minh Hieu"
                   fill
                   preload
@@ -158,13 +152,7 @@ export default function AboutPage() {
               below the portrait's top). Below lg above the portrait, its
               first line 80 in (at 24) */}
             <h1 className="m-0 font-ui text-[max(34px,calc(var(--u)*72))] max-lg:text-[clamp(min(24px,5.58vw),4.6vw,52px)] max-lg:leading-[1.1] max-lg:text-pretty leading-none font-medium tracking-[0.02em] max-lg:tracking-[0.027em] text-black [text-box:trim-both_cap_alphabetic] max-lg:indent-[3.33em] lg:absolute lg:inset-x-0 lg:top-[calc(var(--u)*192)] lg:indent-[calc(var(--u)*260)]">
-              <Lines
-                lines={[
-                  "Hey, I'm\u00a0Hiếu! I\u00a0design fun apps,",
-                  "websites and brands, and I have loved",
-                  "doing it for\u00a04+\u00a0years",
-                ]}
-              />
+              <Lines lines={about.headline.map(glue)} />
             </h1>
           </div>
 
@@ -182,37 +170,33 @@ export default function AboutPage() {
                 {/* (text-pretty: with the plain wrap Chrome sets the
                   trimmed first line 3px off from the rest) */}
                 <p className={`m-0 max-lg:text-pretty ${TRIM}`}>
-                  <Lines
-                    lines={[
-                      "Tesla Education, Viettel, FPT,",
-                      "Ministry of National Defense of Vietnam,",
-                      "Vietson Group, Infilogis, PowerShop",
-                      <span key="more">
-                        Thailand, Virical, Educhain{" "}
-                        <span className="text-black/40">and more</span>
-                      </span>,
-                    ]}
-                  />
+                  <Lines lines={clients} />
                 </p>
               </Row>
               <Row label="Experience" className="max-lg:order-4">
                 <ul
                   className={`m-0 flex list-none flex-col gap-[calc(var(--u)*16)] p-0 max-lg:gap-0 ${LINKS}`}
                 >
-                  {experience.map(([place, years, href]) => (
+                  {about.experience.map(([place, years, href]) => (
                     <li
                       data-flip
                       key={place}
                       className="flex items-center justify-between gap-4"
                     >
-                      <a
-                        href={href}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={`block ${TRIM} ${UNDERLINE}`}
-                      >
-                        {place}
-                      </a>
+                      {href ? (
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noreferrer"
+                          className={`block ${TRIM} ${UNDERLINE}`}
+                        >
+                          {place}
+                        </a>
+                      ) : (
+                        <span className={`block max-lg:py-2 ${TRIM}`}>
+                          {place}
+                        </span>
+                      )}
                       <span
                         className={`text-black/40 max-lg:font-normal ${TRIM}`}
                       >
@@ -247,13 +231,7 @@ export default function AboutPage() {
               <p
                 className={`m-0 max-lg:order-1 max-lg:mb-2 font-ui text-[max(22px,calc(var(--u)*32))] max-lg:text-[clamp(16px,2.8vw,30px)] max-lg:text-balance leading-[1.1] max-lg:leading-[1.3] font-medium tracking-[0.02em] max-lg:tracking-normal text-black ${TRIM} ${ASIDE}`}
               >
-                <Lines
-                  lines={[
-                    "I\u00a0start by listening, sketch",
-                    "fast, and keep things simple",
-                    "until they feel just right",
-                  ]}
-                />
+                <Lines lines={about.statement.map(glue)} />
               </p>
               {/* On desktop its label stands on top, 16 above the list */}
               <Row
@@ -262,7 +240,7 @@ export default function AboutPage() {
                 lead=""
               >
                 <ul className={`m-0 list-none p-0 ${TRIM}`}>
-                  {capabilities.map((c) => (
+                  {about.capabilities.map((c) => (
                     <li data-flip key={c}>
                       {c}
                     </li>

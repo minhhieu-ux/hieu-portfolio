@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { MobilePress } from "@/components/mobile-press";
-import { UiSounds } from "@/components/ui-sounds";
 import { siteTitle, siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -46,11 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             start hidden and be revealed by GSAP without a flash. */}
         <script>{`document.documentElement.classList.add('js')`}</script>
       </head>
-      <body className="flex min-h-full flex-col">
-        {children}
-        <UiSounds />
-        <MobilePress />
-      </body>
+      <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
 }

@@ -41,7 +41,7 @@
 - [ ] Đúng chiều rộng trong bảng
 - [ ] Không vượt mức nặng tối đa
 - [ ] Xem ở 100%: chữ còn nét
-- [ ] Mô tả ngắn của dự án (`short` trong lib/work.ts) tối đa khoảng 60 ký tự, vừa 2 dòng
+- [ ] Mô tả ngắn của dự án (`short`) tối đa khoảng 60 ký tự, vừa 2 dòng
 
 ## Số đo portorocha.com
 
@@ -68,3 +68,20 @@ Còn vài file chỉ lố nhẹ (dưới 45 KB) không ghi ở đây. Vẫn ch�
 | c-tvtl/cover.webp | 359 KB |
 | memory-map/10.webp | 419 KB |
 | vuon-uom/08.webp | 370 KB |
+
+## Cỡ file trong studio
+
+Bản hướng dẫn hiện ngay cạnh chỗ tải ảnh trong `/studio`; các con số nằm ở lib/studio/guide.ts.
+
+| Loại | Xuất file | Dung lượng | Hiện ở |
+| --- | --- | --- | --- |
+| Desktop (bắt buộc) | 2400×1800, 4:3 | dưới 350 KB | Work, All projects, đầu trang dự án, ảnh xem trước khi gửi link |
+| Mobile | 1800×1350, 4:3, chủ thể ở nửa trên | dưới 250 KB | Đầu trang dự án trên điện thoại, tablet dọc |
+| Video | 1280×960, 4:3, 4–8 giây, 60 fps, không tiếng | dưới 1,5 MB | Thẻ ở All projects và danh sách Work trên điện thoại |
+| Ảnh trong dự án | rộng 2400, cao tự do | dưới 350 KB (ảnh dọc dài 500 KB) | Trang chi tiết, cả hàng hoặc nửa hàng |
+| Video trong dự án | rộng 1920, tỉ lệ tự do, 4–10 giây, 60 fps | dưới 2,5 MB | Trang chi tiết |
+| Ảnh chân dung | 1050×1210 | dưới 120 KB | About |
+
+Ảnh và video Gallery theo bảng đầu trang (1200×900; video 1280×960, hoặc quay màn hình ngang đặt trọn trên nền màu).
+
+Studio tự cắt, thu nhỏ và nén theo bảng này, nên cứ tải bản gốc nét nhất.

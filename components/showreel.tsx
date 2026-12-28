@@ -32,7 +32,7 @@ import { isDesktop } from "@/lib/screen";
 //   other shots stay still.
 // - One app screen fades: all its content goes, then comes back piece by
 //   piece (on the same timer, when hovered, and when opened).
-// - Six cards are screen recordings, one a film of a logo being made: they play, silent, only while in view.
+// - Some cards are films (screen recordings, a logo being made): they play, silent, only while in view.
 // - Dashboards drawn in both themes slide between Light and Dark: the other theme wipes over in a circle growing from the
 //   cursor (from the dark-mode switch corner when it runs on its own),
 //   every few seconds and when hovered.
@@ -138,7 +138,7 @@ const ShotCard = memo(function ShotCard({
               {/* No file until the card first comes into view (see
                   "recordings" below); then it fades in over its still. */}
               <video
-                data-video={shot.video.file}
+                data-video={shot.video.src}
                 muted
                 loop
                 playsInline
@@ -814,7 +814,7 @@ export function Showreel() {
               // card opened, two columns wide)
               const w = colW * (v.dataset.full ? 2 : 1);
               const wide = w * window.devicePixelRatio > 800 ? 1280 : 800;
-              v.src = `/videos/playground/${v.dataset.video}-${wide}.mp4`;
+              v.src = `${v.dataset.video}-${wide}.mp4`;
               v.onplaying = () => {
                 v.classList.remove("opacity-0");
                 // A film fills the card: its still goes once it's faded in,
@@ -955,7 +955,7 @@ export function Showreel() {
       <div className="absolute inset-0">
         {showreel.map((shot, i) => (
           <ShotCard
-            key={shot.title}
+            key={shot.image.src}
             shot={shot}
             index={i}
             open={open === i}

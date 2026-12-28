@@ -2,8 +2,10 @@ import { Available } from "@/components/available";
 import { BentoIntro } from "@/components/bento-intro";
 import { LocalTime } from "@/components/local-time";
 import { MobileTop } from "@/components/mobile-chrome";
+import { MobilePress } from "@/components/mobile-press";
 import { PanelFrame } from "@/components/panel-frame";
 import { Sidebar } from "@/components/sidebar";
+import { UiSounds } from "@/components/ui-sounds";
 
 // Shell for Work, About, Gallery (Figma section 14:1279).
 // 1920×1080: padding 8, left column 467, 12 gap, right panel 1425
@@ -19,14 +21,18 @@ import { Sidebar } from "@/components/sidebar";
 // thing that scrolls): components/mobile-chrome.tsx; no sidebar.
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
-    <BentoIntro className="flex h-(--screen) flex-col gap-1.5 overflow-clip p-2 max-lg:pb-(--foot) lg:grid lg:h-dvh lg:grid-cols-[calc(467*var(--u))_minmax(0,1fr)] lg:gap-3">
-      <MobileTop />
-      <Sidebar />
-      <PanelFrame>
-        {children}
-        <LocalTime />
-        <Available />
-      </PanelFrame>
-    </BentoIntro>
+    <>
+      <BentoIntro className="flex h-(--screen) flex-col gap-1.5 overflow-clip p-2 max-lg:pb-(--foot) lg:grid lg:h-dvh lg:grid-cols-[calc(467*var(--u))_minmax(0,1fr)] lg:gap-3">
+        <MobileTop />
+        <Sidebar />
+        <PanelFrame>
+          {children}
+          <LocalTime />
+          <Available />
+        </PanelFrame>
+      </BentoIntro>
+      <UiSounds />
+      <MobilePress />
+    </>
   );
 }

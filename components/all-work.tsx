@@ -20,7 +20,7 @@ import { isDesktop } from "@/lib/screen";
 import { useDesktop } from "@/lib/use-desktop";
 import { studyAt, studyClosed, useStudyUrl } from "@/lib/study-url";
 import { workOpen } from "@/lib/work-open";
-import { CardLoop } from "./card-loop";
+import { CardVideo, stillVideo } from "./card-video";
 import { CornerCard, cornerCard, CornerIcon } from "./corner-card";
 import { STUDY_SIZES, WorkDetail } from "./work-detail";
 import { matches, WorkSearch } from "./work-search";
@@ -32,7 +32,7 @@ import { matches, WorkSearch } from "./work-search";
 // in order, every picture 4:3 with its line always shown: the name and the
 // kind of project, the year at the end (Figma 97:3837).
 // A card (Figma 70:5957): at rest only its cover, rounded
-// 16 (some flick through a few pictures, card-loop.tsx); on
+// 16 (some play a video, card-video.tsx); on
 // hover the cover gives up room at the bottom and one line comes in
 // 8 below it (Instrument Sans 14): the name (Medium) and, at 40%, the kind
 // of project on the left half; the year and the role on the right half.
@@ -161,6 +161,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     const h = host.getBoundingClientRect();
     const copy = cover.cloneNode(true) as HTMLElement;
     copy.removeAttribute("data-cover");
+    stillVideo(cover, copy);
     Object.assign(copy.style, {
       position: "absolute",
       left: `${r.left - h.left}px`,
@@ -295,7 +296,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     lay(copy);
     await painted(copy);
     if (under.current !== copy) return; // left the page meanwhile
-    // Whatever picture the card's loop was on melts into the cover
+    // The card's video, stopped where it was, melts into the cover
     gsap.to(copy.querySelectorAll("[data-loop]"), {
       autoAlpha: 0,
       duration: MOTION() ? 0.35 : 0,
@@ -388,6 +389,19 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     if (copy) {
       gsap.set(copy, { ...fill(host), y: top });
       copy.style.zIndex = "11"; // over the study, which steps aside
+      // The study's own cover for phones, over the card's: it melts away on
+      // the way home.
+      const own = study?.querySelector<HTMLElement>("[data-mobile-cover]");
+      if (own?.offsetWidth && getComputedStyle(own).opacity !== "0") {
+        const top = own.cloneNode(true) as HTMLElement;
+        copy.appendChild(top);
+        gsap.to(top, {
+          opacity: 0,
+          duration: MOTION() ? 0.4 : 0,
+          delay: MOTION() ? 0.15 : 0,
+          ease: "none",
+        });
+      }
       await painted(copy);
       if (now !== visit.current) return; // left the page meanwhile
     }
@@ -731,7 +745,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
                       style={{ backgroundColor: p.flat }}
                     >
                       <Image
-                        src={p.cover}
+                        src={p.cover.desktop}
                         alt=""
                         fill
                         decoding="sync" // no blank flash when it's drawn again (iOS)
@@ -739,10 +753,9 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
                         style={coverFit(p)}
                         className="transition-transform duration-700 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
                       />
-                      {p.loop && (
-                        <CardLoop
-                          loop={p.loop}
-                          index={i}
+                      {p.cover.video && (
+                        <CardVideo
+                          src={p.cover.video}
                           paused={detail !== null}
                         />
                       )}

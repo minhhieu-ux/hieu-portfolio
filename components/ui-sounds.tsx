@@ -10,7 +10,7 @@ import { play } from "@/lib/sound";
 // the time (the showreel, the Work name list) are marked
 // `data-quiet-hover`: no hover tick there, it would just be noise; clicks
 // still sound. Everything is silent while the record player is off.
-// Mounted once in the root layout.
+// Mounted once in the site's layout (not in the studio).
 const TARGETS = 'a[href], button, [role="button"]';
 
 export function UiSounds() {

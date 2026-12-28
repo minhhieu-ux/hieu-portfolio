@@ -3,14 +3,17 @@
 import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
-import { coverFit, CREDITS, kindOf, reel } from "@/lib/work";
+import { coverFit, kindOf, reel } from "@/lib/work";
 import { tieEnd } from "@/lib/tie";
 import { workOpen } from "@/lib/work-open";
 import { isDesktop } from "@/lib/screen";
+import { rowsOf } from "@/lib/rows";
 import { AppMockup } from "@/components/app-mockup";
+import { CardVideo } from "@/components/card-video";
 import { CornerCard, cornerCard, CornerIcon } from "@/components/corner-card";
 import { EvaPlay } from "@/components/eva-play";
 import { OreePlay } from "@/components/oree-play";
+import { MobileCover } from "@/components/mobile-cover";
 import { linked, RunLink } from "@/components/run-link";
 import { TeslaFooter, TeslaIntro } from "@/components/tesla-live";
 import { VietsonFooter } from "@/components/vietson-footer";
@@ -46,6 +49,9 @@ const PLAY_SHAPE: Record<string, string> = {
 // The panel's width, for the pictures' files.
 export const STUDY_SIZES =
   "(min-width: 1024px) and (orientation: landscape) 75vw, 100vw";
+
+const HALF_SIZES =
+  "(min-width: 1024px) and (orientation: landscape) 38vw, (min-width: 640px) 50vw, 100vw";
 
 const FILL_PX = 2800; // px of wheel scrolling past the end to fill the ring (heavy: a deliberate push)
 const FILL_TOUCH_PX = 770; // px of swiping past the end, on touch screens
@@ -448,11 +454,7 @@ export function WorkDetail({
     ] as const
   ).filter(([, v]) => v);
 
-  // The team: only the roles filled in, but always a Designer (Minh Hiếu
-  // himself until filled in).
-  const credits = CREDITS.filter((k) => p.credits?.[k] || k === "Designer").map(
-    (k) => [k, p.credits?.[k] || "Minh Hiếu"] as const,
-  );
+  const credits = p.credits ?? [];
 
   // Below lg the year heads the team's column, across from the client.
   const year = details.filter(([k]) => k === "Year");
@@ -497,7 +499,7 @@ export function WorkDetail({
         <div className={`${CARD} max-lg:aspect-[4/3] max-lg:h-auto`}>
           <Image
             data-study-cover
-            src={p.cover}
+            src={p.cover.desktop}
             alt=""
             fill
             loading="eager"
@@ -505,6 +507,7 @@ export function WorkDetail({
             sizes={STUDY_SIZES}
             style={coverFit(p)}
           />
+          {p.cover.mobile && <MobileCover key={p.name} img={p.cover.mobile} />}
           <div
             data-fresh
             className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black/40 to-transparent"
@@ -563,9 +566,9 @@ export function WorkDetail({
                 // take the rest. Below lg: half the card's width each.
                 className={`flex flex-col gap-[max(12px,calc(var(--u)*16))] min-w-0 flex-1 ${c ? "lg:w-[30%] lg:flex-none" : ""}`}
               >
-                {col.map(([k, v, at]) => (
+                {col.map(([k, v, at], i) => (
                   <div
-                    key={k}
+                    key={i}
                     className={`flex flex-col gap-[max(3px,calc(var(--u)*4))] ${at}`}
                   >
                     <dt
@@ -617,52 +620,62 @@ export function WorkDetail({
           sides and keep their own proportions, uncropped, each card 4 below
           the last one; the grey around the cards is solid, so the foot
           underneath doesn't show through */}
-      {p.gallery.map((pic, k) => (
+      {rowsOf(p.gallery).map((row) => (
         // Keyed by project: the next project gets fresh nodes, never the
         // last one's (whose fade, reverted, would leave them hidden).
         <section
-          key={`${index}-${k}`}
-          className="relative z-[1] bg-background pt-1 max-lg:pt-1.5"
+          key={`${index}-${row[0].k}`}
+          className="relative z-[1] flex flex-col gap-1.5 bg-background pt-1 max-lg:pt-1.5 sm:flex-row lg:gap-1"
         >
-          <div
-            data-pic={k}
-            className={`${CARD_CORNER} relative w-full overflow-clip bg-[#e4e4e4] ${"img" in pic ? "" : "play" in pic && pic.play in PLAY_SHAPE ? PLAY_SHAPE[pic.play] : "site" in pic && pic.site.desktopOnly ? "aspect-[16/10] max-lg:aspect-[4/3]" : "aspect-[16/10] max-lg:aspect-[3/4.6] sm:max-lg:aspect-[4/3]"}`}
-            style={
-              "img" in pic
-                ? { aspectRatio: `${pic.img.width} / ${pic.img.height}` }
-                : undefined
-            }
-          >
-            <div className="absolute inset-0">
-              {"site" in pic ? (
-                <SiteMockup site={pic.site} />
-              ) : "app" in pic ? (
-                <AppMockup app={pic.app} />
-              ) : "play" in pic ? (
-                pic.play === "eva" ? (
-                  <EvaPlay />
-                ) : pic.play === "vietson" ? (
-                  <VietsonFooter />
-                ) : pic.play === "tesla-intro" ? (
-                  <TeslaIntro />
-                ) : pic.play === "tesla-footer" ? (
-                  <TeslaFooter />
+          {row.map(({ pic, k }) => (
+            <div
+              key={k}
+              data-pic={k}
+              className={`${CARD_CORNER} relative w-full ${row.length > 1 ? "sm:w-0" : ""} overflow-clip bg-[#e4e4e4] ${"img" in pic ? "" : "play" in pic && pic.play in PLAY_SHAPE ? PLAY_SHAPE[pic.play] : "site" in pic && pic.site.desktopOnly ? "aspect-[16/10] max-lg:aspect-[4/3]" : "aspect-[16/10] max-lg:aspect-[3/4.6] sm:max-lg:aspect-[4/3]"}`}
+              style={
+                "img" in pic
+                  ? {
+                      aspectRatio: `${pic.img.width} / ${pic.img.height}`,
+                      // Side by side: as wide as makes them equally tall
+                      flexGrow: pic.img.width / pic.img.height,
+                    }
+                  : undefined
+              }
+            >
+              <div className="absolute inset-0">
+                {"site" in pic ? (
+                  <SiteMockup site={pic.site} />
+                ) : "app" in pic ? (
+                  <AppMockup app={pic.app} />
+                ) : "play" in pic ? (
+                  pic.play === "eva" ? (
+                    <EvaPlay />
+                  ) : pic.play === "vietson" ? (
+                    <VietsonFooter />
+                  ) : pic.play === "tesla-intro" ? (
+                    <TeslaIntro />
+                  ) : pic.play === "tesla-footer" ? (
+                    <TeslaFooter />
+                  ) : (
+                    <OreePlay />
+                  )
                 ) : (
-                  <OreePlay />
-                )
-              ) : (
-                <Image
-                  src={pic.img}
-                  alt=""
-                  fill
-                  sizes={STUDY_SIZES}
-                  decoding="sync" // no blank flash when it's drawn again (iOS)
-                  loading={k < 2 ? "eager" : "lazy"} // the first ones are there at once
-                  className="object-cover"
-                />
-              )}
+                  <>
+                    <Image
+                      src={pic.img}
+                      alt=""
+                      fill
+                      sizes={row.length > 1 ? HALF_SIZES : STUDY_SIZES}
+                      decoding="sync" // no blank flash when it's drawn again (iOS)
+                      loading={k < 2 ? "eager" : "lazy"} // the first ones are there at once
+                      className="object-cover"
+                    />
+                    {pic.video && <CardVideo src={pic.video} />}
+                  </>
+                )}
+              </div>
             </div>
-          </div>
+          ))}
         </section>
       ))}
 

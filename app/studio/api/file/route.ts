@@ -1,0 +1,28 @@
+import { gate } from "@/lib/studio/auth";
+import { store } from "@/lib/studio/store";
+
+// A picture that isn't on the site yet, for the studio to show: by its blob.
+const TYPES: Record<string, string> = {
+  webp: "image/webp",
+  jpg: "image/jpeg",
+  mp4: "video/mp4",
+};
+export async function GET(request: Request) {
+  const no = await gate();
+  if (no) return no;
+  const q = new URL(request.url).searchParams;
+  const type = TYPES[q.get("as") ?? ""];
+  if (!type) return new Response(null, { status: 404 });
+  try {
+    const data = await store().blob(q.get("id") ?? "");
+    return new Response(new Uint8Array(data), {
+      headers: {
+        "content-type": type,
+        "x-content-type-options": "nosniff",
+        "cache-control": "private, max-age=86400, immutable",
+      },
+    });
+  } catch {
+    return new Response(null, { status: 404 });
+  }
+}

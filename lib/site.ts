@@ -1,3 +1,5 @@
+import { about } from "@/lib/about";
+
 // Single source of truth for the site map.
 // Names follow the "UI Design" page in Figma (Web - VOL 2).
 export const navItems = [
@@ -11,7 +13,7 @@ export const siteTitle = "Hiếu - Digital Creative Designer";
 /** On a project: "InfiLogis - Hiếu". */
 export const titleOf = (name: string) => `${name} - Hiếu`;
 export const siteUrl = "https://www.minhhieu.design";
-export const email = "hi@minhhieu.design";
+export const { email, phone } = about;
 
 // "All project" on Work (bottom right): every project (Figma 69:3939).
 export const allProjects = "/all";
@@ -23,11 +25,7 @@ export const isActive = (href: string, pathname: string) =>
     ? pathname === "/" || pathname === allProjects
     : pathname === href || pathname.startsWith(`${href}/`);
 
-// About (Figma 61:3010): the phone line under the email, and the social
-// profiles.
-export const phone = "+84 343 313 383";
-export const socials: { name: string; href?: string }[] = [
-  { name: "Linkedin", href: "https://www.linkedin.com/in/ngo-mhieu/" },
-  { name: "Instagram", href: "https://www.instagram.com/ngo.mhieu/" },
-  { name: "Dribbble", href: "https://dribbble.com/ngo-mhieu" },
-];
+// The social profiles.
+export const socials: { name: string; href?: string }[] = about.socials.map(
+  ([name, href]) => ({ name, href }),
+);

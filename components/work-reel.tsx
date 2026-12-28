@@ -1266,7 +1266,7 @@ export function WorkReel() {
                       className="absolute inset-0 narrow:will-change-transform transition-[filter] duration-[450ms] ease-out [[data-hover]_[data-frame]:not([data-hot])_&]:[filter:blur(calc(var(--u)*6))]"
                     >
                       <Image
-                        src={p.cover}
+                        src={p.cover.desktop}
                         alt=""
                         fill
                         sizes="(min-width: 1024px) and (orientation: landscape) 75vw, 100vw"

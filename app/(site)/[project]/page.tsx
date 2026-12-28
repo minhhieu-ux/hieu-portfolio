@@ -6,7 +6,7 @@ import WorkPage from "../page";
 
 // One project's own address (/infilogis): Work, which opens that project's
 // case study straight away (lib/study-url.ts), with a title and a link
-// preview of its own. Its picture is public/images/og/<slug>.jpg (1200×630).
+// preview of its own. Its picture is `og` (1200×630).
 const find = async (params: PageProps<"/[project]">["params"]) => {
   const { project } = await params;
   return projects.find((p) => slugOf(p) === project);
@@ -27,7 +27,7 @@ export async function generateMetadata({
   if (!p) return { title: siteTitle };
   const title = titleOf(p.name);
   const url = `/${slugOf(p)}`;
-  const image = { url: `/images/og${url}.jpg`, width: 1200, height: 630 };
+  const image = { url: p.og, width: 1200, height: 630 };
   return {
     title,
     description: p.intro,

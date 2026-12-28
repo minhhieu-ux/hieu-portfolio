@@ -1,51 +1,37 @@
 import type { StaticImageData } from "next/image";
-import addNewCard from "@/public/images/shots/add-new-card.webp";
-import calendarTodo from "@/public/images/shots/calendar-todo.webp";
-import checkoutEcommerce from "@/public/images/shots/checkout-ecommerce.webp";
-import cinematicStreamingMockup from "@/public/images/shots/cinematic-streaming-mockup.webp";
-import cinematicStreaming from "@/public/images/shots/cinematic-streaming.webp";
+import data from "@/content/gallery.json";
+import type { Img } from "@/lib/work";
 import cryptoWallet from "@/public/images/shots/crypto-wallet.webp";
 import dashboardDark from "@/public/images/shots/dashboard-dark.webp";
 import dashboardLight from "@/public/images/shots/dashboard-light.webp";
 import dashboardModernAdmin from "@/public/images/shots/dashboard-modern-admin.webp";
-import emailWithAi from "@/public/images/shots/email-with-ai.webp";
-import generatePostAi from "@/public/images/shots/generate-post-ai.webp";
-import landingHero from "@/public/images/shots/landing-hero.webp";
-import loginScreen from "@/public/images/shots/login-screen.webp";
-import myPortfolio from "@/public/images/shots/my-portfolio.webp";
-import notifications from "@/public/images/shots/notifications.webp";
-import portfolioLoader from "@/public/images/shots/portfolio-loader.webp";
-import portfolioMenu from "@/public/images/shots/portfolio-menu.webp";
-import psychologyAiApp from "@/public/images/shots/psychology-ai-app.webp";
 import sMoneyDashboardDark from "@/public/images/shots/s-money-dashboard-dark.webp";
 import sMoneyDashboardLight from "@/public/images/shots/s-money-dashboard-light.webp";
-import sMoneyOnboarding from "@/public/images/shots/s-money-onboarding.webp";
-import sidebarMinimal from "@/public/images/shots/sidebar-minimal.webp";
-import signUp from "@/public/images/shots/sign-up.webp";
-import taskManagement from "@/public/images/shots/task-management.webp";
 import vetClinicEmpty from "@/public/images/shots/vet-clinic-empty.webp";
 import vetClinic from "@/public/images/shots/vet-clinic.webp";
-import vietsonLogisticsFooter from "@/public/images/shots/vietson-logistics-footer.webp";
-import vietsonSteelHero from "@/public/images/shots/vietson-steel-hero.webp";
-import vietsonSteelLetter from "@/public/images/shots/vietson-steel-letter.webp";
-import vietsonSteelMenu from "@/public/images/shots/vietson-steel-menu.webp";
-import zeuspostLogo from "@/public/images/shots/zeuspost-logo.webp";
 
-// Shots from Hieu's Dribbble (https://dribbble.com/ngo-mhieu), for the
-// Gallery showreel. Images saved at 1200×900 in public/images/shots. A shot with a
-// `back` is a dashboard drawn in both themes: its card flips between them.
-// `href` is the source shot, for reference: the showreel doesn't link out.
-//
-// Six more cards are screen recordings of his websites: silent loops in
-// public/videos/playground, each at two sizes (NAME-1280.mp4, NAME-800.mp4),
-// shown on a coloured card. `image` is the still shown until one plays.
+// The Gallery showreel. What's in it and in which order is in
+// content/gallery.json, edited in the studio (docs/STUDIO.md): pictures
+// (1200×900), silent loops (two sizes each, NAME-1280.mp4 and NAME-800.mp4;
+// `image` is the still shown until one plays), and, by name, the screens
+// below that come alive, which are built here. A shot with a `back` is a
+// dashboard drawn in both themes: its card flips between them. `href` is the
+// source shot, for reference: the showreel doesn't link out.
 
-export const dribbble = "https://dribbble.com/ngo-mhieu";
+/** As it's written in content/gallery.json. */
+export type ShotEntry =
+  | { live: string; title: string }
+  | {
+      title: string;
+      image: Img;
+      video?: { src: string; bg: string; full?: boolean };
+      href?: string;
+    };
 
 export type Shot = {
   title: string;
   href?: string;
-  image: StaticImageData;
+  image: StaticImageData | Img;
   /** The same screen in the other theme: the card flips to it. */
   back?: StaticImageData;
   /** Labels for the two faces of a flipping card. */
@@ -55,8 +41,8 @@ export type Shot = {
   backMotion?: Motion;
   /** Its content fades out, then in again piece by piece. */
   fade?: Fade;
-  /** A recording: its file name (less the size), and the card's colour. */
-  video?: { file: string; bg: string; full?: boolean }; // `full`: a 4:3 film, filling the card
+  /** A loop: its file (less the size), and the card's colour. */
+  video?: { src: string; bg: string; full?: boolean }; // `full`: a 4:3 film, filling the card
 };
 
 // Live dashboards: figures count up and charts draw in, over the still shot.
@@ -138,7 +124,8 @@ const sMoneyFigures = (
 
 const shot = (id: string) => `https://dribbble.com/shots/${id}`;
 
-const S = {
+/** The screens that come alive, by the name the studio knows them by. */
+export const LIVE: Record<string, Shot> = {
   dashboard: {
     title: "Dashboard",
     href: shot("24224682-Dashboard-Light"),
@@ -207,31 +194,6 @@ const S = {
       ],
     },
   },
-  cinematic: {
-    title: "Cinematic Streaming App",
-    href: shot("26606842-Cinematic-Streaming-App-UI-Dark-Mode"),
-    image: cinematicStreaming,
-  },
-  cinematicMockup: {
-    title: "Cinematic Streaming — Mockup",
-    href: shot("26638287-Mockup-Cinematic-Streaming-App"),
-    image: cinematicStreamingMockup,
-  },
-  portfolio: {
-    title: "My Portfolio",
-    href: shot("25702781-My-Portfolio"),
-    image: myPortfolio,
-  },
-  generatePost: {
-    title: "Generate post with AI",
-    href: shot("25695412-Generate-post-with-AI"),
-    image: generatePostAi,
-  },
-  tasks: {
-    title: "Task management",
-    href: shot("25665700-Task-management"),
-    image: taskManagement,
-  },
   crypto: {
     title: "Crypto Wallet",
     href: shot("23923345-Crypto-Wallet"),
@@ -250,61 +212,6 @@ const S = {
       ],
       draws: [[463, 352, 272, 96]],
     },
-  },
-  psychology: {
-    title: "Psychology & AI — Mobile App",
-    href: shot("23885966-Psychology-AI-Mobile-App"),
-    image: psychologyAiApp,
-  },
-  calendar: {
-    title: "Calendar & To-do list",
-    href: shot("23869107-Calendar-To-do-list-User-Interface"),
-    image: calendarTodo,
-  },
-  email: {
-    title: "Email with AI",
-    href: shot("23925791-Email-with-AI-UI-Design"),
-    image: emailWithAi,
-  },
-  checkout: {
-    title: "Checkout — E-commerce",
-    href: shot("22698912-Checkout-Ecommerce"),
-    image: checkoutEcommerce,
-  },
-  addCard: {
-    title: "Add new card — Checkout",
-    href: shot("22698226-Add-new-card-Checkout"),
-    image: addNewCard,
-  },
-  landing: {
-    title: "Landing Page — Hero Header",
-    href: shot("22708287-Landing-Page-Hero-Header"),
-    image: landingHero,
-  },
-  signUp: {
-    title: "Sign up",
-    href: shot("22688679-Sign-up-Screen"),
-    image: signUp,
-  },
-  login: {
-    title: "Login",
-    href: shot("24235634-Login-Screen"),
-    image: loginScreen,
-  },
-  onboarding: {
-    title: "S Money — Onboarding",
-    href: shot("22506445-S-Money-Onboading"),
-    image: sMoneyOnboarding,
-  },
-  notifications: {
-    title: "Notifications",
-    href: shot("22327233-Notifications-User-Interface"),
-    image: notifications,
-  },
-  sidebar: {
-    title: "Sidebar — Minimal",
-    href: shot("22170855-Sidebar-Minimal-S-Money"),
-    image: sidebarMinimal,
   },
   vetClinic: {
     title: "Vet Clinic — Mobile App",
@@ -332,75 +239,15 @@ const S = {
       ],
     },
   },
-  // How the logo is made, in one move (drawn from the Figma vectors): two
-  // circles, the construction lines, the Z, its colours, the wordmark.
-  zeuspost: {
-    title: "Zeuspost — Making the logo",
-    image: zeuspostLogo,
-    video: { file: "zeuspost-logo", bg: "#ffffff", full: true },
-  },
-  logisticsFooter: {
-    title: "Vietson Logistics — Footer",
-    image: vietsonLogisticsFooter,
-    video: { file: "vietson-logistics-footer", bg: "#0a63b0" },
-  },
-  steelHero: {
-    title: "Vietson — Hero",
-    image: vietsonSteelHero,
-    video: { file: "vietson-steel-hero", bg: "#c9d6e2" },
-  },
-  steelMenu: {
-    title: "Vietson — Menu",
-    image: vietsonSteelMenu,
-    video: { file: "vietson-steel-menu", bg: "#4fc65a" },
-  },
-  steelLetter: {
-    title: "Vietson — Testimonials",
-    image: vietsonSteelLetter,
-    video: { file: "vietson-steel-letter", bg: "#0b2a4a" },
-  },
-  portfolioLoader: {
-    title: "Hiếu — Loader",
-    image: portfolioLoader,
-    video: { file: "portfolio-loader", bg: "#14161a" },
-  },
-  portfolioMenu: {
-    title: "Hiếu — Menu",
-    image: portfolioMenu,
-    video: { file: "portfolio-menu", bg: "#dff064" },
-  },
-} satisfies Record<string, Shot>;
+};
 
-/** The showreel, in reading order: cards fill the columns row by row, so
- *  neighbours differ in tone, and the two flipping dashboards and the
- *  recordings sit apart (few of them ever play at once). */
-export const showreel: Shot[] = [
-  S.dashboard,
-  S.portfolioMenu,
-  S.cinematic,
-  S.portfolio,
-  S.modernAdmin,
-  S.tasks,
-  S.logisticsFooter,
-  S.vetClinic,
-  S.cinematicMockup,
-  S.crypto,
-  S.landing,
-  S.sMoney,
-  S.steelHero,
-  S.zeuspost,
-  S.psychology,
-  S.email,
-  S.login,
-  S.portfolioLoader,
-  S.generatePost,
-  S.signUp,
-  S.checkout,
-  S.steelMenu,
-  S.calendar,
-  S.addCard,
-  S.onboarding,
-  S.steelLetter,
-  S.notifications,
-  S.sidebar,
-];
+/** The showreel, in reading order: cards fill the columns row by row. Best
+ *  with neighbours that differ in tone, and the flipping dashboards and the
+ *  loops apart (few of them ever play at once). */
+export const showreel: Shot[] = (data as ShotEntry[]).flatMap((e) =>
+  "live" in e
+    ? LIVE[e.live]
+      ? [{ ...LIVE[e.live], title: e.title }]
+      : []
+    : [e],
+);

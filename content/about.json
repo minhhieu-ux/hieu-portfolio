@@ -1,0 +1,72 @@
+{
+  "portrait": {
+    "src": "/images/about/portrait.webp",
+    "width": 1200,
+    "height": 1200
+  },
+  "headline": [
+    "Hey, I'm Hiếu! I design fun apps,",
+    "websites and brands, and I have loved",
+    "doing it for 4+ years"
+  ],
+  "statement": [
+    "I start by listening, sketch",
+    "fast, and keep things simple",
+    "until they feel just right"
+  ],
+  "clients": [
+    "Tesla Education, Viettel, FPT,",
+    "Ministry of National Defense of Vietnam,",
+    "Vietson Group, Infilogis, PowerShop",
+    "Thailand, Virical, Educhain"
+  ],
+  "clientsMore": "and more",
+  "experience": [
+    [
+      "Bearplus",
+      "2025-26",
+      "https://bear.plus/"
+    ],
+    [
+      "Lifesup",
+      "2023-25",
+      "https://lifesup.com.vn/"
+    ],
+    [
+      "WWIN",
+      "2023",
+      "https://wwin.vn/"
+    ],
+    [
+      "Afada",
+      "2022",
+      "https://afada.vn/"
+    ]
+  ],
+  "capabilities": [
+    "UI/UX Design",
+    "Website Design",
+    "Application Design",
+    "Design System",
+    "Brand identity",
+    "Shopify Design",
+    "Framer",
+    "Development"
+  ],
+  "email": "hi@minhhieu.design",
+  "phone": "+84 343 313 383",
+  "socials": [
+    [
+      "Linkedin",
+      "https://www.linkedin.com/in/ngo-mhieu/"
+    ],
+    [
+      "Instagram",
+      "https://www.instagram.com/ngo.mhieu/"
+    ],
+    [
+      "Dribbble",
+      "https://dribbble.com/ngo-mhieu"
+    ]
+  ]
+}
