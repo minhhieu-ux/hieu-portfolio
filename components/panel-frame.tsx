@@ -40,30 +40,40 @@ export function PanelFrame({ children }: { children: React.ReactNode }) {
   const fades = !study && (pathname === "/" || pathname === allProjects);
   const cards = pathname === "/about";
   const square = bare || list || cards;
+  const look = {
+    "data-bare": bare || undefined,
+    "data-list": list || undefined,
+    "data-fades": fades || undefined,
+    "data-cards": cards || undefined,
+    "data-square": square || undefined,
+  };
   return (
+    // The card and its shadow, then what cuts the page to its shape: on one
+    // element Safari cuts the shadow off too (globals.css, `neu`).
     <div
       data-card
-      data-site-panel
-      data-bare={bare || undefined}
-      data-list={list || undefined}
-      data-fades={fades || undefined}
-      data-cards={cards || undefined}
-      data-square={square || undefined}
-      className="neu @container relative min-h-0 flex-1 overflow-clip transition-shadow duration-500 data-bare:shadow-none max-lg:data-list:shadow-none max-lg:data-square:rounded-none max-lg:data-fades:[clip-path:inset(0_0_2px)] max-lg:data-cards:overflow-visible max-lg:data-cards:[clip-path:var(--cards-clip)] max-lg:data-cards:shadow-none max-lg:[&>section]:bottom-auto max-lg:[&>section]:h-[var(--page-h,var(--panel-h))] max-lg:[&>[role=dialog]]:bottom-auto max-lg:[&>[role=dialog]]:h-(--panel-h) lg:flex-none"
+      {...look}
+      className="neu relative min-h-0 flex-1 transition-shadow duration-500 data-bare:shadow-none max-lg:data-list:shadow-none max-lg:data-square:rounded-none max-lg:data-cards:shadow-none lg:flex-none"
     >
-      {children}
-      {square &&
-        CORNERS.slice(0, fades ? 2 : 4).map((at) => (
-          <span
-            key={at}
-            aria-hidden
-            className={`pointer-events-none absolute z-20 size-[calc(var(--r-card)*1px)] overflow-clip lg:hidden ${at}`}
-          >
+      <div
+        data-site-panel
+        {...look}
+        className="@container absolute inset-0 overflow-clip rounded-[inherit] [corner-shape:inherit] max-lg:data-fades:[clip-path:inset(0_0_2px)] max-lg:data-cards:overflow-visible max-lg:data-cards:[clip-path:var(--cards-clip)] max-lg:[&>section]:bottom-auto max-lg:[&>section]:h-[var(--page-h,var(--panel-h))] max-lg:[&>[role=dialog]]:bottom-auto max-lg:[&>[role=dialog]]:h-(--panel-h) "
+      >
+        {children}
+        {square &&
+          CORNERS.slice(0, fades ? 2 : 4).map((at) => (
             <span
-              className={`absolute size-[300%] rounded-card shadow-[0_0_0_20px_var(--background)] ${at}`}
-            />
-          </span>
-        ))}
+              key={at}
+              aria-hidden
+              className={`pointer-events-none absolute z-20 size-[calc(var(--r-card)*1px)] overflow-clip lg:hidden ${at}`}
+            >
+              <span
+                className={`absolute size-[300%] rounded-card shadow-[0_0_0_20px_var(--background)] ${at}`}
+              />
+            </span>
+          ))}
+      </div>
     </div>
   );
 }

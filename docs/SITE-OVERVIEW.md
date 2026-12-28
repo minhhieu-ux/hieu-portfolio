@@ -89,7 +89,7 @@ app/layout.tsx              font Instrument Sans + Sixrow, script đánh dấu .
 - **`--u` = 1px Figma.** Desktop (từ 1024px khi màn ngang, từ 1280px với mọi hướng; điều kiện ở [lib/screen.ts](../lib/screen.ts)): `min(100vw/1920, 100dvh/1080)` → cả khung co giãn đồng đều. Mobile/tablet: `1px`, các ô xếp dọc.
 - Class spacing Tailwind đã quy về `--u`: `p-2` = 8, `h-17.75` = 71, `w-15.25` = 61 (Figma px ÷ 4). Kích thước khác: `h-[calc(289*var(--u))]`. **Không dùng `[..px]` cố định.**
 - Chữ có sàn tối thiểu (11px / 10px) để vẫn đọc được trên laptop nhỏ.
-- Bo góc **squircle kiểu iOS** (corner smoothing 60%): `corner-shape: squircle` + bán kính 16 × 1.6. Safari/Firefox chưa hỗ trợ → bo tròn 16 thường. Điện thoại và tablet dọc: 8 thay cho 16.
+- Bo góc **squircle kiểu iOS** (corner smoothing 60%): `corner-shape: squircle` + bán kính 16 × 1.6. Trình duyệt chưa hỗ trợ → bo tròn 16 thường. Safari mới có hỗ trợ, nhưng cắt mất bóng của thẻ nếu cùng một phần tử vừa có bóng (`neu`) vừa `overflow: clip` và bên trong có thứ chuyển động: phần cần cắt phải nằm trong một hộp riêng bên trong thẻ. Điện thoại và tablet dọc: 8 thay cho 16.
 
 ## Điện thoại và tablet (dưới 1024px, và tablet dọc dưới 1280px)
 

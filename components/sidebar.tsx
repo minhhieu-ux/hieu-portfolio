@@ -64,7 +64,7 @@ export function Sidebar() {
           games at random. A new page starts it afresh. */}
       <section
         data-card
-        className="neu relative min-h-[60svh] flex-1 overflow-clip lg:min-h-0"
+        className="neu relative min-h-[60svh] flex-1 lg:min-h-0"
       >
         <Link
           href="/"
@@ -81,7 +81,9 @@ export function Sidebar() {
             className="h-6 w-15.25"
           />
         </Link>
-        <HomeGame key={`${pathname}-${fresh}`} />
+        <div className="absolute inset-0 overflow-clip rounded-[inherit] [corner-shape:inherit]">
+          <HomeGame key={`${pathname}-${fresh}`} />
+        </div>
       </section>
 
       {/* Email — same on every page (Home 19:1342): Instrument Sans
@@ -145,10 +147,7 @@ export function Sidebar() {
       {/* Widgets (Home 19:1352) — live clock + "now playing" dot; two
           200×200 dials in the 467×256 card (Figma 62:3256), centred: the same
           room left, right and between them */}
-      <section
-        data-card
-        className="neu relative aspect-[467/256] shrink-0 overflow-clip"
-      >
+      <section data-card className="neu relative aspect-[467/256] shrink-0">
         <Clock className="absolute top-[10.94%] left-[4.78%] aspect-square w-[42.83%]" />
         <MusicDisc className="absolute top-[10.94%] left-[52.39%] aspect-square w-[42.83%]" />
       </section>

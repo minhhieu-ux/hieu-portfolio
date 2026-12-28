@@ -129,7 +129,7 @@ export default function AboutPage() {
           hello", scrolling together */}
       <div className="lg:contents">
         <AboutDials />
-        <Reveal className="max-lg:neu max-lg:mt-1.5 max-lg:overflow-clip relative flex lg:min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] max-lg:px-3 pt-[max(56px,calc(var(--u)*72))] max-lg:gap-(--air) max-lg:[--air:clamp(76px,21.6vw,150px)] max-lg:pt-4 pb-[max(16px,calc(var(--u)*24))] max-lg:pb-4">
+        <Reveal className="max-lg:neu max-lg:mt-1.5 relative flex lg:min-h-full flex-col gap-[calc(var(--u)*96)] px-[max(16px,calc(var(--u)*24))] max-lg:px-3 pt-[max(56px,calc(var(--u)*72))] max-lg:gap-(--air) max-lg:[--air:clamp(76px,21.6vw,150px)] max-lg:pt-4 pb-[max(16px,calc(var(--u)*24))] max-lg:pb-4">
           <div className="relative max-lg:flex max-lg:flex-col-reverse max-lg:gap-(--air) lg:min-h-[calc(var(--u)*400)]">
             <div
               data-rise

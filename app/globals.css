@@ -216,7 +216,10 @@
   background-color: var(--accent);
 }
 
-/* Raised card on the page background (Work frame). */
+/* Raised card on the page background (Work frame). Never `overflow: clip` on
+   the same element: with a squircle corner and something moving inside,
+   Safari cuts the shadow off with the rest. What has to be cut goes in a box
+   of its own inside. */
 @utility neu {
   background: var(--background);
   border-radius: var(--radius-card);
@@ -225,25 +228,27 @@
 }
 
 /* Hover sheen: a warm ray of light slides across the button once, like
-   sun through a window. Mouse/trackpad only; off with reduced motion. */
+   sun through a window. Mouse/trackpad only; off with reduced motion. The
+   ray slides within a box of the card's own shape: nothing to cut (`neu`). */
 @utility sheen {
   position: relative;
-  overflow: clip;
 
   &::after {
     content: "";
     position: absolute;
     inset: 0;
     pointer-events: none;
+    border-radius: inherit;
+    corner-shape: inherit;
     background: linear-gradient(
-      110deg,
-      transparent 32%,
-      rgb(255 241 214 / 0.45) 44%,
-      rgb(255 255 255 / 0.95) 50%,
-      rgb(255 241 214 / 0.45) 56%,
-      transparent 68%
-    );
-    transform: translateX(-120%);
+        110deg,
+        transparent 44.4%,
+        rgb(255 241 214 / 0.45) 48.1%,
+        rgb(255 255 255 / 0.95) 50%,
+        rgb(255 241 214 / 0.45) 51.9%,
+        transparent 55.6%
+      )
+      100% 0 / 340% 100% no-repeat;
   }
 
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -326,10 +331,10 @@
 
 @keyframes sheen {
   from {
-    transform: translateX(-120%);
+    background-position: 100% 0;
   }
   to {
-    transform: translateX(120%);
+    background-position: 0 0;
   }
 }
 

@@ -152,6 +152,7 @@ const VEIL =
 // middle, how long after one another (s), and how long each takes to land.
 const PILE = 9;
 const PILE_WAIT = 1500; // ms: the longest it waits for their pictures
+let piled = false; // played already: once a load, not on coming back to Work
 const PILE_STEP = 0.12;
 const PILE_TIME = 0.5;
 const PILE_ALL = (PILE - 1) * PILE_STEP + PILE_TIME;
@@ -1088,7 +1089,8 @@ export function WorkReel() {
       // the strip (counter, intro, minimap, the corners) rises.
       mm.add(MOTION_OK, () => {
         // (sliding in, on a phone: the slide is the entrance)
-        if (arriving()) return;
+        // (nor when Work is come back to: it's simply there, fading in)
+        if (arriving() || piled) return;
         const redraw = () => void (drawn = NaN);
         const done = () => {
           enter.on = false;
@@ -1163,7 +1165,9 @@ export function WorkReel() {
           ),
           new Promise((r) => window.setTimeout(r, PILE_WAIT)),
         ]).then(() => {
-          if (!gone) tl.play(start >= 0 ? "spread" : 0);
+          if (gone) return;
+          piled = true;
+          tl.play(start >= 0 ? "spread" : 0);
         });
         return () => {
           gone = true;
@@ -1369,7 +1373,7 @@ export function WorkReel() {
           ))}
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-0 hidden [.lite_&]:block"
+            className="pointer-events-none absolute -inset-0.5 hidden [.lite_&]:block"
             style={{ backgroundImage: VEIL }}
           />
         </div>
