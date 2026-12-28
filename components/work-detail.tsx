@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { coverFit, CREDITS, kindOf, reel } from "@/lib/work";
-import { tie } from "@/lib/tie";
+import { tieEnd } from "@/lib/tie";
 import { workOpen } from "@/lib/work-open";
 import { isDesktop } from "@/lib/screen";
 import { AppMockup } from "@/components/app-mockup";
@@ -12,6 +12,7 @@ import { CornerCard, cornerCard, CornerIcon } from "@/components/corner-card";
 import { EvaPlay } from "@/components/eva-play";
 import { OreePlay } from "@/components/oree-play";
 import { linked, RunLink } from "@/components/run-link";
+import { TeslaFooter, TeslaIntro } from "@/components/tesla-live";
 import { VietsonFooter } from "@/components/vietson-footer";
 import { SiteMockup } from "@/components/site-mockup";
 
@@ -32,6 +33,15 @@ import { SiteMockup } from "@/components/site-mockup";
 // browser has it).
 const CARD_CORNER = "rounded-card";
 const CARD = `${CARD_CORNER} relative size-full overflow-clip`;
+// "In progress", beside the year (it doesn't make its line any taller)
+const BADGE =
+  "ml-[0.6em] inline-block rounded-full px-[0.75em] py-[0.35em] -my-[0.35em] align-[0.06em] text-[0.82em] leading-none font-medium";
+// Pieces of real websites: one shape on every screen
+const PLAY_SHAPE: Record<string, string> = {
+  vietson: "aspect-[16/10]",
+  "tesla-intro": "aspect-[1920/1122]",
+  "tesla-footer": "aspect-[1920/1091]",
+};
 
 // The panel's width, for the pictures' files.
 export const STUDY_SIZES =
@@ -431,13 +441,10 @@ export function WorkDetail({
   const details = (
     [
       ["Client", p.client],
-      [
-        "Year",
-        [p.year, p.ongoing && "In progress"].filter(Boolean).join(" · "),
-      ],
+      ["Year", p.year],
       ["Studio", p.studio],
       // One to a line
-      ["Services", [p.role, ...p.services].filter(Boolean).join("\n")],
+      ["Services", p.services.join("\n")],
     ] as const
   ).filter(([, v]) => v);
 
@@ -509,9 +516,10 @@ export function WorkDetail({
             className="absolute inset-x-[max(12px,calc(var(--u)*16))] bottom-[max(12px,calc(var(--u)*16))] text-white"
           >
             <p className="font-ui text-[max(14px,calc(var(--u)*20))] max-lg:text-[clamp(14px,1.9vw,20px)] leading-none max-lg:leading-[1.43] tracking-[-0.01em]">
-              {[p.year, p.ongoing && "In progress", kindOf(p)]
-                .filter(Boolean)
-                .join(" · ")}
+              {[p.year, kindOf(p)].filter(Boolean).join(" · ")}
+              {p.ongoing && (
+                <span className={`${BADGE} bg-[#14161A]/60`}>In progress</span>
+              )}
             </p>
             <h2 className="mt-[max(6px,calc(var(--u)*8))] max-lg:mt-3 font-pixel text-[max(32px,calc(var(--u)*64))] max-lg:text-[clamp(40px,13vw,56px)] sm:max-lg:text-[64px] leading-none font-bold tracking-[calc(var(--u)*-2)] uppercase">
               {p.name}
@@ -542,9 +550,9 @@ export function WorkDetail({
             </p>
             <p
               data-flip
-              className="max-w-[calc(var(--u)*498)] text-[max(17px,calc(var(--u)*20))] sm:max-lg:text-[clamp(20px,2.8vw,28px)] font-medium text-black max-lg:max-w-none"
+              className="max-w-[calc(var(--u)*498)] text-[max(17px,calc(var(--u)*20))] sm:max-lg:text-[clamp(20px,2.8vw,28px)] font-medium text-pretty text-black max-lg:max-w-none lg:text-balance"
             >
-              {linked(tie(p.intro))}
+              {linked(tieEnd(p.intro))}
             </p>
           </div>
           <div className="flex flex-1 gap-[max(16px,calc(var(--u)*32))] lg:self-end">
@@ -571,6 +579,11 @@ export function WorkDetail({
                       className="text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,1.9vw,19px)] font-medium whitespace-pre-line text-black"
                     >
                       {linked(String(v), true)}
+                      {k === "Year" && p.ongoing && (
+                        <span className={`${BADGE} bg-accent/10 text-accent`}>
+                          In progress
+                        </span>
+                      )}
                     </dd>
                   </div>
                 ))}
@@ -613,7 +626,7 @@ export function WorkDetail({
         >
           <div
             data-pic={k}
-            className={`${CARD_CORNER} relative w-full overflow-clip bg-[#e4e4e4] ${"img" in pic ? "" : "play" in pic && pic.play === "vietson" ? "aspect-[16/10]" : "site" in pic && pic.site.desktopOnly ? "aspect-[16/10] max-lg:aspect-[4/3]" : "aspect-[16/10] max-lg:aspect-[3/4.6] sm:max-lg:aspect-[4/3]"}`}
+            className={`${CARD_CORNER} relative w-full overflow-clip bg-[#e4e4e4] ${"img" in pic ? "" : "play" in pic && pic.play in PLAY_SHAPE ? PLAY_SHAPE[pic.play] : "site" in pic && pic.site.desktopOnly ? "aspect-[16/10] max-lg:aspect-[4/3]" : "aspect-[16/10] max-lg:aspect-[3/4.6] sm:max-lg:aspect-[4/3]"}`}
             style={
               "img" in pic
                 ? { aspectRatio: `${pic.img.width} / ${pic.img.height}` }
@@ -630,6 +643,10 @@ export function WorkDetail({
                   <EvaPlay />
                 ) : pic.play === "vietson" ? (
                   <VietsonFooter />
+                ) : pic.play === "tesla-intro" ? (
+                  <TeslaIntro />
+                ) : pic.play === "tesla-footer" ? (
+                  <TeslaFooter />
                 ) : (
                   <OreePlay />
                 )

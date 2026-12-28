@@ -1,8 +1,8 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { allProjects } from "@/lib/site";
 import { useWorkAside } from "@/lib/work-open";
+import { usePage } from "@/lib/study-url";
 
 // "Available for freelance": pinned to the top-right corner of the
 // right-hand panel on every page but All projects. It lives in the layout, above whatever
@@ -11,7 +11,7 @@ import { useWorkAside } from "@/lib/work-open";
 export function Available() {
   // Steps aside as soon as a Work cover starts opening, back as soon as it
   // starts closing. Not on All projects (the cards run to the corner).
-  const pathname = usePathname();
+  const pathname = usePage();
   const hidden = useWorkAside() || pathname === allProjects;
   return (
     <p

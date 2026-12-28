@@ -6,7 +6,7 @@ import { Panel } from "@/components/panel";
 export default function AllWorkPage() {
   return (
     <Panel label="All projects" className="[scrollbar-width:none]">
-      <AllWork />
+      <AllWork base="/all" />
     </Panel>
   );
 }

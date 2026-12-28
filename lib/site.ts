@@ -6,8 +6,10 @@ export const navItems = [
   { href: "/gallery", label: "Gallery", figmaNode: "1:9" },
 ] as const;
 
-/** The browser tab's title, the same on every page. */
+/** The browser tab's title on every page but a project's. */
 export const siteTitle = "Hiếu - Digital Creative Designer";
+/** On a project: "InfiLogis - Hiếu". */
+export const titleOf = (name: string) => `${name} - Hiếu`;
 export const siteUrl = "https://www.minhhieu.design";
 export const email = "hi@minhhieu.design";
 

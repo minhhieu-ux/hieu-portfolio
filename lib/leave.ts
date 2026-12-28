@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
 import { gsap, MOTION_OK, ScrollTrigger } from "@/lib/gsap";
 import { isDesktop } from "@/lib/screen";
+import { pageNow } from "@/lib/study-url";
 
 // Leaving a page: what's in the right-hand panel goes out first, in the
 // page's own way, then the next page comes (and plays its own entrance).
@@ -216,7 +217,7 @@ export function useLeave() {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
     e.preventDefault();
     if (leaving) return;
-    const from = window.location.pathname;
+    const from = pageNow();
     if (from === href) return;
     if (!window.matchMedia(MOTION_OK).matches) return router.push(href);
     leaving = true;

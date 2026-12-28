@@ -14,7 +14,7 @@ export function WorkHome() {
   ) : (
     // (not laid out on a desktop meanwhile: its covers would start loading)
     <div className="contents [.js_&]:lg:hidden">
-      <AllWork />
+      <AllWork base="/" />
     </div>
   );
 }

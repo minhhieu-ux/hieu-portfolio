@@ -18,7 +18,7 @@ const plain = (s: string) =>
 
 export const matches = (p: Project, query: string) => {
   const text = plain(
-    [p.name, p.client, p.year, p.role, p.studio, ...p.services]
+    [p.name, p.client, p.year, p.studio, ...p.services]
       .filter(Boolean)
       .join(" "),
   );
@@ -32,9 +32,9 @@ export const matches = (p: Project, query: string) => {
 const KINDS = (
   [
     ["Website", "websites"],
-    ["Mobile app", "mobile apps"],
-    ["UX design", "UX design"],
-    ["Brand identity", "brand identity"],
+    ["Mobile App", "mobile apps"],
+    ["UX Design", "UX design"],
+    ["Brand Identity", "brand identity"],
     ["E-commerce", "online shops"],
     ["Webflow", "Webflow sites"],
     ["Logo", "logos"],

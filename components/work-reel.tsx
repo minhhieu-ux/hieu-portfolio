@@ -10,6 +10,7 @@ import { coverFit, FEATURED, projects, reel } from "@/lib/work";
 import { tie } from "@/lib/tie";
 import { workOpen } from "@/lib/work-open";
 import { allProjects } from "@/lib/site";
+import { studyAt, studyClosed, useStudyUrl } from "@/lib/study-url";
 import { play } from "@/lib/sound";
 import { grow, isWhole, ratioOf, ungrow } from "@/lib/grow";
 import { isDesktop } from "@/lib/screen";
@@ -178,8 +179,16 @@ function sizeAt(d: number, SIZES: [number, number][]): [number, number] {
 export function WorkReel() {
   const stageRef = useRef<HTMLDivElement>(null);
   const [detail, setDetail] = useState<number | null>(null);
-  const ctl = useRef({ close: () => {}, swap: (i: number) => void i });
+  const ctl = useRef({
+    open: (i: number) => void i,
+    close: () => {},
+    swap: (i: number) => void i,
+  });
   const leave = useLeave();
+  useStudyUrl(detail, "/", {
+    open: (i) => ctl.current.open(i),
+    close: () => ctl.current.close(),
+  });
 
   // Tell the layout which study is open (the sidebar shows its details and
   // the back button; "Available" steps aside), and how to close it.
@@ -880,6 +889,7 @@ export function WorkReel() {
               leaving = false;
               scroller.style.overflowY = "";
               setDetail(null);
+              studyClosed();
               // Keys carry on from this project's name, not from nowhere.
               if (document.activeElement === document.body)
                 rows[at(was)]?.focus({ preventScroll: true });
@@ -890,6 +900,12 @@ export function WorkReel() {
       // From the case study: close, or move on to another project (its
       // cover takes the open frame's place, under the study).
       ctl.current = {
+        // (the browser's forward button)
+        open: (i: number) => {
+          if (open.i >= 0) return ctl.current.swap(i);
+          go(i);
+          setOpen(i);
+        },
         close: () => {
           touched(); // closing is using it: no autoplay straight away
           setOpen(-1);
@@ -1039,16 +1055,9 @@ export function WorkReel() {
         render();
       });
 
-      // Sent here from All projects (/work?p=2): that project in the
-      // middle, and its case study opens straight away.
-      const asked = Number(new URLSearchParams(location.search).get("p"));
-      const start =
-        location.search.includes("p=") &&
-        Number.isInteger(asked) &&
-        asked >= 0 &&
-        asked < projects.length
-          ? asked
-          : -1;
+      // A project's own address (/infilogis): that project in the middle,
+      // and its case study opens straight away.
+      const start = studyAt();
       if (start >= 0) {
         pos = MID * N + start;
         page.v = page.to = pos;
@@ -1061,8 +1070,6 @@ export function WorkReel() {
       const opening =
         start >= 0
           ? gsap.delayedCall(calm ? 0 : 0.3, () => {
-              // Only now (a setup run twice must still see it).
-              window.history.replaceState(null, "", "/");
               touched();
               setOpen(start);
             })

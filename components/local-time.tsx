@@ -1,10 +1,10 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { allProjects } from "@/lib/site";
 import { useDesktop } from "@/lib/use-desktop";
 import { useWorkAside } from "@/lib/work-open";
+import { usePage } from "@/lib/study-url";
 
 // "Hanoi, UTC+7 23:14:36" (Figma 67:3694): the local time, ticking, pinned
 // to the top-left corner of the right-hand panel (the "Available" pill has
@@ -40,7 +40,7 @@ function Clock() {
   // Steps aside with the "Available" pill while a case study is open (the
   // back button sits in this corner then).
   // All projects has its back button in this corner too.
-  const pathname = usePathname();
+  const pathname = usePage();
   const hidden = useWorkAside() || pathname === allProjects;
   // Only on the client: the server's clock would never match.
   const now = useHanoiTime();

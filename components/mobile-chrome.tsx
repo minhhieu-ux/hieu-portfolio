@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Clock } from "@/components/widgets/clock";
 import { MusicDisc } from "@/components/widgets/music-disc";
@@ -12,6 +11,7 @@ import { useLeave } from "@/lib/leave";
 import { isPlaying, onMusicChange, toggleMusic } from "@/lib/music";
 import { email, isActive, navItems } from "@/lib/site";
 import { useWorkAside, workOpen } from "@/lib/work-open";
+import { usePage } from "@/lib/study-url";
 import logo from "@/public/images/logo.svg";
 
 // Phones and tablets (all but the desktop shell: lib/screen.ts). The page
@@ -30,7 +30,7 @@ import logo from "@/public/images/logo.svg";
 // orange dot on the page you're on.
 
 function useTabs() {
-  const pathname = usePathname();
+  const pathname = usePage();
   const leave = useLeave();
   return navItems.map(({ href, label }) => ({
     href,
@@ -329,7 +329,7 @@ function Back({ onBack }: { onBack: () => void }) {
 
 function TopBar() {
   const tabs = useTabs();
-  const pathname = usePathname();
+  const pathname = usePage();
   const leave = useLeave();
   return (
     <header

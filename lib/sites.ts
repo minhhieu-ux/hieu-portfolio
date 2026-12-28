@@ -119,65 +119,29 @@ export const infilogisSite: Site = {
   menu: [86, 12],
 };
 
+// Its two pages as they run online: the sections pinned while scrolling are
+// joined up, each at rest. There is no mobile view online yet.
 export const teslaSite: Site = {
   name: "Tesla Education",
-  url: "tesla.edu.vn",
-  base: "/images/work/tesla/site",
+  url: "demo-tesla.webflow.io",
+  base: "/images/work/tesla/web",
   color: "#0a43c4",
   backdrop: "/images/work/tesla/blur.webp",
-  width: { d: 1920, m: 786 },
-  bar: { d: 118, m: 236 },
+  width: { d: 1920, m: 750 },
+  bar: { d: 80, m: 0 },
   float: true,
+  desktopOnly: true,
   pages: [
-    {
-      id: "home",
-      label: "Home",
-      d: tiles(2400, 4, 2125),
-      m: tiles(3000, 7, 1149),
-    },
-    {
-      id: "about",
-      label: "About us",
-      d: tiles(2400, 3, 2342),
-      m: tiles(3000, 7, 526),
-    },
-    {
-      id: "admissions",
-      label: "Admissions",
-      d: tiles(2400, 3, 1664),
-      m: tiles(3000, 4, 2057),
-    },
-    {
-      id: "academics",
-      label: "Academics",
-      d: tiles(2400, 3, 1951),
-      m: tiles(3000, 5, 1823),
-    },
-    {
-      id: "life",
-      label: "Student life",
-      d: tiles(2400, 2, 1675),
-      m: tiles(3000, 4, 67),
-    },
-    {
-      id: "news",
-      label: "School news",
-      d: tiles(2400, 2, 266),
-      m: tiles(3000, 3, 488),
-    },
+    { id: "home", label: "Home", d: tiles(2400, 4, 1369), m: [] },
+    { id: "about-us", label: "About us", d: tiles(2400, 3, 1647), m: [] },
   ],
   links: {
     d: [
-      ["home", 1.4, 7.4],
-      ["about", 31.4, 6.9],
-      ["admissions", 38.4, 7.2],
-      ["academics", 45.7, 7.2],
-      ["life", 53, 7.5],
-      ["news", 60.6, 8],
+      ["home", 1.7, 11.3],
+      ["about-us", 34.7, 5.8],
     ],
-    m: [["home", 3, 18]],
+    m: [],
   },
-  menu: [84, 13],
 };
 
 export const powershopSite: Site = {

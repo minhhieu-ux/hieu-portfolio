@@ -1,8 +1,8 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { allProjects } from "@/lib/site";
 import { useWorkAside, useWorkFoot } from "@/lib/work-open";
+import { usePage } from "@/lib/study-url";
 
 // The right-hand panel's frame (the raised card). Bare — no shadow, the
 // content straight on the page's grey — on the Gallery, All projects and while a Work
@@ -26,7 +26,7 @@ const CORNERS = [
 ];
 
 export function PanelFrame({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
+  const pathname = usePage();
   const study = useWorkAside();
   const foot = useWorkFoot();
   const bare =

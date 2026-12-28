@@ -2,13 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { useLeave } from "@/lib/leave";
 import { useDesktop } from "@/lib/use-desktop";
 import { email, isActive, navItems } from "@/lib/site";
 import { workOpen } from "@/lib/work-open";
+import { usePage } from "@/lib/study-url";
 import { FlipText } from "@/components/flip-text";
 import { HomeGame } from "@/components/games/home-game";
 import { Clock } from "@/components/widgets/clock";
@@ -21,7 +21,7 @@ import dot from "@/public/images/dot-active.svg";
 // intro card 630 · email 71 · menu 71 · widgets 256, 12 apart.
 // It stays mounted across navigations; only the active state changes.
 export function Sidebar() {
-  const pathname = usePathname();
+  const pathname = usePage();
   const navRef = useRef<HTMLElement>(null);
   // The logo always lands on a fresh Work (the site opens there): a new
   // key restarts the game, and the panel goes back to its top.

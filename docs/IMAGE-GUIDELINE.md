@@ -34,6 +34,8 @@
 - Gallery: `public/images/shots/`; video: `public/videos/playground/<ten>-1280.mp4` và `<ten>-800.mp4`
 - Bản gốc chưa nén: `.image-originals/` (không đưa lên GitHub)
 
+Ảnh xem trước khi gửi link: `public/images/og/<địa chỉ dự án>.jpg`, 1200×630, JPG, dưới 150 KB.
+
 ## Kiểm tra trước khi đưa lên
 
 - [ ] Đúng chiều rộng trong bảng
@@ -64,7 +66,5 @@ Còn vài file chỉ lố nhẹ (dưới 45 KB) không ghi ở đây. Vẫn ch�
 | --- | --- |
 | vuon-uom/cover.webp | 601 KB |
 | c-tvtl/cover.webp | 359 KB |
-| tesla/03.webp (ảnh rất cao) | 683 KB |
 | memory-map/10.webp | 419 KB |
 | vuon-uom/08.webp | 370 KB |
-| tesla/site/news-d-0.webp | 381 KB |

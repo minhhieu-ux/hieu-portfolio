@@ -13,11 +13,12 @@ import {
 import { createPortal, flushSync } from "react-dom";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { play } from "@/lib/sound";
-import { coverFit, kindOf, projects } from "@/lib/work";
+import { coverFit, kindOf, projects, slugOf } from "@/lib/work";
 import { arriving, useLeave } from "@/lib/leave";
 import { grow, isWhole, ratioOf, menuRoom, type Box } from "@/lib/grow";
 import { isDesktop } from "@/lib/screen";
 import { useDesktop } from "@/lib/use-desktop";
+import { studyAt, studyClosed, useStudyUrl } from "@/lib/study-url";
 import { workOpen } from "@/lib/work-open";
 import { CardLoop } from "./card-loop";
 import { CornerCard, cornerCard, CornerIcon } from "./corner-card";
@@ -90,7 +91,7 @@ const opened = (host: HTMLElement) => ({
   h: isDesktop() ? host.clientHeight + menuRoom() : (host.clientWidth * 3) / 4,
 });
 
-export function AllWork() {
+export function AllWork({ base }: { base: "/" | "/all" }) {
   const ref = useRef<HTMLDivElement>(null);
   const leave = useLeave();
   const [query, setQuery] = useState("");
@@ -372,6 +373,7 @@ export function AllWork() {
       sc.style.overflowY = "";
       setDetail(null);
       busy.current = false;
+      studyClosed();
     };
     // Below desktop the grey comes up over the study's text and pictures,
     // then lifts off the cards. The cover goes home from where it stands;
@@ -485,26 +487,28 @@ export function AllWork() {
       .forEach((c) => (c.style.visibility = ""));
   }, []);
 
-  // A link to one project (/?p=2): its card in the middle, and it opens.
-  const openAsked = useEffectEvent((i: number) => {
+  // A project's own address (/infilogis): its card in the middle, and it
+  // opens. So does the browser's forward button.
+  const bring = (i: number) => {
     const cover = ref.current?.querySelector<HTMLElement>(
       `[data-cover="${i}"]`,
     );
     if (!cover) return;
     cover.scrollIntoView({ block: "center", behavior: "instant" });
     void openAt(i, cover);
+  };
+  const openAsked = useEffectEvent(bring);
+  useStudyUrl(detail, base, {
+    open: (i) => (detail === null ? bring(i) : goOn(i)),
+    close: () => void close(),
   });
   useEffect(() => {
-    const asked = new URLSearchParams(location.search).get("p");
-    const i = Number(asked);
-    if (!asked || !projects[i] || isDesktop()) return;
-    const wait = gsap.delayedCall(MOTION() ? 0.3 : 0, () => {
-      // Only now (a setup run twice must still see it).
-      window.history.replaceState(null, "", location.pathname);
-      openAsked(i);
-    });
+    const i = studyAt();
+    // (on a desktop this list only stands in for Work until it's ready)
+    if (i < 0 || (base === "/" && isDesktop())) return;
+    const wait = gsap.delayedCall(MOTION() ? 0.3 : 0, () => openAsked(i));
     return () => void wait.kill();
-  }, []);
+  }, [base]);
 
   // Phones and tablets: a card swings in from the left as it comes up from
   // the foot: aslant and fading in, then straight, by itself, wherever the
@@ -697,7 +701,7 @@ export function AllWork() {
                   style={{ order: n }}
                 >
                   <Link
-                    href={`/?p=${i}`}
+                    href={`/${slugOf(p)}`}
                     data-card-link
                     onClick={(e) => {
                       // A new tab / window: let the link do it
