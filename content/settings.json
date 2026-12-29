@@ -1,29 +1,29 @@
 {
-  "title": "Hiếu - Digital Creative Designer",
-  "name": "Hiếu",
-  "description": "Portfolio of Ngo Minh Hieu.",
+  "title": "NGO MINH HIEU",
+  "name": "MINH HIEU",
+  "description": "Portfolio of Ngo Minh Hieu, a Digital Creative Designer with 4+ years of experience crafting websites, apps, e-commerce, and brand identities.",
   "pages": {
     "all": {
-      "title": "All projects - Hiếu",
-      "description": "Every project by Ngo Minh Hieu: websites, mobile apps, online shops, brand identities and UX studies."
+      "title": "All projects - NGO MINH HIEU",
+      "description": "Explore selected work by Ngo Minh Hieu across web design, mobile apps, e-commerce, brand identities, and in-depth UX case studies"
     },
     "about": {
-      "title": "About - Hiếu",
-      "description": "Ngo Minh Hieu designs fun apps, websites and brands, and has loved doing it for 4+ years. Experience, clients, capabilities and contact."
+      "title": "About - NGO MINH HIEU",
+      "description": "Meet Ngo Minh Hieu, a Digital Creative Designer with 4+ years of crafting playful apps, websites, and brands. Explore experience, skills & contact"
     },
     "gallery": {
-      "title": "Gallery - Hiếu",
-      "description": "Selected shots by Ngo Minh Hieu: app screens, website details, logos and motion."
+      "title": "Gallery - NGO MINH HIEU",
+      "description": "A curated visual archive by Ngo Minh Hieu featuring UI/UX screens, website interactions, brand marks, motion explorations, and creative shots"
     }
   },
   "icon": {
-    "main": "/images/site/icon.svg",
-    "apple": "/images/site/apple.png"
+    "main": "/images/site/icon-d9b08cb1f6.svg",
+    "apple": "/images/site/apple-c8aea56026.png"
   },
   "og": {
-    "src": "/images/og/site.jpg",
-    "width": 2400,
-    "height": 1260
+    "src": "/images/og/site-8cf51d94a8.jpg",
+    "width": 2048,
+    "height": 1075
   },
   "email": "hi@minhhieu.design",
   "phone": "+84 343 313 383",
@@ -61,14 +61,6 @@
     {
       "name": "E-commerce",
       "said": "online shops"
-    },
-    {
-      "name": "Webflow",
-      "said": "Webflow sites"
-    },
-    {
-      "name": "Logo",
-      "said": "logos"
     }
   ]
 }
