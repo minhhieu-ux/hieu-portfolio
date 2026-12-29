@@ -213,11 +213,12 @@ export function createScenes(
       mesh(box(0.56, 0.008, 0.2, 0.004), c(INK), [0, 0.93, 0.6]),
       lid,
     );
-    const cup = mug(PAPER);
+    const cup = mug(ORANGE); // (the one he holds at About)
     const puff = steam();
     cup.add(puff.g);
-    cup.position.set(-0.55, 0.897, 0.62);
-    cup.rotation.y = PI;
+    // On his left, where the lid doesn't hide it, clear of his elbow.
+    cup.position.set(0.53, 0.897, 0.78);
+    cup.rotation.y = -0.35;
     props.add(desk, stool, laptop, cup);
     const typing = (t: number): Pose => {
       // Bursts of typing, with a breath in between; nodding to the music.
@@ -649,7 +650,7 @@ export function createScenes(
           [0.26, 0.12, 0.1],
           0.025,
         ),
-        c(PAPER),
+        c(ORANGE),
       ),
     );
     // The console: a little old television, the pixel mascot playing on it.

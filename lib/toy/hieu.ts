@@ -139,7 +139,7 @@ const FIST = 0.1; // from the wrist to the middle of what it holds
 export const GRIP_TURN = -0.4; // the way the held mug is turned
 
 export function createHieu() {
-  const skin = clay("#f8dcc8");
+  const skin = clay("#ffece1", 0.1);
   const jacketM = clay("#d9dadc");
   const ribM = clay(STONE);
   const white = clay(PAPER);
@@ -214,7 +214,8 @@ export function createHieu() {
   );
   body.add(seat);
   body.add(head);
-  head.position.set(0, 0.69, -0.02);
+  head.position.set(0, 0.72, -0.02);
+  head.scale.set(0.96, 1, 0.98); // (rather long than round)
 
   // ── arms and legs ──
   const arms = [new Tube(jacketM, 0.135, 0.105, 0.37), null!, null!, null!];

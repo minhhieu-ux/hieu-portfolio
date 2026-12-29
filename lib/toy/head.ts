@@ -3,11 +3,12 @@ import {
   Color,
   CylinderGeometry,
   Group,
+  LatheGeometry,
   MeshStandardMaterial,
   SphereGeometry,
-  TorusGeometry,
+  Vector2,
 } from "three";
-import { ORANGE, PAPER, clay, mesh, type V3 } from "./clay";
+import { PAPER, STONE, clay, mesh, type V3 } from "./clay";
 import {
   ball,
   block,
@@ -19,16 +20,26 @@ import {
   type Sdf,
 } from "./sculpt";
 
-// Hiếu's head: a clay toy's, not a portrait. Pale and round, dots for eyes, a
-// line for a mouth; what makes it him is the hair (short sides, the top
-// parted on his right and swept over), the square glasses, heavier along the
-// top, and the straight brows. Its origin is the neck; the crown is at 1.2.
+// Hiếu's head: a clay toy's, not a portrait. Pale, dots for eyes, a line for
+// a mouth; what makes it him is the long oval with a soft jaw, the hair (short
+// sides, the top parted on his right and swept over), the square glasses,
+// straight along the top, and the short brows set high. Its origin is the neck; the
+// crown is at 1.2.
 
 /** The point of `f`'s surface seen from the front at x, y. */
 const front = (f: Sdf, x: number, y: number, lift = 0): V3 => {
   let z = 1;
   for (let i = 0; i < 60; i++) z -= f(x, y, z) * 0.8;
   return [x, y, z + lift];
+};
+
+/** A line through these points, round at both ends. */
+const stroke = (pts: V3[], r: number, m: MeshStandardMaterial, seg = 16) => {
+  const g = new Group();
+  g.add(mesh(rope(pts, r, false, seg), m));
+  for (const p of [pts[0], pts[pts.length - 1]])
+    g.add(mesh(new SphereGeometry(r, 12, 8), m, p));
+  return g;
 };
 
 export function createHead(skin: MeshStandardMaterial) {
@@ -39,17 +50,18 @@ export function createHead(skin: MeshStandardMaterial) {
   // ── face ──
   const plain = melt(
     0.16,
-    ball([0, 0.64, -0.03], [0.52, 0.5, 0.5]),
-    ball([0, 0.4, 0.04], [0.485, 0.375, 0.45]),
+    ball([0, 0.65, -0.03], [0.505, 0.5, 0.5]),
+    ball([0, 0.38, 0.03], [0.468, 0.375, 0.45]),
+    ball([0, 0.13, 0.08], [0.335, 0.135, 0.31]), // the chin
   );
   const at = (x: number, y: number, lift = 0) => front(plain, x, y, lift);
   const face = melt(
     0.08,
     plain,
     limb([0, -0.24, -0.03], [0, 0.2, -0.05], 0.165),
-    ball(at(0, 0.415, 0.012), [0.062, 0.05, 0.055]),
-    ball([-0.535, 0.47, -0.04], [0.07, 0.125, 0.085]),
-    ball([0.535, 0.47, -0.04], [0.07, 0.125, 0.085]),
+    ball(at(0, 0.4, 0.014), [0.05, 0.045, 0.058]),
+    ball([-0.515, 0.46, -0.04], [0.07, 0.125, 0.085]),
+    ball([0.515, 0.46, -0.04], [0.07, 0.125, 0.085]),
   );
   head.add(
     mesh(sculpt(face, [-0.66, -0.34, -0.62], [0.66, 1.2, 0.62], 0.032), skin),
@@ -71,9 +83,17 @@ export function createHead(skin: MeshStandardMaterial) {
     const [u, v] = [x - 0.09, y - 0.975];
     return egg(u * cl - v * sl, u * sl + v * cl, z - 0.13);
   };
+  // the fringe, hanging over the forehead, and a lock that sticks up
+  const fringe = ball([0.1, 0.96, 0.17], [0.37, 0.17, 0.355]);
+  const lock = limb([0.12, 1.17, 0.12], [0.31, 1.3, 0.17], 0.075, 0.012);
+  const top = melt(0.07, melt(0.1, sweep, fringe), lock);
   const [tight, loose] = [0.05, 0.18].map((k) =>
-    melt(k, melt(0.12, sides, crown), sweep),
+    melt(k, melt(0.12, sides, crown), top),
   );
+  // What of it hangs into the forehead: the fringe's edge, and the temple's
+  // on the other side of the parting.
+  const hang = ball([0.1, 1.09, 0], [0.4, 0.265, 9]);
+  const temple = ball([-0.5, 0.86, 0], [0.235, 0.21, 9]);
   // The forehead's outline from the front: 1 is on it, more is outside.
   const brim = (x: number, y: number) =>
     (Math.abs(x / 0.46) ** 2.5 +
@@ -91,16 +111,24 @@ export function createHead(skin: MeshStandardMaterial) {
       const fold = 1 - Math.cos((brim(x, y) - z * 0.75) * 15);
       return d + 0.012 * fold * over * ease(0.7, 0.95, y) * ease(-0.7, 0, z);
     },
-    (x, y, z) => Math.max((brim(x, y) - 1) * 0.42, 0.1 - z), // forehead
+    (x, y, z) =>
+      Math.max(
+        (brim(x, y) - 1) * 0.42,
+        0.1 - z,
+        -hang(x, y, 0),
+        -temple(x, y, 0),
+      ), // forehead
     // sideburns, round the ears, down to the nape
     (x, y, z) => (y - 0.545 + ease(0, -0.36, z) * 0.225) * 0.85,
     ball([-0.55, 0.47, -0.04], [0.13, 0.17, 0.125]),
     ball([0.55, 0.47, -0.04], [0.13, 0.17, 0.125]),
   );
-  const locks = sculpt(hair, [-0.66, 0.24, -0.68], [0.7, 1.34, 0.6], 0.026);
+  /** What glasses and headphones lie on. */
+  const worn: Sdf = (x, y, z) => Math.min(hair(x, y, z), face(x, y, z));
+  const locks = sculpt(hair, [-0.66, 0.24, -0.68], [0.7, 1.4, 0.64], 0.026);
   // Short below, where the skin shows through: a paler clay, softly joined.
   const p = locks.getAttribute("position");
-  const [long, shaved] = [new Color("#50525a"), new Color("#828287")];
+  const [long, shaved] = [new Color("#50525a"), new Color("#707178")];
   const tint = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++)
     shaved
@@ -112,129 +140,114 @@ export function createHead(skin: MeshStandardMaterial) {
   locksM.vertexColors = true;
   head.add(mesh(locks, locksM));
 
-  // ── eyes: two dots with a light in them ──
+  // ── eyes: two dots ──
   const lids: Group[] = [];
   for (const s of [-1, 1]) {
     const eye = new Group();
-    eye.position.set(...at(s * 0.192, 0.55));
+    eye.position.set(...at(s * 0.195, 0.53));
     eye.rotation.y = s * 0.28;
     const look = new Group();
     const dot = mesh(new SphereGeometry(1, 20, 16), frameM);
-    dot.scale.set(0.043, 0.052, 0.024);
-    look.add(
-      dot,
-      mesh(
-        new SphereGeometry(0.0125, 10, 8),
-        clay("#ffffff", 0.6),
-        [-0.013, 0.019, 0.021],
-      ),
-    );
+    dot.scale.set(0.045, 0.056, 0.025);
+    look.add(dot);
     eye.add(look);
     head.add(eye);
     lids.push(eye);
   }
 
-  // ── brows: straight, just over the glasses ──
+  // ── brows: two short arches, well up: at ease ──
   for (const s of [-1, 1])
     head.add(
-      mesh(
-        rope(
-          [
-            at(s * 0.11, 0.75, 0.004),
-            at(s * 0.21, 0.758, 0.004),
-            at(s * 0.31, 0.732, 0.004),
-          ],
-          0.019,
-          false,
-          12,
-        ),
+      stroke(
+        [
+          at(s * 0.155, 0.744, 0.006),
+          at(s * 0.182, 0.756, 0.006),
+          at(s * 0.232, 0.756, 0.006),
+          at(s * 0.262, 0.742, 0.006),
+        ],
+        0.0165,
         hairM,
       ),
     );
 
   // ── glasses: thin, the top edge heavier ──
-  const lensM = new MeshStandardMaterial({
-    color: "#ffffff",
-    transparent: true,
-    opacity: 0.1,
-    depthWrite: false,
-  });
-  const rimZ = at(0.2, 0.55)[2] + 0.075;
+  // Two flat lenses, a little turned, just clear of the eyes; only the arms
+  // lie on the skin.
+  const [cx, cy] = [0.216, 0.521]; // a lens's middle
+  const TOP = cy + 0.127;
+  const HINGE = 0.41;
+  const TURN = 0.26;
+  const mid = at(cx, cy)[2] + 0.034;
+  const lens = (x: number, y: number): V3 => {
+    // (rounded where the two meet, over the nose)
+    const far = Math.hypot(x, 0.05);
+    return [x, y, mid - (far - cx) * Math.tan(TURN)];
+  };
   for (const s of [-1, 1]) {
-    const edge = (from: number, to: number, n: number): V3[] =>
-      Array.from({ length: n }, (_, i) => {
-        const w = from + ((to - from) * i) / (from + 6.2 < to ? n : n - 1);
-        const c = Math.cos(w);
-        const q = Math.sin(w);
-        const e = q > 0 ? 0.48 : 0.66; // rounder at the foot
-        const y = Math.sign(q) * Math.abs(q) ** e;
-        // (a little narrower at the foot)
-        const x = Math.sign(c) * Math.abs(c) ** e * (0.168 + y * 0.014);
-        return [x, y * 0.125, 0];
-      });
-    const rim = new Group();
-    rim.position.set(s * 0.204, 0.555, rimZ);
-    rim.rotation.y = s * 0.2;
-    const glass = mesh(new CylinderGeometry(0.15, 0.15, 0.006, 28), lensM);
-    glass.rotation.x = Math.PI / 2;
-    glass.scale.set(1.2, 1, 0.8);
-    rim.add(
-      mesh(rope(edge(0, Math.PI * 2, 28), 0.016, true, 72), frameM),
-      mesh(rope(edge(0.3, Math.PI - 0.3, 16), 0.0225, false, 40), frameM),
-      glass,
+    // Straight along the top, narrower and round at the foot.
+    const edge = Array.from({ length: 32 }, (_, i): V3 => {
+      const w = (i / 32) * Math.PI * 2;
+      const c = Math.cos(w);
+      const q = Math.sin(w);
+      const y = Math.sign(q) * Math.abs(q) ** (q > 0 ? 0.3 : 0.75);
+      const x =
+        Math.sign(c) * Math.abs(c) ** (q > 0 ? 0.3 : 0.6) * (0.176 + y * 0.018);
+      return lens(s * (cx + x), cy + y * 0.13);
+    });
+    // The arm: straight from the hinge to where it meets the temple, then
+    // lying on it to the ear.
+    const hinge = lens(HINGE, TOP);
+    const from = Math.atan2(hinge[0], hinge[2]);
+    const skull = Array.from({ length: 20 }, (_, i): V3 => {
+      const k = (i + 1) / 20;
+      const a = from + (1.68 - from) * k;
+      const y = TOP - 0.052 * k;
+      let r = 1;
+      for (let n = 0; n < 60; n++)
+        r -= worn(Math.sin(a) * r, y, Math.cos(a) * r) * 0.6;
+      r += 0.008;
+      return [Math.sin(a) * r, y, Math.cos(a) * r];
+    });
+    // (it meets it at the point farthest out, seen from the hinge)
+    const spread = skull.map(([x, , z]) =>
+      Math.atan2(x - hinge[0], hinge[2] - z),
     );
-    head.add(rim);
+    const meets = spread.indexOf(Math.max(...spread.slice(2)));
+    const arm = [hinge, ...skull.slice(meets)].map(([x, y, z]): V3 => [
+      s * x,
+      y,
+      z,
+    ]);
     head.add(
-      mesh(
-        rope(
-          [
-            [s * 0.375, 0.64, rimZ - 0.035],
-            [s * 0.53, 0.63, 0.27],
-            [s * 0.578, 0.6, 0.0],
-          ],
-          0.014,
-          false,
-          16,
-        ),
-        frameM,
-      ),
+      mesh(rope(edge, 0.0145, true, 80), frameM),
+      stroke(arm, 0.014, frameM, 40),
     );
   }
+  // One bar along the top of both.
   head.add(
-    mesh(
-      rope(
-        [
-          [-0.046, 0.6, rimZ + 0.03],
-          [0, 0.618, rimZ + 0.042],
-          [0.046, 0.6, rimZ + 0.03],
-        ],
-        0.015,
-        false,
-        8,
-      ),
+    stroke(
+      Array.from({ length: 13 }, (_, i) => lens((i / 6 - 1) * HINGE, TOP)),
+      0.021,
       frameM,
+      64,
     ),
   );
 
-  // ── mouth: a line, or a little open ──
-  const lineM = clay("#b5806c");
-  const smile = mesh(
-    rope(
-      [
-        at(-0.085, 0.262, 0.002),
-        at(-0.04, 0.24, 0.002),
-        at(0.04, 0.24, 0.002),
-        at(0.085, 0.262, 0.002),
-      ],
-      0.0135,
-      false,
-      16,
-    ),
+  // ── mouth: a small smile, or a little open ──
+  const lineM = clay("#8a5546");
+  const smile = stroke(
+    [
+      at(-0.074, 0.28, 0.004),
+      at(-0.036, 0.252, 0.004),
+      at(0.036, 0.252, 0.004),
+      at(0.074, 0.28, 0.004),
+    ],
+    0.013,
     lineM,
   );
   // (a half-moon, flat on top, the edge of the upper teeth showing)
   const grin = new Group();
-  grin.position.set(...at(0, 0.29, -0.012));
+  grin.position.set(...at(0, 0.285, -0.012));
   grin.rotation.x = 0.2;
   const half = (r: V3, ...cut: Sdf[]) =>
     sculpt(
@@ -253,32 +266,68 @@ export function createHead(skin: MeshStandardMaterial) {
     mesh(
       half([0.119, 0.111, 0.0545], block([0, -0.23, 0], [1, 0.2, 1], 0.008)),
       clay(PAPER),
+      [0, -0.004, 0], // (under the lip: level with it, the two would flicker)
     ),
   );
   head.add(smile, grin);
 
   // ── headphones, for work and play ──
   const phones = new Group();
-  const band = mesh(
-    new TorusGeometry(0.62, 0.038, 12, 44, Math.PI),
-    clay(PAPER),
-    [0, 0.5, -0.06],
-  );
-  band.scale.set(1.05, 1.31, 1);
-  phones.add(band);
-  for (const s of [-1, 1])
-    phones.add(
-      mesh(
-        sculpt(
-          ball([0, 0, 0], [0.085, 0.18, 0.16]),
-          [-0.15, -0.25, -0.25],
-          [0.15, 0.25, 0.25],
-          0.04,
-        ),
-        clay(ORANGE),
-        [s * 0.635, 0.5, -0.05],
+  // The band lies on the hair, pressed in a little: its line is the head's own
+  // outline, evened out, from one ear over the top to the other.
+  const Z = -0.05;
+  const reach = Array.from({ length: 33 }, (_, i) => {
+    const a = 0.12 + (i / 32) * (Math.PI - 0.24);
+    let r = 1.1;
+    for (let n = 0; n < 60; n++)
+      r -= worn(Math.cos(a) * r, 0.6 + Math.sin(a) * r, Z) * 0.6;
+    return { a, r };
+  });
+  for (let n = 0; n < 4; n++)
+    for (let i = 1; i < 32; i++)
+      reach[i].r = (reach[i - 1].r + reach[i].r * 2 + reach[i + 1].r) / 4;
+  const [CUP_X, CUP_Y] = [0.565, 0.465];
+  phones.add(
+    mesh(
+      rope(
+        [
+          [CUP_X + 0.03, CUP_Y, Z],
+          ...reach.map(({ a, r }): V3 => [
+            Math.cos(a) * (r + 0.022),
+            0.6 + Math.sin(a) * (r + 0.022),
+            Z,
+          ]),
+          [-CUP_X - 0.03, CUP_Y, Z],
+        ],
+        0.038,
+        false,
+        72,
       ),
-    );
+      clay(PAPER),
+    ),
+  );
+  // Each cup closes over the whole ear: a cushion sunk into the side of the
+  // head, a rounded shell on it, both leaning in with the cheek.
+  const shell = new LatheGeometry(
+    [
+      new Vector2(0.15, -0.012),
+      ...Array.from({ length: 17 }, (_, i) => {
+        const a = (i / 16) * (Math.PI / 2);
+        return new Vector2(0.172 * Math.cos(a) ** 0.6, 0.095 * Math.sin(a));
+      }),
+    ],
+    40,
+  );
+  const cushion = new CylinderGeometry(0.158, 0.158, 0.16, 40);
+  const [shellM, cushionM] = [clay(STONE), clay("#a3a2a2")];
+  for (const s of [-1, 1]) {
+    const cup = new Group();
+    cup.add(mesh(shell, shellM), mesh(cushion, cushionM, [0, -0.08, 0]));
+    cup.position.set(s * CUP_X, CUP_Y, Z);
+    cup.rotation.z = -s * (Math.PI / 2 + 0.1);
+    cup.scale.x = 1.1; // (its height, turned like this)
+    phones.add(cup);
+  }
   head.add(phones);
 
   return {
