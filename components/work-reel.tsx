@@ -19,8 +19,8 @@ import { isDesktop, isLite } from "@/lib/screen";
 // the middle of the panel, their names listed on the left.
 // - Scrolling the panel runs through the projects, one snap point each. At
 //   rest the cover on the centre line is the active one, at full size
-//   420×350; its neighbours shrink to 308 and 169 wide, same shape. Frames touch,
-//   no gaps.
+//   420×350; its neighbours shrink to 308 and 169 wide, same shape. Cards as in All
+//   projects: the site's one corner at every size, 4 apart.
 // - While it scrolls, the strip turns into the face of a wheel: every cover
 //   takes the active one's width and the strip bends round a horizontal
 //   axle (real 3D, in perspective), so the ends roll away from you and
@@ -74,6 +74,7 @@ const SIZES_NARROW: [number, number][] = [
   [228, 228 * SHAPE_NARROW],
   [130, 130 * SHAPE_NARROW],
 ];
+const GAP = 4; // Figma px between two covers, as in All projects
 const HINT = 36; // CSS px of the outermost covers in view
 const SAFE_W = 0.79; // the active cover's least width, as a share of the panel's…
 const SAFE_MAX = 480; // …up to this, CSS px
@@ -217,11 +218,10 @@ export function WorkReel() {
       const frames = gsap.utils.toArray<HTMLElement>("[data-frame]", stage);
       const strip = stage.querySelector<HTMLElement>("[data-strip]");
       let blurNow = 0; // Figma px at the ends, this frame
-      // A cover opened (or opening) has its corners rounded; back in the
-      // strip they're square again.
+      // A cover opened goes back to the strip's own corners and picture.
       const unround = (i: number) => {
         const sway = zooms[i]?.parentElement;
-        if (sway) sway.style.borderRadius = "";
+        if (sway) sway.style.borderRadius = last[i].r = "";
         ungrow(zooms[i]);
       };
       const zooms = frames.map((f) =>
@@ -256,7 +256,7 @@ export function WorkReel() {
       let sizes = SIZES;
       let shape = SHAPE;
       let auto = AUTO_SPEED;
-      let rIn = 0; // the study's picture cards' corner (16, as every card)
+      let rIn = 0; // the covers' corner, and the study's (16, as every card)
       let pos = MID * N + FEATURED; // place on the centre line, in projects (laps included), fractional while moving
       let drawn = NaN;
       let listAt = NaN; // where the names and squares were last drawn
@@ -299,6 +299,7 @@ export function WorkReel() {
         z: "",
         o: "",
         f: "",
+        r: "",
       }));
 
       const stepPx = () => STEP * u;
@@ -391,6 +392,7 @@ export function WorkReel() {
         const bend = spin * bentFull; // curvature, 1/px
         const same = spin; // how far the widths have evened out
         const s = u * fit;
+        const gap = GAP * u;
         // The places around the centre line, one per project: k (just above
         // or on it) and up to N/2 either side, each drawn by its project.
         const k = Math.floor(pos);
@@ -407,11 +409,11 @@ export function WorkReel() {
         }
         const ys: number[] = new Array(N);
         const z0 = -lo; // index of m = 0
-        ys[z0] = H / 2 - (t * (hs[z0] + hs[z0 + 1])) / 2;
+        ys[z0] = H / 2 - t * ((hs[z0] + hs[z0 + 1]) / 2 + gap);
         for (let j = z0 + 1; j < N; j++)
-          ys[j] = ys[j - 1] + (hs[j - 1] + hs[j]) / 2;
+          ys[j] = ys[j - 1] + (hs[j - 1] + hs[j]) / 2 + gap;
         for (let j = z0 - 1; j >= 0; j--)
-          ys[j] = ys[j + 1] - (hs[j + 1] + hs[j]) / 2;
+          ys[j] = ys[j + 1] - (hs[j + 1] + hs[j]) / 2 - gap;
         // On the way in the covers land on each other in the middle, all the
         // active one's size, the furthest first and the active one last (on
         // top); then they spread up and down to their places, the nearest
@@ -494,6 +496,11 @@ export function WorkReel() {
           if (h !== c.h) el.style.height = c.h = h;
           const zoom = zooms[i];
           if (zoom && z !== c.z) zoom.style.transform = c.z = z;
+          // The same corner at every size: scaled back, in whole px (fewer
+          // re-draws on the way). A cover still landing keeps its shape.
+          const r = `${Math.round(rIn / Math.max(ws[j] / BW, 0.35))}px`;
+          const card = zoom?.parentElement;
+          if (card && r !== c.r) card.style.borderRadius = c.r = r;
         }
         // The open cover: from its place in the strip out to the study's
         // first card, the whole panel (lib/grow.ts).
@@ -534,14 +541,9 @@ export function WorkReel() {
           c.t = transform;
           c.z = pic;
           const sway = zoom?.parentElement;
-          // Phones and tablets: square on the way (the panel's own corners
-          // clip it once there), rounded at the end.
           if (sway)
-            sway.style.borderRadius = across
-              ? p < 1
-                ? ""
-                : `${rIn.toFixed(2)}px`
-              : `${((rIn * p) / sx).toFixed(2)}px / ${((rIn * p) / sy).toFixed(2)}px`;
+            sway.style.borderRadius =
+              c.r = `${(rIn / sx).toFixed(2)}px / ${(rIn / sy).toFixed(2)}px`;
           const w = `${W}px`;
           const h = `${H}px`;
           if (w !== c.w) el.style.width = c.w = w;

@@ -1,4 +1,4 @@
-import { settings } from "@/lib/settings";
+import { type PageKey, settings } from "@/lib/settings";
 
 // Single source of truth for the site map.
 // Names follow the "UI Design" page in Figma (Web - VOL 2).
@@ -8,8 +8,11 @@ export const navItems = [
   { href: "/gallery", label: "Gallery", figmaNode: "1:9" },
 ] as const;
 
-/** The browser tab's title on every page but a project's. */
+/** The browser tab's title on Work, and on a page without its own. */
 export const siteTitle = settings.title;
+/** All projects', About's and Gallery's own title and description, for their
+ *  `metadata` (the site's fill in for what's left out: app/layout.tsx). */
+export const metaOf = (page: PageKey) => ({ ...settings.pages?.[page] });
 /** On a project: "InfiLogis - Hiếu". */
 export const titleOf = (name: string) => `${name} - ${settings.name}`;
 export const siteUrl = "https://www.minhhieu.design";

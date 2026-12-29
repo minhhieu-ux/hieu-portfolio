@@ -8,13 +8,19 @@ export type Tag = {
   /** After "I want to see" in the search at rest; its name, if none. */
   said?: string;
 };
+/** What a page says of itself in the tab, in search results and in link
+ *  previews. */
+export type PageMeta = { title?: string; description?: string };
+export type PageKey = "all" | "about" | "gallery";
 export type Settings = {
-  /** The browser tab's title on every page but a project's. */
+  /** The browser tab's title on Work, and on a page without its own. */
   title: string;
   /** Ends a project's: "InfiLogis - Hiếu". */
   name: string;
   /** Under the title in search results and link previews. */
   description: string;
+  /** The other pages' own; what's left out is the site's, above. */
+  pages?: Partial<Record<PageKey, PageMeta>>;
   /** The tab's icon, and an iPhone's home screen's. (/favicon.ico, for what
    *  asks for that, is made along with them.) */
   icon: { main: string; apple: string };

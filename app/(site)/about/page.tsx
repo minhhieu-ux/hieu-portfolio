@@ -1,10 +1,13 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { Panel } from "@/components/panel";
 import { AboutDials } from "@/components/mobile-chrome";
 import { Reveal } from "@/components/reveal";
 import { about, glue } from "@/lib/about";
-import { email, phone, socials } from "@/lib/site";
+import { email, metaOf, phone, socials } from "@/lib/site";
 import { Water } from "@/components/water";
+
+export const metadata: Metadata = metaOf("about");
 
 // About — Figma 61:3010. Top left, 72 down and 24 in: the portrait (210×242,
 // corners 8, #ccc behind). The headline (Instrument Sans Medium 72, leading 1,

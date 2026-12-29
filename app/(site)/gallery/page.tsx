@@ -1,5 +1,9 @@
+import type { Metadata } from "next";
 import { Panel } from "@/components/panel";
 import { Showreel } from "@/components/showreel";
+import { metaOf } from "@/lib/site";
+
+export const metadata: Metadata = metaOf("gallery");
 
 // Gallery: the Dribbble shots as a three-column wall to browse — drifting
 // columns, parallax scroll, click a shot to open it (components/showreel.tsx).

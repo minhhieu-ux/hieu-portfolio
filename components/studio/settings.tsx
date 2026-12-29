@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { Settings, Tag } from "@/lib/settings";
+import type { PageKey, PageMeta, Settings, Tag } from "@/lib/settings";
 import { GUIDES } from "@/lib/studio/guide";
 import { countTags, plain } from "@/lib/tags";
 import type { Entry } from "@/lib/work";
@@ -22,6 +22,34 @@ import {
   wrong,
 } from "./ui";
 
+const PAGES: [PageKey, string][] = [
+  ["all", "All projects"],
+  ["about", "About"],
+  ["gallery", "Gallery"],
+];
+// (nothing left behind by a field emptied again: that's no change)
+const setPage = (
+  pages: Settings["pages"],
+  key: PageKey,
+  part: PageMeta,
+): Settings["pages"] =>
+  Object.fromEntries(
+    PAGES.flatMap(([k]) => {
+      const { title, description } = {
+        ...pages?.[k],
+        ...(k === key && part),
+      };
+      return title || description
+        ? [
+            [
+              k,
+              { ...(title && { title }), ...(description && { description }) },
+            ],
+          ]
+        : [];
+    }),
+  );
+
 // What the whole site shares: its title, icon and link preview, the links, and
 // the tags of the search.
 export function SettingsEditor({
@@ -40,7 +68,7 @@ export function SettingsEditor({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <Section title="Tiêu đề và mô tả">
+      <Section title="Tiêu đề và mô tả chung">
         <div className="grid gap-5 md:grid-cols-2">
           <Text
             label="Title"
@@ -68,6 +96,37 @@ export function SettingsEditor({
             />
           </div>
         </div>
+      </Section>
+      <Section title="Tiêu đề và mô tả từng trang">
+        {PAGES.map(([key, name]) => (
+          <div key={key} className="flex flex-col gap-3">
+            <h3 className={subtitle}>{name}</h3>
+            <div className="grid gap-5 md:grid-cols-[1fr_1.7fr]">
+              <Text
+                label="Title"
+                name={`Title của ${name}`}
+                max={60}
+                rows={2}
+                placeholder={s.title}
+                value={s.pages?.[key]?.title}
+                onChange={(title) =>
+                  onChange({ pages: setPage(s.pages, key, { title }) })
+                }
+              />
+              <Text
+                label="Mô tả"
+                name={`Mô tả của ${name}`}
+                max={160}
+                rows={2}
+                placeholder={s.description}
+                value={s.pages?.[key]?.description}
+                onChange={(description) =>
+                  onChange({ pages: setPage(s.pages, key, { description }) })
+                }
+              />
+            </div>
+          </div>
+        ))}
       </Section>
       <div className="grid gap-3 lg:grid-cols-[1fr_1.7fr]">
         <Section title="Favicon">

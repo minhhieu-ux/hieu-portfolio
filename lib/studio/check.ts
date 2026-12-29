@@ -286,10 +286,20 @@ export function checkSettings(
     add(text(t.name, 30), text(t.said, 40));
   // (whatever a project is tagged with is a tag)
   for (const p of projects) p.tags.forEach((t) => add(t));
+  const pages: Settings["pages"] = {};
+  for (const key of ["all", "about", "gallery"] as const) {
+    const p = obj(obj(s.pages)[key]);
+    const own = tidy({
+      title: text(p.title, 100),
+      description: text(p.description, 300),
+    });
+    if (Object.keys(own).length) pages[key] = own;
+  }
   const settings: Settings = {
     title: need(text(s.title, 100), "title"),
     name: need(text(s.name, 40), "tên sau tên dự án"),
     description: need(text(s.description, 300), "mô tả"),
+    pages,
     icon: {
       main: need(file(icon.main, "/images/"), "favicon"),
       apple: need(file(icon.apple, "/images/"), "favicon"),

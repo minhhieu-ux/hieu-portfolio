@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react";
-import { siteTitle, titleOf } from "@/lib/site";
+import { allProjects, metaOf, siteTitle, titleOf } from "@/lib/site";
 import { projects, slugOf } from "@/lib/work";
 
 // Every project has an address of its own (/infilogis, app/(site)/[project]),
@@ -84,7 +84,8 @@ export function useStudyUrl(
   // The tab's title. Next puts back the title of the page that was loaded
   // (/infilogis, say, left and come back to), so it's watched, too.
   useEffect(() => {
-    const want = detail === null ? siteTitle : titleOf(projects[detail].name);
+    const list = (base === allProjects && metaOf("all").title) || siteTitle;
+    const want = detail === null ? list : titleOf(projects[detail].name);
     const set = () => {
       if (pageNow() === base && document.title !== want) document.title = want;
     };

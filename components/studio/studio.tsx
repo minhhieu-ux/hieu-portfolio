@@ -122,10 +122,10 @@ const kept = (now: Doc, key = KEEP): Draft | null => {
     return {
       ...d,
       about,
-      settings: d.settings ?? {
-        ...now.settings,
-        ...(email && { email, phone, socials }),
-      },
+      settings: d.settings
+        ? // (one from before the pages had their own title)
+          { pages: now.settings.pages, ...d.settings }
+        : { ...now.settings, ...(email && { email, phone, socials }) },
       gallery: d.gallery ?? now.gallery,
       projects: d.projects.map((p: Entry) => ({
         ...p,
