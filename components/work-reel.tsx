@@ -79,6 +79,9 @@ const SAFE_W = 0.79; // the active cover's least width, as a share of the panel'
 const SAFE_MAX = 480; // …up to this, CSS px
 const SAFE_Y = 56; // CSS px kept above and below it (the squares, the counter)
 const ZOOM = 0.15; // the active cover sits a little larger in its frame (Figma: 616×410 in a 373-wide frame)
+// The names list's own scale: --u, but no less than 0.75 (its text stops at
+// 12px; --u-names in globals.css).
+const NAMES_U = 0.75;
 const ROW = 21; // Figma px per name: Sixrow Bold 16 cap height (11) + gap 10
 // Minimap at the right edge (Figma 52:2109): a column of rounded squares, one per project in its own colour — the
 // active one 20 across, then 16 and 12 either side, 16 apart. They roll
@@ -88,9 +91,9 @@ const TICK_GAP = 60; // ms between two scroll ticks
 const HOVER_AFTER = 250; // ms after one before a hover ticks again
 const DOT_SIZE = [16, 12, 8, 0]; // Figma px at 0, 1, 2, 3 places out
 const DOT_AT = [0, 30, 56, 72]; // centre offset at 0, 1, 2, 3 places out (16 apart)
-const ROW_ON = 20 / 16; // the name on the centre line: 20 to the others' 16
-const ROW_IN = 21; // …this far in, past its arrow (9, and 12 to the name; 121:8591)
-const ROW_GAP = 1.375; // Figma px the names either side make way, so the gaps stay 10
+const ROW_ON = 24 / 16; // the name on the centre line: 24 to the others' 16 (Figma 137:9924)
+const ROW_IN = 21; // …this far in, past its arrow (9, and 12 to the name)
+const ROW_GAP = 2.75; // Figma px the names either side make way, so the gaps stay 10
 const DOT_SIZE_NARROW = [14, 10, 6, 0]; // phones and tablets (Figma 90:312)
 const DOT_AT_NARROW = [0, 18, 32, 41]; // …6 apart
 const DOTS = 7; // drawn: three either side of the middle
@@ -142,11 +145,11 @@ const COPY_MID = Math.floor(COPIES / 2);
 // clear only on the centre line, over the whole height of the name there
 // (its accents too), and down to the rest's grey before its neighbours.
 const FADE =
-  "linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.4) 45.6%, #000 46.7%, #000 52.4%, rgb(0 0 0 / 0.38) 54.4%, rgb(0 0 0 / 0.4) 69.5%, transparent 100%)";
+  "linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.4) 45%, #000 46%, #000 53%, rgb(0 0 0 / 0.38) 54.8%, rgb(0 0 0 / 0.4) 69.5%, transparent 100%)";
 // Safari and Edge: the same as the panel's grey laid over the names, as a
 // mask is worked out again with every frame they move.
 const VEIL =
-  "linear-gradient(to bottom, rgb(240 240 240 / 1) 0%, rgb(240 240 240 / 0.6) 45.6%, rgb(240 240 240 / 0) 46.7%, rgb(240 240 240 / 0) 52.4%, rgb(240 240 240 / 0.62) 54.4%, rgb(240 240 240 / 0.6) 69.5%, rgb(240 240 240 / 1) 100%)";
+  "linear-gradient(to bottom, rgb(240 240 240 / 1) 0%, rgb(240 240 240 / 0.6) 45%, rgb(240 240 240 / 0) 46%, rgb(240 240 240 / 0) 53%, rgb(240 240 240 / 0.62) 54.8%, rgb(240 240 240 / 0.6) 69.5%, rgb(240 240 240 / 1) 100%)";
 
 // The way in, first the pile: how many covers land on each other in the
 // middle, how long after one another (s), and how long each takes to land.
@@ -557,15 +560,16 @@ export function WorkReel() {
           const kp = Math.floor(page.v);
           const tp = page.v - kp;
           const p = at(kp) + tp;
+          const nu = Math.max(u, NAMES_U);
           if (track)
-            track.style.transform = `translate3d(0, ${(-(COPY_MID * N + p + 0.5) * ROW * u).toFixed(2)}px, 0)`;
+            track.style.transform = `translate3d(0, ${(-(COPY_MID * N + p + 0.5) * ROW * nu).toFixed(2)}px, 0)`;
           // The name on the line grows as it gets there, the rest make way.
           if (!across)
             names.forEach((el, j) => {
               const d = gsap.utils.clamp(-1, 1, j - COPY_MID * N - p);
               const on = 1 - Math.abs(d);
               const big = 1 + (ROW_ON - 1) * on;
-              const tr = `translate(${(on * ROW_IN * u).toFixed(2)}px, ${(d * ROW_GAP * u).toFixed(2)}px) scale(${big.toFixed(3)})`;
+              const tr = `translate(${(on * ROW_IN * nu).toFixed(2)}px, ${(d * ROW_GAP * nu).toFixed(2)}px) scale(${big.toFixed(3)})`;
               if (tr !== nameLast[j]) el.style.transform = nameLast[j] = tr;
             });
           // The minimap's squares: the projects around the centre line.
@@ -1295,18 +1299,18 @@ export function WorkReel() {
           </div>
         </div>
 
-        {/* Names: Sixrow Bold 16 (20 on the centre line), tracking 2%, 10
+        {/* Names: Sixrow Bold 16 (24 on the centre line), tracking 2%, 10
             apart, 24 from the left edge */}
         <div
           data-list
-          className="absolute top-1/2 left-6 h-97.5 w-60 -translate-y-1/2 overflow-clip select-none narrow:sr-only [.lite_&]:[mask-image:none]! [.lite_&]:[-webkit-mask-image:none]!"
+          className="absolute top-1/2 left-6 h-[calc(var(--u-names)*390)] w-[calc(var(--u-names)*240)] -translate-y-1/2 overflow-clip select-none narrow:sr-only [.lite_&]:[mask-image:none]! [.lite_&]:[-webkit-mask-image:none]!"
           style={{ maskImage: FADE, WebkitMaskImage: FADE }}
         >
           {/* The arrow stays on the line; the names come to it */}
           <svg
             viewBox="0 0 9 11"
             aria-hidden
-            className="absolute top-[calc(50%-var(--u)*5.5)] left-0 h-2.75 w-2.25 text-accent"
+            className="absolute top-[calc(50%-var(--u-names)*5.5)] left-0 h-[calc(var(--u-names)*11)] w-[calc(var(--u-names)*9)] text-accent"
           >
             <path d="M0 0v11l9-5.5Z" fill="currentColor" />
           </svg>
@@ -1318,7 +1322,10 @@ export function WorkReel() {
             {Array.from({ length: COPIES }, (_, copy) => copy).flatMap((copy) =>
               reel.map((p, i) =>
                 copy === COPY_MID ? (
-                  <li key={i} className="flex h-5.25 origin-left items-center">
+                  <li
+                    key={i}
+                    className="flex h-[calc(var(--u-names)*21)] origin-left items-center"
+                  >
                     <button
                       type="button"
                       data-row={i}
@@ -1334,7 +1341,7 @@ export function WorkReel() {
                   <li
                     key={`${copy}-${i}`}
                     aria-hidden
-                    className="flex h-5.25 origin-left items-center"
+                    className="flex h-[calc(var(--u-names)*21)] origin-left items-center"
                   >
                     <span
                       data-row={i}

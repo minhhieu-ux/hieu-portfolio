@@ -52,6 +52,9 @@
      1920×1080 frame scaled to fit the viewport, so the bento keeps its
      proportions on every screen. All spacing utilities scale with it. */
   --u: 1px;
+  /* Work's names list: --u, down to where its text stops shrinking (12px),
+     so the rows keep their distance (NAMES_U in components/work-reel.tsx). */
+  --u-names: max(0.75px, var(--u));
 
   /* Phones and tablets: the panel's height with the menu closed (the screen
      less its margins, the 60 top bar and the 6 gap), which the pages in it
