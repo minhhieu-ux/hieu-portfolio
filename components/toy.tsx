@@ -16,8 +16,9 @@ type Toy = {
   canvas: HTMLCanvasElement;
   send: (m: ToWorker, transfer?: Transferable[]) => void;
   state: "waiting" | "ready" | "fail";
-  hero: ImageBitmap[];
+  hero: ImageBitmap[] | null;
   onState: (() => void) | null;
+  fail: () => void;
   begun: boolean;
   size: string; // the last one sent
 };
@@ -31,13 +32,20 @@ function theToy(): Toy {
     canvas,
     send: () => {},
     state: "waiting",
-    hero: [],
+    hero: null,
     onState: null,
+    fail: () => now("fail"),
     begun: false,
     size: "",
   };
   toy = t;
+  let worker: Worker | undefined;
   const now = (s: "ready" | "fail") => {
+    if (t.state === "fail") return; // (for good)
+    if (s === "fail") {
+      worker?.terminate();
+      t.send = () => {};
+    }
     t.state = s;
     t.onState?.();
   };
@@ -46,28 +54,45 @@ function theToy(): Toy {
     t.state = "fail";
     return t;
   }
-  const worker = new Worker(
-    new URL("../lib/toy/toy.worker.ts", import.meta.url),
-    {
+  try {
+    worker = new Worker(new URL("../lib/toy/toy.worker.ts", import.meta.url), {
       type: "module",
-    },
-  );
+    });
+  } catch {
+    t.state = "fail";
+    return t;
+  }
   worker.onmessage = (e: MessageEvent<FromWorker>) => {
     const m = e.data;
     if (typeof m === "string") return now(m);
-    t.hero.forEach((b) => b.close());
+    t.hero?.forEach((b) => b.close());
     t.hero = m.hero;
   };
   worker.onerror = () => now("fail");
-  t.send = (m, transfer = []) => worker.postMessage(m, transfer);
+  t.send = (m, transfer = []) => {
+    try {
+      worker?.postMessage(m, transfer);
+    } catch {
+      now("fail");
+    }
+  };
+  // Never heard back: no empty card.
+  const wait = () =>
+    setTimeout(() => {
+      if (document.hidden) wait();
+      else if (t.state === "waiting") now("fail");
+    }, 10000);
+  wait();
   return t;
 }
 
 /** Him in the brick breaker: standing (`side` 0) or running, `step` steps
- *  into it. Null where there's no 3D, or not yet. */
+ *  into it. Null where there isn't one yet; "none" where there's no 3D. */
 export function heroPicture(side: number, step: number) {
+  if (toy?.state === "fail") return "none";
   const all = toy?.hero;
-  if (!all?.length) return null;
+  if (!all) return null;
+  if (!all.length) return "none";
   const { steps } = HERO;
   return all[
     side ? 1 + (side < 0 ? steps : 0) + (Math.floor(step) % steps) : 0
@@ -119,7 +144,12 @@ export function Toy({
       t.size = key;
       if (t.begun) return t.send({ do: "size", ...s });
       t.begun = true;
-      const canvas = t.canvas.transferControlToOffscreen();
+      let canvas: OffscreenCanvas;
+      try {
+        canvas = t.canvas.transferControlToOffscreen();
+      } catch {
+        return t.fail();
+      }
       t.send(
         {
           do: "init",
@@ -145,7 +175,10 @@ export function Toy({
     window.addEventListener("resize", fit);
     const onCalm = () => t.send({ do: "still", still: calm.matches });
     calm.addEventListener("change", onCalm);
-    if (t.begun) t.send({ do: "run", on: true });
+    // (Safari goes on drawing in a tab nobody sees)
+    const onSeen = () => t.send({ do: "run", on: !document.hidden });
+    document.addEventListener("visibilitychange", onSeen);
+    if (t.begun) onSeen();
 
     // His head and eyes go after the mouse, once a frame at most.
     let frame = 0;
@@ -169,6 +202,7 @@ export function Toy({
       ro.disconnect();
       screen.removeEventListener("change", onScreen);
       calm.removeEventListener("change", onCalm);
+      document.removeEventListener("visibilitychange", onSeen);
       window.removeEventListener("resize", fit);
       cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", onMove);

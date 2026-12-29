@@ -11,7 +11,7 @@ import {
   ShadowMaterial,
   WebGLRenderer,
 } from "three";
-import { createHieu, type Pose } from "./hieu";
+import { between, createHieu, mix, type Pose } from "./hieu";
 import { HERO } from "./messages";
 import { createScenes, REST, type SceneName, type ToyScene } from "./scenes";
 
@@ -25,32 +25,26 @@ const MOVE = 0.75; // s from one scene's pose to the next
 const POP = 0.5; // s for a prop to pop in
 const STEP = 0.045; // …each this much after the one before
 
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const inOut = (k: number) =>
   k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
 const back = (k: number) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 
-function between(a: Pose, b: Pose, k: number): Pose {
-  const o = {} as Record<string, unknown>;
-  for (const key of Object.keys(b) as (keyof Pose)[]) {
-    const p = a[key];
-    const q = b[key];
-    o[key] =
-      typeof q === "number"
-        ? mix(p as number, q, k)
-        : q.map((v, i) => mix((p as number[])[i], v, k));
-  }
-  return o as Pose;
-}
-
-export function createStage(canvas: OffscreenCanvas, first: SceneName) {
+export function createStage(
+  canvas: OffscreenCanvas,
+  first: SceneName,
+  arrive: boolean,
+  broken: () => void,
+) {
   const renderer = new WebGLRenderer({
     canvas,
     antialias: true,
     alpha: true,
     powerPreference: "low-power",
+    // (no graphics card to draw with: the pixel mascot is kinder)
+    failIfMajorPerformanceCaveat: true,
   });
+  renderer.debug.onShaderError = broken;
   renderer.toneMapping = NeutralToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -87,7 +81,7 @@ export function createStage(canvas: OffscreenCanvas, first: SceneName) {
   const hieu = createHieu();
   set.add(hieu.root);
 
-  const make = createScenes();
+  const make = createScenes(arrive);
   const made: Partial<Record<SceneName, ToyScene>> = {};
   const sceneOf = (n: SceneName) => {
     const s = (made[n] ??= make[n]());
@@ -127,6 +121,11 @@ export function createStage(canvas: OffscreenCanvas, first: SceneName) {
     });
   };
 
+  const gone = (s: ToyScene) => {
+    s.props.visible = false;
+    s.arrived?.(); // (left before he sat down: next time he's there)
+  };
+
   const draw = (dt: number) => {
     t += dt;
     since += dt;
@@ -141,7 +140,7 @@ export function createStage(canvas: OffscreenCanvas, first: SceneName) {
           was.props,
           (i) => (left[i] ?? 1) * (1 - clamp(since / 0.24) ** 2),
         );
-        if (since > 0.24) was.props.visible = false;
+        if (since > 0.24) gone(was);
       }
       if (since > MOVE + POP + now.props.children.length * STEP) {
         from = was = null;
@@ -176,14 +175,26 @@ export function createStage(canvas: OffscreenCanvas, first: SceneName) {
     hieu.apply(p, b > 0 ? Math.sin((b / 0.16) * Math.PI) : 0);
     now.hold?.(hieu.held);
     odd = !odd;
-    renderer.shadowMap.needsUpdate = odd || dt === 0 || !!from;
+    renderer.shadowMap.needsUpdate =
+      odd || dt === 0 || dt > 0.025 || !!from || !!now.arriving?.();
     renderer.render(world, camera);
   };
 
   return {
     draw,
+    /** Walking in, or between scenes: not the time for heavy work. */
+    busy: () => !!from || !!now.arriving?.(),
+    /** Small movements only: half the pictures will do. */
+    calm: () =>
+      !from &&
+      !now.arriving?.() &&
+      (name === "work" || name === "study") &&
+      Math.abs(look.tx - look.x) + Math.abs(look.ty - look.y) < 0.02,
+    /** WebGL taken away by the browser, for now or for good. */
+    lost: () => renderer.getContext().isContextLost(),
     /** Straight to where the scene comes to rest. */
     settle() {
+      now.arrived?.();
       draw(0);
       for (let i = 0; from && i < 60; i++) draw(0.1);
     },
@@ -203,7 +214,7 @@ export function createStage(canvas: OffscreenCanvas, first: SceneName) {
     show(n: SceneName) {
       if (n === name) return;
       name = n;
-      if (was) was.props.visible = false;
+      if (was) gone(was);
       const m = from ? inOut(clamp(since / MOVE)) : 1;
       look0 = mix(look0, now.look, m);
       began = t;
@@ -276,10 +287,13 @@ export function createStage(canvas: OffscreenCanvas, first: SceneName) {
     },
     /** Makes one more scene and hands it to the GPU, too small to see, so
      *  that going there never waits. False when they're all there. */
-    warm() {
+    async warm() {
       const n = (Object.keys(make) as SceneName[]).find((k) => !made[k]);
       if (!n) return false;
-      const { props } = sceneOf(n);
+      const s = sceneOf(n);
+      const { props } = s;
+      await renderer.compileAsync(props, camera, world);
+      if (s === now || s === was) return true; // (gone there meanwhile)
       props.visible = true;
       props.scale.setScalar(1e-4);
       draw(0);

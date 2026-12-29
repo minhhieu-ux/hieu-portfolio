@@ -29,6 +29,7 @@ import {
   STONE,
   type V3,
 } from "./clay";
+import { ARRIVED, arrival } from "./arrive";
 import { GRIP_TURN, type Pose } from "./hieu";
 import { ball, carve, block, limb, melt, rope, sculpt } from "./sculpt";
 
@@ -44,6 +45,9 @@ export type ToyScene = {
   phones: boolean;
   look: number; // how far the head follows the mouse
   frame: (t: number) => Pose;
+  /** At his place already: no walking in (any more). */
+  arrived?: () => void;
+  arriving?: () => boolean;
   /** Puts what his left hand holds where that hand is now. */
   hold?: (fist: Vector3) => void;
 };
@@ -63,6 +67,7 @@ const smooth = (a: number, b: number, x: number) => {
 };
 
 export const REST: Pose = {
+  stand: [0, 0, 0],
   hip: [0, 0.62, 0],
   lean: [0, 0, 0],
   head: [0, 0, 0],
@@ -80,7 +85,10 @@ export const REST: Pose = {
   grip: 0,
 };
 
-export function createScenes(): Record<SceneName, () => ToyScene> {
+/** `arrive`: he isn't at his desk yet, and walks in (arrive.ts). */
+export function createScenes(
+  arrive: boolean,
+): Record<SceneName, () => ToyScene> {
   // One clay of each colour, shared.
   const tones: Record<string, Material> = {};
   const c = (color: string) => (tones[color] ??= clay(color));
@@ -159,6 +167,7 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
   };
 
   // ── Work: at the desk, typing, headphones on ──
+  let arriving = arrive;
   const work = (): ToyScene => {
     const props = new Group();
     const desk = group(
@@ -194,8 +203,11 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
       ),
       mesh(apple(0.1), c(PAPER), [0, 0.225, 0.013]),
     );
-    lid.position.set(0, 0.915, 0.79);
-    lid.rotation.x = 0.28;
+    const LID = 0.915;
+    lid.position.set(0, LID, 0.79);
+    const OPEN = 0.28;
+    const SHUT = -PI / 2 + 0.03;
+    lid.rotation.x = OPEN;
     const laptop = group(
       mesh(box(0.66, 0.03, 0.44, 0.014), c(STONE), [0, 0.913, 0.57]),
       mesh(box(0.56, 0.008, 0.2, 0.004), c(INK), [0, 0.93, 0.6]),
@@ -207,6 +219,32 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
     cup.position.set(-0.55, 0.897, 0.62);
     cup.rotation.y = PI;
     props.add(desk, stool, laptop, cup);
+    const typing = (t: number): Pose => {
+      // Bursts of typing, with a breath in between; nodding to the music.
+      const busy = smooth(-0.35, 0.1, sin(t * 0.9));
+      const key = (o: number) => max(0, sin(t * 12 + o)) * 0.045 * busy;
+      const nod = sin(t * 2.4);
+      return {
+        ...REST,
+        hip: [0, 0.68 + abs(nod) * 0.008, -0.12],
+        lean: [0.13 + busy * 0.03, 0, sin(t * 1.2) * 0.008],
+        head: [0.07 + nod * 0.018, 0.26, sin(t * 1.2) * 0.02],
+        left: [0.15 + sin(t * 3) * 0.03 * busy, 0.965 + key(0), 0.45],
+        right: [-0.15 + sin(t * 2.3) * 0.03 * busy, 0.965 + key(2.4), 0.45],
+        leftTurn: [0.5, 0, 0],
+        rightTurn: [0.5, 0, 0],
+        footL: [0.2, 0.0, 0.42],
+        footR: [-0.2, max(0, sin(t * 2.4)) * 0.03, 0.4],
+        elbow: 1,
+        smile: 0,
+      };
+    };
+    const settled = () => {
+      arriving = false;
+      stool.position.z = 0;
+      lid.rotation.x = OPEN;
+      lid.position.y = LID;
+    };
     return {
       props: shade(props),
       turn: -0.58,
@@ -215,25 +253,19 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
       look: 0.55,
       frame(t) {
         puff.tick(t);
-        // Bursts of typing, with a breath in between; nodding to the music.
-        const busy = smooth(-0.35, 0.1, sin(t * 0.9));
-        const key = (o: number) => max(0, sin(t * 12 + o)) * 0.045 * busy;
-        const nod = sin(t * 2.4);
-        return {
-          ...REST,
-          hip: [0, 0.68 + abs(nod) * 0.008, -0.12],
-          lean: [0.13 + busy * 0.03, 0, sin(t * 1.2) * 0.008],
-          head: [0.07 + nod * 0.018, 0.26, sin(t * 1.2) * 0.02],
-          left: [0.15 + sin(t * 3) * 0.03 * busy, 0.965 + key(0), 0.45],
-          right: [-0.15 + sin(t * 2.3) * 0.03 * busy, 0.965 + key(2.4), 0.45],
-          leftTurn: [0.5, 0, 0],
-          rightTurn: [0.5, 0, 0],
-          footL: [0.2, 0.0, 0.42],
-          footR: [-0.2, max(0, sin(t * 2.4)) * 0.03, 0.4],
-          elbow: 1,
-          smile: 0,
-        };
+        if (!arriving) return typing(t);
+        if (t >= ARRIVED) {
+          settled();
+          return typing(t);
+        }
+        const a = arrival(t, REST, typing(t));
+        stool.position.z = a.stool;
+        lid.rotation.x = SHUT + (OPEN - SHUT) * a.open;
+        lid.position.y = LID + 0.032 * (1 - a.open); // (on the keys)
+        return a.pose;
       },
+      arrived: settled,
+      arriving: () => arriving,
     };
   };
 

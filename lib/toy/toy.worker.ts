@@ -1,3 +1,4 @@
+import { ARRIVED } from "./arrive";
 import type { FromWorker, ToWorker } from "./messages";
 import { createStage, type Stage } from "./stage";
 
@@ -16,15 +17,26 @@ const say = (m: FromWorker, transfer: Transferable[] = []) =>
 // For the brick breaker: once he's up, and again when his size changes.
 let tall = 0;
 let shooting = 0;
-const shoot = () => {
+let first = ""; // the scene he came up in
+let moved = false; // …and whether another was asked for since
+let shot = false;
+const shoot = (after = 300) => {
   clearTimeout(shooting);
   shooting = setTimeout(async () => {
-    const hero = await stage?.portraits(tall);
-    if (hero) say({ hero }, hero);
-  }, 300) as unknown as number;
+    if (!stage || stage.lost() || (on && stage.busy())) return shoot();
+    shot = true;
+    try {
+      const hero = await stage.portraits(tall);
+      say({ hero }, hero);
+    } catch {
+      say({ hero: [] }); // (no pictures: the pixel one plays)
+    }
+  }, after) as unknown as number;
 };
 const loop = (time: number) => {
   frame = requestAnimationFrame(loop);
+  // 60 pictures a second on any screen, 30 while he only sits or stands there.
+  if (time - last < 1000 / (stage?.calm() ? 30 : 60) - 6) return;
   const dt = Math.min((time - last) / 1000, 0.05);
   last = time;
   stage?.draw(dt);
@@ -41,6 +53,10 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
   switch (data.do) {
     case "init": {
       still = data.still;
+      // First on the Work page: he walks in while its covers load.
+      first = data.scene;
+      const arrive = !still && first === "work";
+      let walks = false;
       // (the browser may take WebGL away, and mostly gives it back)
       let lost = 0;
       data.canvas.addEventListener("webglcontextlost", () => {
@@ -52,22 +68,28 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
         shoot();
       });
       try {
-        stage = createStage(data.canvas, data.scene);
+        stage = createStage(data.canvas, data.scene, arrive, () => say("fail"));
         stage.resize(data.w, data.h, data.dpr);
         tall = Math.round(data.h * data.dpr * 0.24);
         await stage.ready();
-        stage.settle();
+        // (opened on a case study: no walking in)
+        walks = arrive && !still && !moved;
+        if (walks) stage.draw(0);
+        else stage.settle();
       } catch {
         return say("fail");
       }
       ready = true;
       say("ready");
       go();
-      shoot();
-      const warm = () => {
-        if (stage?.warm()) setTimeout(warm, 250);
+      // (what takes a moment waits till he sits: no hitch on his way)
+      const later = walks ? ARRIVED * 1000 + 300 : 0;
+      shoot(on ? later + 300 : 0);
+      const warm = async () => {
+        if (on && stage?.busy()) setTimeout(warm, 300);
+        else if (await stage?.warm()) setTimeout(warm, 250);
       };
-      setTimeout(warm, 800);
+      setTimeout(warm, later + 800);
       return;
     }
     case "size":
@@ -80,6 +102,7 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
       }
       return;
     case "scene":
+      moved ||= data.scene !== first;
       stage?.show(data.scene);
       if (still) go();
       return;
@@ -91,6 +114,8 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
     case "run":
       if (on === data.on) return;
       on = data.on;
+      // (a game already: he may be needed in it)
+      if (!on && ready && !shot) shoot(0);
       return go();
   }
 };

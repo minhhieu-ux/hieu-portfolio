@@ -83,7 +83,9 @@ export function createHead(skin: MeshStandardMaterial) {
     0.06,
     (x, y, z) => {
       const over = ease(-0.36, -0.1, x); // 0 on the parting's short side
-      const d = tight(x, y, z) * (1 - over) + loose(x, y, z) * over;
+      const d =
+        (over < 1 ? tight(x, y, z) * (1 - over) : 0) +
+        (over > 0 ? loose(x, y, z) * over : 0);
       if (Math.abs(d) > 0.1) return d;
       // a few broad folds, running with the front edge
       const fold = 1 - Math.cos((brim(x, y) - z * 0.75) * 15);

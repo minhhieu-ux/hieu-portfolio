@@ -13,17 +13,21 @@ import {
 export type Sdf = (x: number, y: number, z: number) => number;
 type V3 = [number, number, number];
 
-export const ball =
-  (c: V3, r: V3 | number): Sdf =>
-  (x, y, z) => {
-    const [a, b, d] = typeof r === "number" ? [r, r, r] : r;
+// (asked a few hundred thousand times over: Math.hypot is far slower)
+const long = (a: number, b: number, c: number) =>
+  Math.sqrt(a * a + b * b + c * c);
+
+export const ball = (c: V3, r: V3 | number): Sdf => {
+  const [a, b, d] = typeof r === "number" ? [r, r, r] : r;
+  return (x, y, z) => {
     const px = x - c[0];
     const py = y - c[1];
     const pz = z - c[2];
-    const k0 = Math.hypot(px / a, py / b, pz / d);
-    const k1 = Math.hypot(px / (a * a), py / (b * b), pz / (d * d));
+    const k0 = long(px / a, py / b, pz / d);
+    const k1 = long(px / (a * a), py / (b * b), pz / (d * d));
     return k1 < 1e-9 ? -Math.min(a, b, d) : (k0 * (k0 - 1)) / k1;
   };
+};
 
 /** A limb from a to b, its radius going from r1 to r2. */
 export const limb =
@@ -42,9 +46,7 @@ export const limb =
         (px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz || 1),
       ),
     );
-    return (
-      Math.hypot(px - bx * h, py - by * h, pz - bz * h) - (r1 + (r2 - r1) * h)
-    );
+    return long(px - bx * h, py - by * h, pz - bz * h) - (r1 + (r2 - r1) * h);
   };
 
 export const block =
@@ -54,7 +56,7 @@ export const block =
     const qy = Math.abs(y - c[1]) - half[1] + r;
     const qz = Math.abs(z - c[2]) - half[2] + r;
     return (
-      Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) +
+      long(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) +
       Math.min(Math.max(qx, qy, qz), 0) -
       r
     );
@@ -68,14 +70,20 @@ const smin = (a: number, b: number, k: number) => {
 /** Shapes pressed together; k: how far they melt into each other. */
 export const melt =
   (k: number, ...s: Sdf[]): Sdf =>
-  (x, y, z) =>
-    s.reduce((d, f) => smin(d, f(x, y, z), k), 1e3);
+  (x, y, z) => {
+    let d = 1e3;
+    for (const f of s) d = smin(d, f(x, y, z), k);
+    return d;
+  };
 
 /** `a` with `b` scooped out of it. */
 export const carve =
   (k: number, a: Sdf, ...b: Sdf[]): Sdf =>
-  (x, y, z) =>
-    b.reduce((d, f) => -smin(-d, f(x, y, z), k), a(x, y, z));
+  (x, y, z) => {
+    let d = a(x, y, z);
+    for (const f of b) d = -smin(-d, f(x, y, z), k);
+    return d;
+  };
 
 export function sculpt(f: Sdf, min: V3, max: V3, step: number) {
   const n = [0, 1, 2].map((i) => Math.ceil((max[i] - min[i]) / step) + 1);
@@ -136,7 +144,7 @@ export function sculpt(f: Sdf, min: V3, max: V3, step: number) {
           gx = f(x + e, y, z) - f(x - e, y, z);
           gy = f(x, y + e, z) - f(x, y - e, z);
           gz = f(x, y, z + e) - f(x, y, z - e);
-          const l = Math.hypot(gx, gy, gz) || 1;
+          const l = long(gx, gy, gz) || 1;
           gx /= l;
           gy /= l;
           gz /= l;

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { useLeave } from "@/lib/leave";
+import { peeking } from "@/lib/peek";
 import { useDesktop } from "@/lib/use-desktop";
 import { email, isActive, navItems } from "@/lib/site";
 import { workOpen } from "@/lib/work-open";
@@ -115,6 +116,7 @@ export function Sidebar() {
               key={href}
               href={href}
               data-card
+              {...peeking(href)}
               aria-current={active ? "page" : undefined}
               // Already on the page: Work closes an open case study (the
               // cover goes back into the reel).

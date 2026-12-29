@@ -101,6 +101,7 @@ class Tube {
 /** Everything that says how he stands: scenes write it, `apply` shows it.
  *  Hands and feet are where they are in the scene, not on the body. */
 export type Pose = {
+  stand: V3; // where he is on the floor and which way he faces: x, z, turn
   hip: V3;
   lean: V3; // the body's turn
   head: V3;
@@ -117,6 +118,21 @@ export type Pose = {
   peer: number; // his left eye large, behind a glass
   grip: number; // his left hand open, or (over a half) round a handle
 };
+
+export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+/** One pose on its way to another. */
+export function between(a: Pose, b: Pose, k: number): Pose {
+  const o = {} as Record<string, unknown>;
+  for (const key of Object.keys(b) as (keyof Pose)[]) {
+    const p = a[key];
+    const q = b[key];
+    o[key] =
+      typeof q === "number"
+        ? mix(p as number, q, k)
+        : q.map((v, i) => mix((p as number[])[i], v, k));
+  }
+  return o as Pose;
+}
 
 const UP = new Vector3(0, 1, 0);
 const FIST = 0.1; // from the wrist to the middle of what it holds
@@ -310,6 +326,8 @@ export function createHieu() {
 
   const held = new Vector3(); // where his left fist is
   const apply = (p: Pose, blink: number) => {
+    root.position.set(p.stand[0], 0, p.stand[1]);
+    root.rotation.y = p.stand[2];
     body.position.set(...p.hip);
     body.rotation.set(...p.lean);
     head.rotation.set(...p.head);

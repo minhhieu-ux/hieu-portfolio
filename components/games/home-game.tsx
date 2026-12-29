@@ -27,7 +27,10 @@ const GAMES = [
 // there's no 3D, the pixel mascot.
 const hero: Hero = {
   shape: HERO.shape,
-  picture: (side, step) => heroPicture(side, step) ?? buddyBitmap(),
+  picture: (side, step) => {
+    const him = heroPicture(side, step);
+    return him === "none" ? buddyBitmap() : him;
+  },
 };
 
 function createRandomGame(api: GameApi): Game {
