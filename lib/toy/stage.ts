@@ -12,13 +12,15 @@ import {
   WebGLRenderer,
 } from "three";
 import { createHieu, type Pose } from "./hieu";
-import { createScenes, type SceneName, type ToyScene } from "./scenes";
+import { HERO } from "./messages";
+import { createScenes, REST, type SceneName, type ToyScene } from "./scenes";
 
 export type { SceneName };
 
 // The set he plays on: one canvas, one WebGL context for the whole visit. He
 // goes from one page's scene to the next in place.
 
+const WAIT = 0.08; // s before the first prop
 const MOVE = 0.75; // s from one scene's pose to the next
 const POP = 0.5; // s for a prop to pop in
 const STEP = 0.045; // …each this much after the one before
@@ -102,10 +104,14 @@ export function createStage(canvas: OffscreenCanvas, first: SceneName) {
   hieu.phones.visible = now.phones;
   let was: ToyScene | null = null;
   let from: Pose | null = null;
+  let left: number[] = []; // how far out the last scene's props were
   let pose: Pose = now.frame(0);
   let turn0 = now.turn;
   let at0 = now.at;
+  let look0 = now.look;
+  let began = 0; // when this scene came on: each starts at its beginning
   let since = 0; // s into the change
+  let worn = now.phones ? 1 : 0; // the headphones: on, off or between
   let t = 0;
   const look = { x: 0, y: 0, tx: 0, ty: 0 };
   let blinkAt = 2.5;
@@ -125,20 +131,26 @@ export function createStage(canvas: OffscreenCanvas, first: SceneName) {
     t += dt;
     since += dt;
     const k = from ? inOut(clamp(since / MOVE)) : 1;
-    const target = now.frame(t);
+    const target = now.frame(t - began);
     pose = from ? between(from, target, k) : target;
     if (from) {
-      popped(now.props, (i) => back(clamp((since - 0.22 - i * STEP) / POP)));
+      popped(now.props, (i) => back(clamp((since - WAIT - i * STEP) / POP)));
       if (was) {
-        popped(was.props, () => 1 - clamp(since / 0.2) ** 2);
-        if (since > 0.2) was.props.visible = false;
+        // (from however far out they were)
+        popped(
+          was.props,
+          (i) => (left[i] ?? 1) * (1 - clamp(since / 0.24) ** 2),
+        );
+        if (since > 0.24) was.props.visible = false;
       }
-      if (since > 0.3) hieu.phones.visible = now.phones;
       if (since > MOVE + POP + now.props.children.length * STEP) {
         from = was = null;
         popped(now.props, () => 1);
       }
     }
+    worn += ((now.phones ? 1 : 0) - worn) * (1 - Math.exp(-dt * 11));
+    hieu.phones.visible = worn > 0.02;
+    hieu.phones.scale.setScalar(Math.max(worn, 0.02));
     set.rotation.y = mix(turn0, now.turn, k);
     set.position.set(
       mix(at0[0], now.at[0], k),
@@ -149,18 +161,20 @@ export function createStage(canvas: OffscreenCanvas, first: SceneName) {
     const f = 1 - Math.exp(-dt * 4);
     look.x += (look.tx - look.x) * f;
     look.y += (look.ty - look.y) * f;
+    const follow = mix(look0, now.look, k);
     const p: Pose = {
       ...pose,
       head: [
-        pose.head[0] + look.y * 0.2 * now.look,
-        pose.head[1] + look.x * 0.4 * now.look,
+        pose.head[0] + look.y * 0.2 * follow,
+        pose.head[1] + look.x * 0.4 * follow,
         pose.head[2],
       ],
     };
     if (t > blinkAt + 0.16) blinkAt = t + 2 + Math.random() * 3;
     const b = t - blinkAt;
-    hieu.eyes.position.set(look.x * 0.014, -look.y * 0.01, 0);
+    hieu.gaze(look.x, -look.y);
     hieu.apply(p, b > 0 ? Math.sin((b / 0.16) * Math.PI) : 0);
+    now.hold?.(hieu.held);
     odd = !odd;
     renderer.shadowMap.needsUpdate = odd || dt === 0 || !!from;
     renderer.render(world, camera);
@@ -190,12 +204,16 @@ export function createStage(canvas: OffscreenCanvas, first: SceneName) {
       if (n === name) return;
       name = n;
       if (was) was.props.visible = false;
+      const m = from ? inOut(clamp(since / MOVE)) : 1;
+      look0 = mix(look0, now.look, m);
+      began = t;
       from = pose;
       was = now;
       turn0 = set.rotation.y;
       at0 = [set.position.x, set.position.y, set.position.z];
+      left = was.props.children.map((c) => c.userData.last ?? 1);
       now = sceneOf(n);
-      if (was === now) was = null;
+      popped(now.props, () => 0);
       now.props.visible = true;
       since = 0;
     },
@@ -206,6 +224,69 @@ export function createStage(canvas: OffscreenCanvas, first: SceneName) {
     },
     /** Shaders ready before the first picture. */
     ready: () => renderer.compileAsync(world, camera),
+    /** Photographs him for the brick breaker (HERO), `h` px high. Drawn on
+     *  the same canvas and drawn over before anyone sees it. */
+    portraits(h: number) {
+      const w = Math.round(h * HERO.shape);
+      const ratio = renderer.getPixelRatio();
+      const lens = new PerspectiveCamera(10, HERO.shape, 1, 40);
+      // From the soles to just into the hair, for the paddle to rest on.
+      const tall = 2.5;
+      const d = tall / 2 / Math.tan((5 * Math.PI) / 180);
+      lens.position.set(0, tall / 2 - 0.01, d);
+      const hidden = [floor, now.props, was?.props].filter((o) => o?.visible);
+      hidden.forEach((o) => o && (o.visible = false));
+      hieu.phones.visible = false;
+      set.position.set(0, 0, 0);
+      renderer.shadowMap.needsUpdate = true;
+      const shoot = (side: number, i: number) => {
+        const w0 = (i / HERO.steps) * Math.PI * 2;
+        const s = Math.sin(w0) * Math.abs(side);
+        const c = Math.cos(w0) * Math.abs(side);
+        set.rotation.y = side * 0.6;
+        hieu.gaze(0, 0);
+        hieu.apply(
+          {
+            ...REST,
+            hip: [0, 0.6 + Math.abs(c) * 0.02, 0],
+            lean: [Math.abs(side) * 0.05, 0, 0],
+            head: [-0.04, side * -0.25, s * 0.02],
+            left: [0.74, 1.5 + s * 0.03, 0.2],
+            right: [-0.74, 1.5 - s * 0.03, 0.2],
+            footL: [0.17, Math.max(0, s) * 0.17, c * 0.24],
+            footR: [-0.17, Math.max(0, -s) * 0.17, -c * 0.24],
+            elbow: 1,
+            smile: 0.5,
+          },
+          0,
+        );
+        renderer.shadowMap.needsUpdate = true;
+        renderer.setViewport(0, 0, w / ratio, h / ratio);
+        renderer.render(world, lens);
+        // (WebGL counts from the bottom, pictures from the top)
+        return createImageBitmap(canvas, 0, canvas.height - h, w, h);
+      };
+      const run = (side: number) =>
+        Array.from({ length: HERO.steps }, (_, i) => shoot(side, i));
+      const all = [shoot(0, 0), ...run(1), ...run(-1)];
+      renderer.setViewport(0, 0, canvas.width / ratio, canvas.height / ratio);
+      hidden.forEach((o) => o && (o.visible = true));
+      draw(0);
+      return Promise.all(all);
+    },
+    /** Makes one more scene and hands it to the GPU, too small to see, so
+     *  that going there never waits. False when they're all there. */
+    warm() {
+      const n = (Object.keys(make) as SceneName[]).find((k) => !made[k]);
+      if (!n) return false;
+      const { props } = sceneOf(n);
+      props.visible = true;
+      props.scale.setScalar(1e-4);
+      draw(0);
+      props.visible = false;
+      props.scale.setScalar(1);
+      return true;
+    },
   };
 }
 export type Stage = ReturnType<typeof createStage>;

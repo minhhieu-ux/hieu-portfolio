@@ -11,7 +11,18 @@ let ready = false;
 let frame = 0;
 let last = 0;
 
-const say = (m: FromWorker) => self.postMessage(m);
+const say = (m: FromWorker, transfer: Transferable[] = []) =>
+  self.postMessage(m, { transfer });
+// For the brick breaker: once he's up, and again when his size changes.
+let tall = 0;
+let shooting = 0;
+const shoot = () => {
+  clearTimeout(shooting);
+  shooting = setTimeout(async () => {
+    const hero = await stage?.portraits(tall);
+    if (hero) say({ hero }, hero);
+  }, 300) as unknown as number;
+};
 const loop = (time: number) => {
   frame = requestAnimationFrame(loop);
   const dt = Math.min((time - last) / 1000, 0.05);
@@ -30,9 +41,20 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
   switch (data.do) {
     case "init": {
       still = data.still;
+      // (the browser may take WebGL away, and mostly gives it back)
+      let lost = 0;
+      data.canvas.addEventListener("webglcontextlost", () => {
+        lost = setTimeout(() => say("fail"), 3000) as unknown as number;
+      });
+      data.canvas.addEventListener("webglcontextrestored", () => {
+        clearTimeout(lost);
+        stage?.draw(0);
+        shoot();
+      });
       try {
         stage = createStage(data.canvas, data.scene);
         stage.resize(data.w, data.h, data.dpr);
+        tall = Math.round(data.h * data.dpr * 0.24);
         await stage.ready();
         stage.settle();
       } catch {
@@ -40,12 +62,22 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
       }
       ready = true;
       say("ready");
-      return go();
+      go();
+      shoot();
+      const warm = () => {
+        if (stage?.warm()) setTimeout(warm, 250);
+      };
+      setTimeout(warm, 800);
+      return;
     }
     case "size":
       stage?.resize(data.w, data.h, data.dpr);
       // (sizing a canvas empties it)
-      if (ready) stage?.draw(0);
+      tall = Math.round(data.h * data.dpr * 0.24);
+      if (ready) {
+        stage?.draw(0);
+        shoot();
+      }
       return;
     case "scene":
       stage?.show(data.scene);
@@ -53,6 +85,9 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
       return;
     case "look":
       return stage?.look(data.x, data.y);
+    case "still":
+      still = data.still;
+      return go();
     case "run":
       if (on === data.on) return;
       on = data.on;

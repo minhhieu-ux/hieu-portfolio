@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import type { MouseEvent } from "react";
+import { type MouseEvent, useEffect, useSyncExternalStore } from "react";
 import { gsap, MOTION_OK, ScrollTrigger } from "@/lib/gsap";
 import { isDesktop, isLite } from "@/lib/screen";
 import { pageNow } from "@/lib/study-url";
@@ -28,6 +28,31 @@ import { pageNow } from "@/lib/study-url";
 // drift) waits or is skipped: ask arriving(). The router has hidden the old
 // page by step 2, so it's shown again until the slide is over.
 let leaving = false;
+
+// Where a click is taking us, from the click until the page is there: what
+// stays in place meanwhile (the figure in the sidebar) sets off at once.
+let bound: string | null = null;
+const boundFor = new Set<() => void>();
+const head = (href: string | null) => {
+  if (href === bound) return;
+  bound = href;
+  boundFor.forEach((l) => l());
+};
+const onBound = (l: () => void) => {
+  boundFor.add(l);
+  return () => void boundFor.delete(l);
+};
+
+/** The page we're on our way to, or null. `page`: the one on show. */
+export function useBound(page: string) {
+  const to = useSyncExternalStore(
+    onBound,
+    () => bound,
+    () => null,
+  );
+  useEffect(() => head(null), [page]); // (there)
+  return to;
+}
 
 const ORDER = ["/", "/all", "/about", "/gallery"];
 let arrival = 0; // the side the next page comes in from: 1 right, -1 left
@@ -220,6 +245,7 @@ export function useLeave() {
     if (leaving) return;
     const from = pageNow();
     if (from === href) return;
+    head(href);
     if (!window.matchMedia(MOTION_OK).matches) return router.push(href);
     leaving = true;
     router.prefetch(href);

@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { FromWorker, SceneName, ToWorker } from "@/lib/toy/messages";
+import {
+  type FromWorker,
+  HERO,
+  type SceneName,
+  type ToWorker,
+} from "@/lib/toy/messages";
 
 // Hiếu as a 3D clay figure (lib/toy), busy with something else on each page.
 // One canvas for the whole visit: whoever shows it takes it in, and he goes
@@ -10,9 +15,11 @@ import type { FromWorker, SceneName, ToWorker } from "@/lib/toy/messages";
 type Toy = {
   canvas: HTMLCanvasElement;
   send: (m: ToWorker, transfer?: Transferable[]) => void;
-  state: "waiting" | FromWorker;
+  state: "waiting" | "ready" | "fail";
+  hero: ImageBitmap[];
   onState: (() => void) | null;
   begun: boolean;
+  size: string; // the last one sent
 };
 let toy: Toy | null = null;
 
@@ -24,11 +31,13 @@ function theToy(): Toy {
     canvas,
     send: () => {},
     state: "waiting",
+    hero: [],
     onState: null,
     begun: false,
+    size: "",
   };
   toy = t;
-  const now = (s: FromWorker) => {
+  const now = (s: "ready" | "fail") => {
     t.state = s;
     t.onState?.();
   };
@@ -43,10 +52,26 @@ function theToy(): Toy {
       type: "module",
     },
   );
-  worker.onmessage = (e: MessageEvent<FromWorker>) => now(e.data);
+  worker.onmessage = (e: MessageEvent<FromWorker>) => {
+    const m = e.data;
+    if (typeof m === "string") return now(m);
+    t.hero.forEach((b) => b.close());
+    t.hero = m.hero;
+  };
   worker.onerror = () => now("fail");
   t.send = (m, transfer = []) => worker.postMessage(m, transfer);
   return t;
+}
+
+/** Him in the brick breaker: standing (`side` 0) or running, `step` steps
+ *  into it. Null where there's no 3D, or not yet. */
+export function heroPicture(side: number, step: number) {
+  const all = toy?.hero;
+  if (!all?.length) return null;
+  const { steps } = HERO;
+  return all[
+    side ? 1 + (side < 0 ? steps : 0) + (Math.floor(step) % steps) : 0
+  ];
 }
 
 const sharp = () => Math.min(window.devicePixelRatio || 1, 2);
@@ -62,7 +87,10 @@ export function Toy({
   fallback: React.ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<Toy["state"]>("waiting");
+  const [state, setState] = useState<Toy["state"]>(
+    // (back from a game: he's there already, no fading in)
+    () => toy?.state ?? "waiting",
+  );
   const sceneRef = useRef(scene);
 
   useEffect(() => {
@@ -83,9 +111,12 @@ export function Toy({
       h: el.clientHeight,
       dpr: sharp(),
     });
-    const ro = new ResizeObserver(() => {
+    const calm = matchMedia("(prefers-reduced-motion: reduce)");
+    const fit = () => {
       const s = size();
-      if (!s.w || !s.h) return;
+      const key = `${s.w} ${s.h} ${s.dpr}`;
+      if (!s.w || !s.h || key === t.size) return;
+      t.size = key;
       if (t.begun) return t.send({ do: "size", ...s });
       t.begun = true;
       const canvas = t.canvas.transferControlToOffscreen();
@@ -95,12 +126,25 @@ export function Toy({
           canvas,
           ...s,
           scene: sceneRef.current,
-          still: matchMedia("(prefers-reduced-motion: reduce)").matches,
+          still: calm.matches,
         },
         [canvas],
       );
-    });
+    };
+    const ro = new ResizeObserver(fit);
     ro.observe(el);
+    // (a move to a screen of another sharpness, or the setting changed)
+    let screen: MediaQueryList;
+    const onScreen = () => {
+      screen?.removeEventListener("change", onScreen);
+      screen = matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+      screen.addEventListener("change", onScreen);
+      fit();
+    };
+    onScreen();
+    window.addEventListener("resize", fit);
+    const onCalm = () => t.send({ do: "still", still: calm.matches });
+    calm.addEventListener("change", onCalm);
     if (t.begun) t.send({ do: "run", on: true });
 
     // His head and eyes go after the mouse, once a frame at most.
@@ -123,6 +167,9 @@ export function Toy({
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => {
       ro.disconnect();
+      screen.removeEventListener("change", onScreen);
+      calm.removeEventListener("change", onCalm);
+      window.removeEventListener("resize", fit);
       cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", onMove);
       t.onState = null;

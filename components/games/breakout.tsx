@@ -16,7 +16,9 @@ const BRICK_GAP = 1; // p
 const PADDLE_W = 18; // p
 const PADDLE_H = 3; // p
 const BALL = 3; // p
-const CHAR_SCALE = 0.4; // hero size relative to its resting size
+const HERO_H = 0.15; // the hero's height, of the card's
+const STRIDE = 0.055; // hero heights he moves on in one step picture
+const CATCH = 0.12; // s he keeps running after the last move
 // Speeds in card heights (H) so it plays the same at any viewport.
 const SPEED_START = 0.62; // H/s
 const SPEED_MAX = 1.0;
@@ -32,7 +34,11 @@ export function createBreakout({ ctx, hero, setScore, gameOver }: GameApi): Game
   let W = 0;
   let H = 0;
   let p = 1;
-  let cell = 1; // hero cell, whole CSS px
+  let tall = 1; // the hero, CSS px
+  let side = 0; // running left / right (-1 / 1), or standing
+  let strides = 0;
+  let still = 0; // s since he last moved
+  let lastX = 0;
   let wallLeft = 0;
   let wallTop = 0;
   let paddleY = 0;
@@ -223,12 +229,14 @@ export function createBreakout({ ctx, hero, setScore, gameOver }: GameApi): Game
   };
 
   const drawCharacter = () => {
-    const img = hero.bitmap();
+    const img = hero.picture(side, strides);
     if (!img) return;
-    const w = hero.cols * cell;
+    const w = tall * hero.shape;
     // Head just under the paddle, as if carrying it.
-    const top = paddleY + PADDLE_H * p - hero.head * cell;
-    ctx.drawImage(img, Math.round(paddleX - w / 2), Math.round(top), w, hero.rows * cell);
+    // (his pictures are made smaller, the pixel mascot larger: crisp)
+    ctx.imageSmoothingEnabled = img.width > w;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, paddleX - w / 2, paddleY + PADDLE_H * p, w, tall);
   };
 
   return {
@@ -238,20 +246,21 @@ export function createBreakout({ ctx, hero, setScore, gameOver }: GameApi): Game
       W = w;
       H = h;
       p = illustrationBox(w, h).p;
-      cell = Math.max(1, Math.round(hero.box(w, h).cell * CHAR_SCALE));
+      tall = HERO_H * H;
       const wallW = (COLS * BRICK_W + (COLS - 1) * BRICK_GAP) * p;
       wallLeft = (W - wallW) / 2;
       wallTop = 0.13 * H; // clear of the logo
       // The character stands at the bottom of the card, its feet as far
       // from the edge as the wall is from the sides.
-      paddleY = H - wallLeft - (hero.feet - hero.head) * cell - PADDLE_H * p;
+      paddleY = H - wallLeft - tall - PADDLE_H * p;
       paddleX = clampPaddle(paddleX || W / 2);
       if (stuck) rest();
     },
 
     reset() {
       newWall();
-      paddleX = W / 2;
+      paddleX = lastX = W / 2;
+      side = 0;
       target = null;
       speed = SPEED_START * H;
       relaunchIn = 0;
@@ -270,7 +279,16 @@ export function createBreakout({ ctx, hero, setScore, gameOver }: GameApi): Game
     },
 
     frame(_time, dt) {
-      if (dt > 0) step(dt);
+      if (dt > 0) {
+        step(dt);
+        // He runs with the paddle, and stands a moment after it does.
+        const dx = paddleX - lastX;
+        lastX = paddleX;
+        still = Math.abs(dx) > 0.3 ? 0 : still + dt;
+        if (!still) side = Math.sign(dx);
+        else if (still > CATCH) side = 0;
+        strides += Math.abs(dx) / (tall * STRIDE);
+      }
 
       alive.forEach((on, i) => on && drawBrick(i));
       drawCharacter();

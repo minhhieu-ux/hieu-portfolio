@@ -84,22 +84,29 @@ const STEAM_DOTS = [
   [7, 16],
 ] as const;
 
-/** The buddy as a pixel bitmap (34×20, the viewBox area), eyes open and no
- *  steam: the hero sprite when the Home card turns into a game. */
-export const BUDDY = { cols: VIEW.w, rows: VIEW.h };
+/** The buddy as a pixel bitmap, empty-handed (no cup, no laptop): the brick
+ *  breaker's hero where there's no 3D. In a box of the 3D hero's shape. */
+let bitmap: HTMLCanvasElement | null = null;
 export function buddyBitmap() {
+  if (bitmap) return bitmap;
   const canvas = document.createElement("canvas");
-  canvas.width = VIEW.w;
-  canvas.height = VIEW.h;
+  canvas.width = 24;
+  canvas.height = 30;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
-  for (const r of RUNS) {
-    ctx.fillStyle = r.fill;
-    ctx.fillRect(r.x - VIEW.x, r.y - VIEW.y, r.w, 1);
-  }
-  ctx.fillStyle = EYE;
-  for (const [x, y, w] of EYES_OPEN) ctx.fillRect(x - VIEW.x, y - VIEW.y, w, 1);
-  return canvas;
+  const rect = (x: number, y: number, w: number, fill: string) => {
+    ctx.fillStyle = fill;
+    ctx.fillRect(x - 12, y - TOP, w, 1);
+  };
+  ART.forEach((row, r) =>
+    [...row].forEach((ch, x) => {
+      const body = "odD".includes(ch) || ("LGw".includes(ch) && r < 16);
+      if (body && x >= 13 && x < 34)
+        rect(x, TOP + r, 1, COLORS["odD".includes(ch) ? ch : "o"]);
+    }),
+  );
+  for (const [x, y, w] of EYES_OPEN) rect(x, y, w, EYE);
+  return (bitmap = canvas);
 }
 
 const BLINK_EVERY = 3; // s

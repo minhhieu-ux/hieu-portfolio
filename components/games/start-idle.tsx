@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { HomeBuddy } from "@/components/illustrations/home-buddy";
 import { Toy } from "@/components/toy";
+import { useBound } from "@/lib/leave";
 import { usePage } from "@/lib/study-url";
 import type { SceneName } from "@/lib/toy/messages";
 import { useWorkAside } from "@/lib/work-open";
@@ -23,6 +24,7 @@ const SCENES: Record<string, SceneName> = {
 export function StartIdle() {
   const page = usePage();
   const study = useWorkAside();
+  const bound = useBound(page);
   const [keen, setKeen] = useState(false);
   const wait = useRef(0);
   // (not for a mouse only passing by, nor back at once)
@@ -34,8 +36,14 @@ export function StartIdle() {
   return (
     <>
       <Toy
-        scene={keen ? "play" : study ? "study" : (SCENES[page] ?? "work")}
-        className="absolute inset-x-0 top-9 bottom-[calc(max(42px,var(--u)*48)+var(--u)*14)]"
+        scene={
+          keen
+            ? "play"
+            : study && !bound
+              ? "study"
+              : (SCENES[bound ?? page] ?? "work")
+        }
+        className="absolute inset-x-0 top-9 bottom-[calc(max(36px,var(--u)*42)+var(--u)*20)]"
         fallback={
           <HomeBuddy className="pointer-events-none absolute top-[calc(50%+var(--u)*25.5)] left-1/2 aspect-[34/20] w-[calc(220*var(--u))] -translate-1/2" />
         }
@@ -48,9 +56,9 @@ export function StartIdle() {
         onPointerLeave={() => want(false)}
         onFocus={() => want(true)}
         onBlur={() => want(false)}
-        className="absolute bottom-5 left-1/2 flex h-[max(42px,calc(var(--u)*48))] -translate-x-1/2 cursor-pointer items-center rounded-full bg-background px-[max(23px,calc(var(--u)*26))] text-black shadow-neu transition-[color,box-shadow] duration-300 outline-none hover:text-accent focus-visible:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:shadow-neu-pressed"
+        className="absolute bottom-5 left-1/2 flex h-[max(36px,calc(var(--u)*42))] -translate-x-1/2 cursor-pointer items-center rounded-full bg-background px-[max(18px,calc(var(--u)*21))] text-black shadow-neu transition-[color,box-shadow] duration-300 outline-none hover:text-accent focus-visible:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:shadow-neu-pressed"
       >
-        <span className="block font-pixel text-[max(14px,calc(var(--u)*16))] leading-none font-bold tracking-[0.02em] whitespace-nowrap uppercase [text-box:trim-both_cap_alphabetic]">
+        <span className="block font-pixel text-pixel leading-none font-medium tracking-[0.02em] whitespace-nowrap uppercase [text-box:trim-both_cap_alphabetic]">
           Start game
         </span>
       </button>

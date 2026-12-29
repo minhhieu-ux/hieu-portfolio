@@ -24,7 +24,7 @@ export function Sidebar() {
   const pathname = usePage();
   const navRef = useRef<HTMLElement>(null);
   // The logo always lands on a fresh Work (the site opens there): a new
-  // key restarts the game, and the panel goes back to its top.
+  // count ends the game, and the panel goes back to its top.
   const [fresh, setFresh] = useState(0);
   const leave = useLeave(); // between pages: the panel's way out first
   const desktop = useDesktop();
@@ -82,7 +82,7 @@ export function Sidebar() {
           />
         </Link>
         <div className="absolute inset-0 overflow-clip rounded-[inherit] [corner-shape:inherit]">
-          <HomeGame key={`${pathname}-${fresh}`} />
+          <HomeGame page={`${pathname}-${fresh}`} />
         </div>
       </section>
 

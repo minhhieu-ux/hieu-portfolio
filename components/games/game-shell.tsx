@@ -11,23 +11,17 @@ import { play } from "@/lib/sound";
 // which shows `idleView`.
 //
 // A game only supplies rules and drawing through `create`; who plays it
-// (the sprite, its hit box and where it stands) is the `hero`.
+// (his pictures) is the `hero`.
 
 export type GameStatus = "idle" | "running" | "over";
 
-/** The playable character: a pixel bitmap plus where it stands at rest. */
+/** The playable character, empty-handed. */
 export type Hero = {
-  cols: number;
-  rows: number;
-  /** Pixel-exact bitmap (cols × rows), or null while still loading. */
-  bitmap: () => HTMLCanvasElement | null;
-  /** Fair hit box, in sprite cells. */
-  hit: { left: number; right: number; top: number; bottom: number };
-  /** Row of the feet (bottom of the drawing) and first row of the head. */
-  feet: number;
-  head: number;
-  /** Resting spot in the card: top-left and the size of one cell, CSS px. */
-  box: (W: number, H: number) => { x: number; y: number; cell: number };
+  /** Width / height. */
+  shape: number;
+  /** Him standing (`side` 0) or running left / right (-1 / 1), `step` steps
+   *  into it. Null while there's none yet. */
+  picture: (side: number, step: number) => ImageBitmap | HTMLCanvasElement | null;
 };
 
 export type GameApi = {
@@ -80,16 +74,19 @@ export function GameShell({
   idleHint,
   overHint,
   create,
-  hero: makeHero,
+  hero,
   idleView,
+  page,
 }: {
   label: string;
+  /** Where the card is: somewhere else, and it's back to the idle screen. */
+  page: string;
   storageKey: string;
   idleHint: string;
   overHint: string;
   create: (api: GameApi) => Game;
-  /** Who plays: the sprite, its hit box and resting spot. */
-  hero: () => Hero;
+  /** Who plays. */
+  hero: Hero;
   /** The idle screen. A button in it marked `data-start`
    *  begins a game (click or keyboard). */
   idleView: ReactNode;
@@ -116,6 +113,7 @@ export function GameShell({
     hudPlaceRef.current(); // the score row mounts with the game
   }, [status, paused]);
   const [best, setBest] = useState(0);
+  useEffect(() => quitRef.current(), [page]);
 
   useGSAP(
     () => {
@@ -123,8 +121,6 @@ export function GameShell({
       const canvas = canvasRef.current;
       const ctx = canvas?.getContext("2d");
       if (!wrap || !canvas || !ctx) return;
-
-      const hero = makeHero();
 
       let state: GameStatus = "idle";
       let idleCleared = false;

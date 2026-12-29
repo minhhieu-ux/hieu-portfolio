@@ -2,6 +2,7 @@ import {
   BoxGeometry,
   CanvasTexture,
   CylinderGeometry,
+  ExtrudeGeometry,
   Group,
   LatheGeometry,
   type Material,
@@ -9,10 +10,12 @@ import {
   MeshBasicMaterial,
   MeshStandardMaterial,
   NearestFilter,
+  Shape,
   SphereGeometry,
   SRGBColorSpace,
   TorusGeometry,
   Vector2,
+  Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import {
@@ -22,11 +25,11 @@ import {
   mesh,
   ORANGE,
   PAPER,
-  type Pose,
   shade,
   STONE,
   type V3,
-} from "./hieu";
+} from "./clay";
+import { GRIP_TURN, type Pose } from "./hieu";
 import { ball, carve, block, limb, melt, rope, sculpt } from "./sculpt";
 
 // What he's up to on each page. A scene is its props and, for any moment t
@@ -41,6 +44,8 @@ export type ToyScene = {
   phones: boolean;
   look: number; // how far the head follows the mouse
   frame: (t: number) => Pose;
+  /** Puts what his left hand holds where that hand is now. */
+  hold?: (fist: Vector3) => void;
 };
 
 const { sin, cos, PI, abs, max, min } = Math;
@@ -57,7 +62,7 @@ const smooth = (a: number, b: number, x: number) => {
   return k * k * (3 - 2 * k);
 };
 
-const REST: Pose = {
+export const REST: Pose = {
   hip: [0, 0.62, 0],
   lean: [0, 0, 0],
   head: [0, 0, 0],
@@ -72,6 +77,7 @@ const REST: Pose = {
   elbow: 0.8,
   smile: 0,
   peer: 0,
+  grip: 0,
 };
 
 export function createScenes(): Record<SceneName, () => ToyScene> {
@@ -79,6 +85,7 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
   const tones: Record<string, Material> = {};
   const c = (color: string) => (tones[color] ??= clay(color));
 
+  const HANDLE = 0.062;
   const mug = (color: string) => {
     const g = group(
       mesh(
@@ -102,7 +109,11 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
         c(STONE),
         [0, 0.137, 0],
       ),
-      mesh(new TorusGeometry(0.05, 0.017, 10, 24), c(color), [0.115, 0.09, 0]),
+      mesh(
+        new TorusGeometry(HANDLE, 0.016, 10, 28),
+        c(color),
+        [0.118, 0.092, 0],
+      ),
     );
     return g;
   };
@@ -121,6 +132,30 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
         });
       },
     };
+  };
+
+  /** The bitten apple on the laptop's lid, `h` high with its leaf. */
+  const apple = (h: number) => {
+    const body = new Shape()
+      .moveTo(0, 20)
+      .bezierCurveTo(6, 20, 14, 27, 22, 27)
+      .bezierCurveTo(31, 27, 38, 22, 41, 16)
+      .bezierCurveTo(22, 7, 22, -14, 43, -21) // the bite
+      .bezierCurveTo(37, -36, 27, -50, 17, -50)
+      .bezierCurveTo(10, -50, 7, -46, 0, -46)
+      .bezierCurveTo(-7, -46, -10, -50, -17, -50)
+      .bezierCurveTo(-30, -50, -43, -26, -43, -6)
+      .bezierCurveTo(-43, 15, -31, 27, -20, 27)
+      .bezierCurveTo(-12, 27, -6, 20, 0, 20);
+    const leaf = new Shape()
+      .moveTo(0, 27)
+      .bezierCurveTo(-1, 39, 9, 49, 20, 50)
+      .bezierCurveTo(21, 38, 12, 28, 0, 27);
+    return new ExtrudeGeometry([body, leaf], {
+      depth: 9,
+      bevelEnabled: false,
+      curveSegments: 10,
+    }).scale(h / 100, h / 100, h / 100);
   };
 
   // ── Work: at the desk, typing, headphones on ──
@@ -157,12 +192,7 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
         clay("#ffffff", 0.4),
         [0, 0.22, -0.016],
       ),
-      mesh(
-        new CylinderGeometry(0.05, 0.05, 0.012, 24),
-        c(PAPER),
-        [0, 0.225, 0.016],
-        [PI / 2, 0, 0],
-      ),
+      mesh(apple(0.1), c(PAPER), [0, 0.225, 0.013]),
     );
     lid.position.set(0, 0.915, 0.79);
     lid.rotation.x = 0.28;
@@ -277,10 +307,9 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
         const y = 1.22 + sin(t * 1.35) * 0.1;
         const l: V3 = [
           x + (-0.34 - x) * up,
-          y + (1.36 - y) * up,
+          y + (1.31 - y) * up,
           0.72 + 0.03 * up,
         ];
-        lens.position.set(l[0] + 0.02, l[1] + 0.42, l[2] + 0.1);
         lens.rotation.set(0, 0.25 * (1 - up), -0.12 * (1 - up));
         return {
           ...REST,
@@ -294,9 +323,14 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
           footL: [-0.38, 0, 0.12],
           footR: [-0.78, 0, -0.08],
           elbow: 0.9,
-          smile: up * 0.8,
+          smile: up * 0.5,
           peer: up,
+          grip: 1,
         };
+      },
+      hold(fist) {
+        const shaft = new Vector3(0, -0.4, 0);
+        lens.position.copy(fist).sub(shaft.applyEuler(lens.rotation));
       },
     };
   };
@@ -338,8 +372,23 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
       mesh(new SphereGeometry(0.016, 10, 8), c(INK), [0, -0.018, 0.158]),
     );
     catHead.children[1].scale.set(0.075, 0.05, 0.062);
-    for (const s of [-1, 1])
-      catHead.add(
+    // Her eyes: open, and for a moment shut.
+    const open = new Group();
+    const shut = new Group();
+    for (const s of [-1, 1]) {
+      const eye = mesh(new SphereGeometry(1, 16, 12), c(INK));
+      eye.position.set(s * 0.078, 0.022, 0.13);
+      eye.scale.set(0.017, 0.022, 0.012);
+      eye.rotation.y = s * 0.5;
+      open.add(
+        eye,
+        mesh(new SphereGeometry(0.005, 8, 6), clay("#ffffff", 0.6), [
+          s * 0.078 - 0.005,
+          0.031,
+          0.142,
+        ]),
+      );
+      shut.add(
         mesh(
           rope(
             [
@@ -354,6 +403,8 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
           c(INK),
         ),
       );
+    }
+    catHead.add(open, shut);
     const tail = mesh(
       rope(
         [
@@ -372,6 +423,26 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
       [0.04, 0.06, 0.3],
     );
     const cat = group(loaf, catHead, tail, tip);
+    // The tail moves from its root on: the nearer the tip, the further.
+    const tailAt = tail.geometry.getAttribute("position");
+    const tailWas = tailAt.array.slice();
+    const tailUv = tail.geometry.getAttribute("uv");
+    const wag = (t: number) => {
+      const swing = 0.5 - 0.5 * cos(t * 1.7);
+      const lift = 0.5 - 0.5 * cos(t * 1.7 + 0.9 + sin(t * 0.6) * 0.5);
+      const by = (k: number) => [
+        k * k * lift * 0.11,
+        k * k * (swing * 0.13 - 0.005),
+      ];
+      for (let i = 0; i < tailAt.count; i++) {
+        const [up, out] = by(tailUv.getX(i));
+        tailAt.setY(i, tailWas[i * 3 + 1] + up);
+        tailAt.setZ(i, tailWas[i * 3 + 2] + out);
+      }
+      tailAt.needsUpdate = true;
+      const [up, out] = by(1);
+      tip.position.set(0.04, 0.06 + up, 0.3 + out);
+    };
     cat.position.set(0.6, 0, 0.42);
     cat.rotation.y = -0.15;
     const cup = mug(ORANGE);
@@ -390,12 +461,18 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
         loaf.scale.set(1, 1 + breath * 0.035, 1 + breath * 0.015);
         catHead.position.set(-0.23, 0.17 + breath * 0.006, 0.14);
         catHead.rotation.set(0.12, -0.12, 0.1 + breath * 0.015);
+        wag(t);
+        // A blink every few seconds, now and then a long, contented one.
+        const b = t % 7.4;
+        shut.visible =
+          (b > 1.6 && b < 1.76) ||
+          (b > 1.94 && b < 2.08) ||
+          (b > 5.2 && b < 6.1);
+        open.visible = !shut.visible;
         // Waves for a while, rests the arm, waves again.
         const on = 1 - smooth(3, 3.9, t % 11) + smooth(10.1, 11, t % 11);
         const w = sin(t * 5);
-        const left: V3 = [0.4, 1.02 + breath * 0.008, 0.36];
-        cup.position.set(left[0] + 0.0, left[1] + 0.0, left[2] + 0.14);
-        cup.rotation.y = -0.5;
+        const left: V3 = [0.52, 1.0 + breath * 0.008, 0.36];
         return {
           ...REST,
           hip: [-0.06, 0.62 + breath * 0.006, 0],
@@ -407,13 +484,20 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
             0.76 + 0.72 * on,
             0.14 + 0.2 * on,
           ],
-          leftTurn: [0.2, 0.6, 0],
+          leftTurn: [0, 0, 0],
+          grip: 1,
           rightTurn: [0, PI * on, w * 0.3 * on],
           footL: [0.13, 0, 0.02],
           footR: [-0.25, 0, 0.02],
           elbow: 1,
-          smile: on * 0.85,
+          smile: on * 0.5,
         };
+      },
+      hold(fist) {
+        // By its handle.
+        cup.rotation.y = GRIP_TURN;
+        const bar = new Vector3(0.118 + HANDLE, 0.092, 0);
+        cup.position.copy(fist).sub(bar.applyEuler(cup.rotation));
       },
     };
   };
@@ -427,15 +511,19 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
       mesh(new TorusGeometry(0.11, 0.055, 16, 32), c(PAPER)),
     ];
     props.add(...toys);
-    // A three-ball cascade: each is held for HOLD beats, then in the air.
-    const BEAT = 0.64;
+    // Juggled, high enough to clear his face: each is held for HOLD beats,
+    // then thrown, and flies as a thrown thing does (a parabola).
+    const BEAT = 0.72;
+    const HIGH = 1.95;
     const HOLD = 1.15;
     const AIR = 3 - HOLD;
-    // A hand's way while it holds something: in and down, then up and out.
-    const carry = (side: number, k: number): V3 => {
-      const w = PI * (1 - k); // from the outside to the inside
-      return [side * (0.4 + cos(w) * -0.12), 0.98 - sin(w) * 0.13, 0.5];
-    };
+    // A hand's way while it holds something: it gives with the catch, then
+    // swings up into the throw, a little further in.
+    const carry = (side: number, k: number): V3 => [
+      side * (0.9 - 0.07 * k),
+      1.03 - 0.19 * (1 - abs(2 * k - 1) ** 2.4),
+      0.32,
+    ];
     return {
       props: shade(props),
       turn: 0,
@@ -456,9 +544,12 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
             const k = (q - HOLD) / AIR;
             const a = carry(side, 1);
             const b = carry(-side, 0);
-            at = [a[0] + (b[0] - a[0]) * k, a[1] + 4 * k * (1 - k) * 1.55, 0.5];
-            eye[0] += at[0] * (4 * k * (1 - k));
-            eye[1] = max(eye[1], 4 * k * (1 - k));
+            const y = 4 * k * (1 - k);
+            // (the two ways pass one before the other, or they'd collide)
+            const near = side > 0 ? 0.34 * y ** 0.4 : 0;
+            at = [a[0] + (b[0] - a[0]) * k, a[1] + HIGH * y, a[2] + near];
+            eye[0] += at[0] * y;
+            eye[1] = max(eye[1], y);
           }
           o.position.set(at[0], at[1] + 0.17, at[2] + 0.02);
           o.rotation.set(t * 2.2 + i, t * 1.7 + i * 2, 0);
@@ -471,14 +562,14 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
           const k = smooth(0, 1, (p - HOLD) / (2 - HOLD));
           const a = carry(side, 1);
           const b = carry(side, 0);
-          return [a[0] + (b[0] - a[0]) * k, a[1] + 0.03 * sin(k * PI), 0.5];
+          return [a[0] + (b[0] - a[0]) * k, a[1] + 0.09 * sin(k * PI), a[2]];
         };
         const bob = abs(sin((beat * PI) / 1));
         return {
           ...REST,
           hip: [sin(beat * PI) * 0.02, 0.6 + bob * 0.02, 0],
           lean: [-0.03, 0, sin(beat * PI) * 0.025],
-          head: [-0.2 - eye[1] * 0.06, eye[0] * 0.5, sin(beat * PI) * 0.03],
+          head: [-0.2 - eye[1] * 0.06, eye[0] * 0.3, sin(beat * PI) * 0.03],
           left: hand(1),
           right: hand(-1),
           leftTurn: [-0.9, 0, 0],
@@ -609,7 +700,7 @@ export function createScenes(): Record<SceneName, () => ToyScene> {
           toes: -0.5,
           knee: [0.2, 1, 0.3],
           elbow: 0.9,
-          smile: 0.6,
+          smile: 0.5,
         };
       },
     };

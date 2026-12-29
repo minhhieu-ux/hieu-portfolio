@@ -1,18 +1,20 @@
 "use client";
 
-import { BUDDY, buddyBitmap } from "@/components/illustrations/home-buddy";
+import { buddyBitmap } from "@/components/illustrations/home-buddy";
+import { heroPicture } from "@/components/toy";
+import { HERO } from "@/lib/toy/messages";
 import { createBlocks } from "./blocks";
 import { createBreakout } from "./breakout";
 import { GameShell, type Game, type GameApi, type Hero } from "./game-shell";
 import { createSnake } from "./snake";
 import { StartIdle } from "./start-idle";
 
-// The sidebar's game card, the same on every page: the mascot with a
+// The sidebar's game card, the same on every page: the figure with a
 // "Start game" pill below it (start-idle.tsx). Start
 // (the button only, not the card) opens one of the three site games — falling blocks, snake,
 // brick breaker — picked at random, never the same one twice in a row. Desktop
 // only: phones and tablets have no game. The
-// mascot is the hero of the brick breaker (the grid games have none).
+// figure is the hero of the brick breaker (the grid games have none).
 
 const GAMES = [
   { id: "blocks", create: createBlocks },
@@ -20,32 +22,13 @@ const GAMES = [
   { id: "breakout", create: createBreakout },
 ] as const;
 
-// Where the drawing sits in the card (467 wide): as on the idle screen
-// (start-idle.tsx: 220 wide, centred, 25.5 below the middle), so the brick
-// breaker's hero starts there.
-const CARD_W = 467;
-const WIDTH = 220;
-const BELOW = 25.5;
-
-function buddyHero(): Hero {
-  let bitmap: HTMLCanvasElement | null = null;
-  return {
-    ...BUDDY,
-    bitmap: () => (bitmap ??= buddyBitmap()),
-    hit: { left: 8, right: 31, top: 1, bottom: 19 },
-    feet: BUDDY.rows,
-    head: 0,
-    box: (W, H) => {
-      const u = W / CARD_W; // as the idle drawing
-      const cell = (WIDTH * u) / BUDDY.cols;
-      return {
-        x: W / 2 - (WIDTH * u) / 2,
-        y: H / 2 + BELOW * u - (cell * BUDDY.rows) / 2,
-        cell,
-      };
-    },
-  };
-}
+// Who carries the paddle in the brick breaker: the figure from the idle
+// screen, empty-handed (components/toy.tsx takes his pictures), or, where
+// there's no 3D, the pixel mascot.
+const hero: Hero = {
+  shape: HERO.shape,
+  picture: (side, step) => heroPicture(side, step) ?? buddyBitmap(),
+};
 
 function createRandomGame(api: GameApi): Game {
   let W = 0;
@@ -79,15 +62,18 @@ function createRandomGame(api: GameApi): Game {
   };
 }
 
-export function HomeGame() {
+/** `page`: when it changes, a game that's on ends. The card itself stays, so
+ *  the figure in it goes from one page's scene to the next in one move. */
+export function HomeGame({ page }: { page: string }) {
   return (
     <GameShell
+      page={page}
       label="Mini game. Press Start to play."
       storageKey="home-hi"
       idleHint=""
       overHint="Game over · space to retry"
       create={createRandomGame}
-      hero={buddyHero}
+      hero={hero}
       idleView={<StartIdle />}
     />
   );
