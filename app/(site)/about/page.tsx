@@ -251,7 +251,6 @@ export default function AboutPage() {
           </div>
         </Reveal>
         <a
-          data-card
           href={`mailto:${email}`}
           className={`neu mt-1.5 h-12 items-center px-3 text-black outline-none focus-visible:text-accent data-press:shadow-neu-pressed sm:max-lg:h-[clamp(48px,7vw,72px)] lg:hidden ${COLS}`}
         >
