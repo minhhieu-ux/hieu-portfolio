@@ -4,11 +4,13 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { holdMusic } from "@/lib/music";
 import { play } from "@/lib/sound";
+import { Continue, type ContinueApi } from "./continue";
 
 // Shared frame for the sidebar mini-game (components/games/home-game.tsx).
 // Owns the canvas (DPR-aware, resized with the card), input (Space / ↑ / W
 // or tap), the GSAP ticker, the score + best-score HUD and the idle state,
-// which shows `idleView`.
+// which shows `idleView`; and, once a game is lost, whether to
+// go on (continue.tsx).
 //
 // A game only supplies rules and drawing through `create`; who plays it
 // (his pictures) is the `hero`.
@@ -75,7 +77,6 @@ export function GameShell({
   label,
   storageKey,
   idleHint,
-  overHint,
   create,
   hero,
   idleView,
@@ -86,7 +87,6 @@ export function GameShell({
   page: string;
   storageKey: string;
   idleHint: string;
-  overHint: string;
   create: (api: GameApi) => Game;
   /** Who plays. */
   hero: Hero;
@@ -107,6 +107,7 @@ export function GameShell({
   const hintHomeRef = useRef<(instant?: boolean) => void>(() => {});
   const hintRelayoutRef = useRef<() => void>(() => {});
   const quitRef = useRef<() => void>(() => {});
+  const continueRef = useRef<ContinueApi>(null);
   const [status, setStatus] = useState<GameStatus>("idle");
   // Scrolling the page (e.g. a Work case study) mid-game pauses it.
   const [paused, setPaused] = useState(false);
@@ -207,7 +208,6 @@ export function GameShell({
       // ── hint line ──────────────────────────────────────────
       // Sits just under the mouse, centred on it and kept inside the card;
       // back to the bottom centre when the mouse leaves (and on touch).
-      // On game over it stays in the centre of the card instead.
       const hint = hintRef.current;
       const calm = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
@@ -229,26 +229,24 @@ export function GameShell({
           hintY(cy);
         }
       };
-      // Game over: the line sits still in the middle of the card.
-      // Otherwise its home is the bottom centre.
+      // Its home is the bottom centre.
       const hintHome = (instant = false) => {
         following = false;
         if (!hint) return;
-        const y =
-          state === "over"
-            ? (H - hint.offsetHeight) / 2
-            : H - 24 * unit() - hint.offsetHeight;
-        placeHint((W - hint.offsetWidth) / 2, y, instant);
+        placeHint(
+          (W - hint.offsetWidth) / 2,
+          H - 24 * unit() - hint.offsetHeight,
+          instant,
+        );
       };
       hintFollowRef.current = (x, y) => {
-        if (!hint || state === "over") return;
+        if (!hint) return;
         following = true;
         placeHint(x - hint.offsetWidth / 2, y + 22 * unit(), false);
       };
       hintHomeRef.current = hintHome;
       hintRelayoutRef.current = () => {
-        if (state === "over") hintHome(true);
-        else if (!following) hintHome(true);
+        if (!following) hintHome(true);
       };
 
       // ← → steering, for games that want it. Only taken from the page
@@ -356,6 +354,23 @@ export function GameShell({
           e.preventDefault();
           return;
         }
+        // Lost: ← → (or ↑ ↓) move the arrow, Space or Enter takes what it's at (while the
+        // card is pointed at or focused; else they're the page's).
+        if (state === "over") {
+          const yes = ["ArrowLeft", "KeyA", "ArrowUp", "KeyW"].includes(e.code);
+          const no = ["ArrowRight", "KeyD", "ArrowDown", "KeyS"].includes(
+            e.code,
+          );
+          const take = e.code === "Space" || e.code === "Enter";
+          if (typing || !(yes || no || take)) return;
+          if (!wrap.matches(":hover") && !wrap.contains(document.activeElement))
+            return;
+          e.preventDefault();
+          if (e.repeat) return; // (still held from the game)
+          if (take) continueRef.current?.take();
+          else continueRef.current?.point(yes);
+          return;
+        }
         onSteer(e, true);
         if (e.code !== "Space" && e.code !== "ArrowUp" && e.code !== "KeyW")
           return;
@@ -375,13 +390,8 @@ export function GameShell({
         )
           return;
         // From the idle screen only Start begins a game (its own Space
-        // included). After one, keys retry while the card is pointed at or
-        // focused; ↑ / Space keep scrolling the page panel (Work) otherwise.
-        if (
-          state !== "running" &&
-          (state === "idle" || !wrap.matches(":hover")) &&
-          !wrap.contains(document.activeElement)
-        )
+        // included).
+        if (state !== "running" && !wrap.contains(document.activeElement))
           return;
         e.preventDefault();
         actionRef.current();
@@ -434,7 +444,7 @@ export function GameShell({
     <div
       ref={wrapRef}
       data-game-status={status}
-      className={`absolute inset-0 select-none ${status === "idle" ? "" : "cursor-pointer"} ${
+      className={`absolute inset-0 select-none ${status === "running" ? "cursor-pointer" : ""} ${
         // While playing, a drag steers the game instead of scrolling the page.
         status === "running" ? "touch-none" : "touch-manipulation"
       }`}
@@ -453,9 +463,9 @@ export function GameShell({
         pointerRef.current(
           e.clientX - e.currentTarget.getBoundingClientRect().left,
         );
-        // Idle: only the Start button begins a game, not the card round it.
-        if (status === "idle") return;
-        // Let links and buttons inside the card (logo, Start) work normally.
+        // Only the button begins a game (again), not the card round it.
+        if (status !== "running") return;
+        // Let links and buttons inside the card (logo, Quit) work normally.
         if ((e.target as HTMLElement).closest("a, button")) return;
         const r = e.currentTarget.getBoundingClientRect();
         actionRef.current({ x: e.clientX - r.left, y: e.clientY - r.top });
@@ -466,11 +476,18 @@ export function GameShell({
       {status === "idle" && idleView}
       <canvas
         ref={canvasRef}
-        className="pointer-events-none absolute inset-0 size-full"
+        className={`pointer-events-none absolute inset-0 size-full transition-opacity duration-300 ${status === "over" ? "opacity-15" : ""}`}
       />
+      {status === "over" && (
+        <Continue
+          ref={continueRef}
+          onYes={() => actionRef.current()}
+          onNo={() => quitRef.current()}
+        />
+      )}
 
-      {status !== "idle" && (
-        // Top right, across from the blocks' next piece (its end as far in:
+      {status === "running" && (
+        // Only while playing (lost, NO is the way out). Top right, across from the blocks' next piece (its end as far in:
         // 20 of 480). Quit: back to the idle screen.
         <button
           type="button"
@@ -507,12 +524,6 @@ export function GameShell({
           (window.matchMedia("(pointer: coarse)").matches
             ? "Paused · tap to resume"
             : "Paused · space to resume")}
-        {/* Only shown after a run, so reading the pointer here can't
-            mismatch the server render. Touch screens: "tap", not "space". */}
-        {status === "over" &&
-          (window.matchMedia("(pointer: coarse)").matches
-            ? overHint.replace("space", "tap")
-            : overHint)}
       </p>
     </div>
   );

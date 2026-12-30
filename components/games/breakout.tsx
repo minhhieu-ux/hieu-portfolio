@@ -3,7 +3,7 @@
 import { play } from "@/lib/sound";
 import { illustrationBox, type Game, type GameApi } from "./game-shell";
 
-// Game 3 — a brick-breaker. The character carries the paddle over its head;
+// About's game: a brick-breaker. The character carries the paddle over its head;
 // steer with the mouse, a drag, or ← → (A / D). Space / tap launches.
 // Bricks higher up are worth more; clear the wall and a new one drops in.
 // Same pixel grid as the other games: p = illustration size / 40.

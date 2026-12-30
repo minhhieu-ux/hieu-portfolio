@@ -261,6 +261,13 @@
   }
 }
 
+/* On, then off: the arrow of a lost game's question. */
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
 /* A line of two copies running by for ever (components/vietson-footer.tsx). */
 @keyframes run-by {
   to {

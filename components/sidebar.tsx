@@ -61,8 +61,9 @@ export function Sidebar() {
   return (
     <div className="hidden min-h-0 flex-col gap-3 lg:flex">
       {/* Intro card — logo, then the same on every page (also with a Work
-          case study open): the mascot + "Start game" → one of the three
-          games at random. A new page starts it afresh. */}
+          case study open): the mascot + "Start game" → the page's own
+          game (Work blocks, About brick breaker, Gallery snake). A new page
+          starts it afresh. */}
       <section
         data-card
         className="neu relative min-h-[60svh] flex-1 lg:min-h-0"

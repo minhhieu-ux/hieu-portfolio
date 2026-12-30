@@ -2,6 +2,8 @@
 
 import { buddyBitmap } from "@/components/illustrations/home-buddy";
 import { heroPicture } from "@/components/toy";
+import { isActive } from "@/lib/site";
+import { pageNow } from "@/lib/study-url";
 import { HERO } from "@/lib/toy/messages";
 import { createBlocks } from "./blocks";
 import { createBreakout } from "./breakout";
@@ -11,16 +13,21 @@ import { StartIdle } from "./start-idle";
 
 // The sidebar's game card, the same on every page: the figure with a
 // "Start game" pill below it (start-idle.tsx). Start
-// (the button only, not the card) opens one of the three site games — falling blocks, snake,
-// brick breaker — picked at random, never the same one twice in a row. Desktop
-// only: phones and tablets have no game. The
+// (the button only, not the card) opens the page's own game: falling blocks on
+// Work (All projects and the case studies too), the brick breaker on About,
+// snake on Gallery. Desktop only: phones and tablets have no game. The
 // figure is the hero of the brick breaker (the grid games have none).
 
-const GAMES = [
-  { id: "blocks", create: createBlocks },
-  { id: "snake", create: createSnake },
-  { id: "breakout", create: createBreakout },
-] as const;
+const WORK = { id: "blocks", create: createBlocks };
+const ABOUT = { id: "breakout", create: createBreakout };
+const GALLERY = { id: "snake", create: createSnake };
+
+const gameOf = (page: string) =>
+  isActive("/about", page)
+    ? ABOUT
+    : isActive("/gallery", page)
+      ? GALLERY
+      : WORK;
 
 // Who carries the paddle in the brick breaker: the figure from the idle
 // screen, empty-handed (components/toy.tsx takes his pictures), or, where
@@ -33,14 +40,15 @@ const hero: Hero = {
   },
 };
 
-function createRandomGame(api: GameApi): Game {
+// The card stays from page to page, so the game is looked up at every start.
+function createPageGame(api: GameApi): Game {
   let W = 0;
   let H = 0;
-  let pick = Math.floor(Math.random() * GAMES.length);
-  let game = GAMES[pick].create(api);
+  let mine = WORK;
+  let game = mine.create(api);
   return {
     get id() {
-      return GAMES[pick].id;
+      return mine.id;
     },
     resize: (w, h) => {
       W = w;
@@ -48,10 +56,8 @@ function createRandomGame(api: GameApi): Game {
       game.resize(w, h);
     },
     reset: () => {
-      pick =
-        (pick + 1 + Math.floor(Math.random() * (GAMES.length - 1))) %
-        GAMES.length;
-      game = GAMES[pick].create(api);
+      mine = gameOf(pageNow());
+      game = mine.create(api);
       if (W) game.resize(W, H);
       game.reset();
     },
@@ -74,8 +80,7 @@ export function HomeGame({ page }: { page: string }) {
       label="Mini game. Press Start to play."
       storageKey="home-hi"
       idleHint=""
-      overHint="Game over · space to retry"
-      create={createRandomGame}
+      create={createPageGame}
       hero={hero}
       idleView={<StartIdle />}
     />
