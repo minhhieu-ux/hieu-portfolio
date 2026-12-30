@@ -4,15 +4,15 @@
   "description": "Portfolio of Ngo Minh Hieu, a Digital Creative Designer with 4+ years of experience crafting websites, apps, e-commerce, and brand identities.",
   "pages": {
     "all": {
-      "title": "All projects - NGO MINH HIEU",
+      "title": "All projects",
       "description": "Explore selected work by Ngo Minh Hieu across web design, mobile apps, e-commerce, brand identities, and in-depth UX case studies"
     },
     "about": {
-      "title": "About - NGO MINH HIEU",
+      "title": "About",
       "description": "Meet Ngo Minh Hieu, a Digital Creative Designer with 4+ years of crafting playful apps, websites, and brands. Explore experience, skills & contact"
     },
     "gallery": {
-      "title": "Gallery - NGO MINH HIEU",
+      "title": "Gallery",
       "description": "A curated visual archive by Ngo Minh Hieu featuring UI/UX screens, website interactions, brand marks, motion explorations, and creative shots"
     }
   },
