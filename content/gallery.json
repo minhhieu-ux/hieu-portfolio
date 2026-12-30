@@ -4,15 +4,15 @@
     "title": "Dashboard"
   },
   {
-    "title": "Hiếu — Menu",
+    "title": "Screen Recording 2026 12 30 at 14.46.09",
     "image": {
-      "src": "/images/shots/portfolio-menu.webp",
+      "src": "/images/shots/screen-recording-2026-12-30-at-14-46-09-cb4a3a2bdf.webp",
       "width": 1280,
       "height": 746
     },
     "video": {
-      "src": "/videos/playground/portfolio-menu",
-      "bg": "#dff064"
+      "src": "/videos/gallery/screen-recording-2026-12-30-at-14-46-09-ea62a899e0",
+      "bg": "#14161a"
     }
   },
   {
@@ -34,8 +34,16 @@
     "href": "https://dribbble.com/shots/25702781-My-Portfolio"
   },
   {
-    "live": "modernAdmin",
-    "title": "Dashboard — Modern Admin UI"
+    "title": "Hiếu — Menu",
+    "image": {
+      "src": "/images/shots/portfolio-menu.webp",
+      "width": 1280,
+      "height": 746
+    },
+    "video": {
+      "src": "/videos/playground/portfolio-menu",
+      "bg": "#dff064"
+    }
   },
   {
     "title": "Cinematic Streaming App",
@@ -59,8 +67,8 @@
     }
   },
   {
-    "live": "vetClinic",
-    "title": "Vet Clinic — Mobile App"
+    "live": "modernAdmin",
+    "title": "Dashboard — Modern Admin UI"
   },
   {
     "title": "Cinematic Streaming — Mockup",
@@ -76,13 +84,8 @@
     "title": "Crypto Wallet"
   },
   {
-    "title": "Landing Page — Hero Header",
-    "image": {
-      "src": "/images/shots/landing-hero.webp",
-      "width": 1200,
-      "height": 900
-    },
-    "href": "https://dribbble.com/shots/22708287-Landing-Page-Hero-Header"
+    "live": "vetClinic",
+    "title": "Vet Clinic — Mobile App"
   },
   {
     "live": "sMoney",
@@ -101,17 +104,13 @@
     }
   },
   {
-    "title": "Zeuspost — Making the logo",
+    "title": "Landing Page — Hero Header",
     "image": {
-      "src": "/images/shots/zeuspost-logo.webp",
-      "width": 1440,
-      "height": 1080
+      "src": "/images/shots/landing-hero.webp",
+      "width": 1200,
+      "height": 900
     },
-    "video": {
-      "src": "/videos/playground/zeuspost-logo",
-      "bg": "#ffffff",
-      "full": true
-    }
+    "href": "https://dribbble.com/shots/22708287-Landing-Page-Hero-Header"
   },
   {
     "title": "Psychology & AI — Mobile App",
@@ -132,13 +131,17 @@
     "href": "https://dribbble.com/shots/23925791-Email-with-AI-UI-Design"
   },
   {
-    "title": "Login",
+    "title": "Zeuspost — Making the logo",
     "image": {
-      "src": "/images/shots/login-screen.webp",
-      "width": 1200,
-      "height": 900
+      "src": "/images/shots/zeuspost-logo.webp",
+      "width": 1440,
+      "height": 1080
     },
-    "href": "https://dribbble.com/shots/24235634-Login-Screen"
+    "video": {
+      "src": "/videos/playground/zeuspost-logo",
+      "bg": "#ffffff",
+      "full": true
+    }
   },
   {
     "title": "Hiếu — Loader",
@@ -162,13 +165,13 @@
     "href": "https://dribbble.com/shots/25695412-Generate-post-with-AI"
   },
   {
-    "title": "Sign up",
+    "title": "Login",
     "image": {
-      "src": "/images/shots/sign-up.webp",
+      "src": "/images/shots/login-screen.webp",
       "width": 1200,
       "height": 900
     },
-    "href": "https://dribbble.com/shots/22688679-Sign-up-Screen"
+    "href": "https://dribbble.com/shots/24235634-Login-Screen"
   },
   {
     "title": "Checkout — E-commerce",
@@ -192,13 +195,13 @@
     }
   },
   {
-    "title": "Calendar & To-do list",
+    "title": "Sign up",
     "image": {
-      "src": "/images/shots/calendar-todo.webp",
+      "src": "/images/shots/sign-up.webp",
       "width": 1200,
       "height": 900
     },
-    "href": "https://dribbble.com/shots/23869107-Calendar-To-do-list-User-Interface"
+    "href": "https://dribbble.com/shots/22688679-Sign-up-Screen"
   },
   {
     "title": "Add new card — Checkout",
@@ -219,16 +222,13 @@
     "href": "https://dribbble.com/shots/22506445-S-Money-Onboading"
   },
   {
-    "title": "Vietson — Testimonials",
+    "title": "Calendar & To-do list",
     "image": {
-      "src": "/images/shots/vietson-steel-letter.webp",
-      "width": 1280,
-      "height": 746
+      "src": "/images/shots/calendar-todo.webp",
+      "width": 1200,
+      "height": 900
     },
-    "video": {
-      "src": "/videos/playground/vietson-steel-letter",
-      "bg": "#0b2a4a"
-    }
+    "href": "https://dribbble.com/shots/23869107-Calendar-To-do-list-User-Interface"
   },
   {
     "title": "Notifications",
@@ -247,5 +247,17 @@
       "height": 900
     },
     "href": "https://dribbble.com/shots/22170855-Sidebar-Minimal-S-Money"
+  },
+  {
+    "title": "Vietson — Testimonials",
+    "image": {
+      "src": "/images/shots/vietson-steel-letter.webp",
+      "width": 1280,
+      "height": 746
+    },
+    "video": {
+      "src": "/videos/playground/vietson-steel-letter",
+      "bg": "#0b2a4a"
+    }
   }
 ]
