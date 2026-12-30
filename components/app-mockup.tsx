@@ -104,7 +104,7 @@ export function AppMockup({ app }: { app: App }) {
       }}
     >
       <div className="absolute inset-0 flex flex-col font-ui">
-        <div className="relative min-h-0 flex-1 overflow-clip [--h:min(80cqh,150cqw)]">
+        <div className="relative min-h-0 flex-1 overflow-x-clip [--h:min(80cqh,150cqw)]">
           {near &&
             app.screens.map((s, i) => {
               const off = i - at;

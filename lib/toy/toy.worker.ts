@@ -1,6 +1,6 @@
-import { ARRIVED } from "./arrive";
+import { ARRIVED, leadIn } from "./arrive";
 import type { FromWorker, ToWorker } from "./messages";
-import { createStage, type Stage } from "./stage";
+import { createStage, halfOf, type Stage } from "./stage";
 
 // The toy is modelled and drawn here, off the page's own thread: scrolling,
 // hovers and the way between pages never wait for it.
@@ -20,6 +20,7 @@ let shooting = 0;
 let first = ""; // the scene he came up in
 let moved = false; // …and whether another was asked for since
 let shot = false;
+let phone = false;
 const shoot = (after = 300) => {
   clearTimeout(shooting);
   shooting = setTimeout(async () => {
@@ -41,6 +42,17 @@ const loop = (time: number) => {
   last = time;
   stage?.draw(dt);
 };
+// (a phone's: once he's out of sight)
+let preparing = false;
+const prepare = async () => {
+  if (preparing) return;
+  preparing = true;
+  const more = await stage?.warm(["work", "about", "gallery"]);
+  setTimeout(() => {
+    preparing = false;
+    if (more && !on) prepare();
+  }, 250);
+};
 const go = () => {
   cancelAnimationFrame(frame);
   if (!stage || !ready || !on) return;
@@ -55,7 +67,11 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
       still = data.still;
       // First on the Work page: he walks in while its covers load.
       first = data.scene;
-      const arrive = !still && first === "work";
+      phone = data.phone;
+      const arrive =
+        !still && data.walk && first === "work"
+          ? leadIn(halfOf(data.w / data.h))
+          : null;
       let walks = false;
       // (the browser may take WebGL away, and mostly gives it back)
       let lost = 0;
@@ -68,12 +84,14 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
         shoot();
       });
       try {
-        stage = createStage(data.canvas, data.scene, arrive, () => say("fail"));
+        stage = createStage(data.canvas, data.scene, arrive, data.quiet, () =>
+          say("fail"),
+        );
         stage.resize(data.w, data.h, data.dpr);
         tall = Math.round(data.h * data.dpr * 0.24);
         await stage.ready();
         // (opened on a case study: no walking in)
-        walks = arrive && !still && !moved;
+        walks = arrive !== null && !still && !moved;
         if (walks) stage.draw(0);
         else stage.settle();
       } catch {
@@ -81,9 +99,17 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
       }
       ready = true;
       say("ready");
+      const way = ARRIVED + (arrive ?? 0);
+      if (walks) say({ walk: way });
       go();
+      if (phone) {
+        // (hidden meanwhile: he still says so once he's back and sits)
+        if (!on) prepare();
+        const sat = () => (stage?.busy() ? setTimeout(sat, 60) : say("sat"));
+        return void sat();
+      }
       // (what takes a moment waits till he sits: no hitch on his way)
-      const later = walks ? ARRIVED * 1000 + 300 : 0;
+      const later = walks ? way * 1000 + 300 : 0;
       shoot(on ? later + 300 : 0);
       const warm = async () => {
         if (on && stage?.busy()) setTimeout(warm, 300);
@@ -106,6 +132,10 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
       stage?.show(data.scene);
       if (still) go();
       return;
+    case "quiet":
+      stage?.quiet(data.quiet, still || !on);
+      if (still) go();
+      return;
     case "look":
       return stage?.look(data.x, data.y);
     case "still":
@@ -115,7 +145,8 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
       if (on === data.on) return;
       on = data.on;
       // (a game already: he may be needed in it)
-      if (!on && ready && !shot) shoot(0);
+      if (!on && ready && phone) prepare();
+      else if (!on && ready && !shot) shoot(0);
       return go();
   }
 };

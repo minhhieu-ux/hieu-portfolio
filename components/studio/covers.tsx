@@ -16,7 +16,16 @@ import {
 import { Crop } from "./crop";
 import { GuideText } from "./guide-text";
 import { toneOf } from "./tone";
-import { Icon, quiet, Section, small, Star, subtitle, wrong } from "./ui";
+import {
+  Icon,
+  quiet,
+  removed,
+  Section,
+  small,
+  Star,
+  subtitle,
+  wrong,
+} from "./ui";
 
 type CoverSlot = keyof Cover;
 type Change = (patch: (p: Entry) => Entry, files?: Files) => void;
@@ -237,11 +246,18 @@ function CoverBox({
               disabled={!!busy}
               onClick={() => {
                 setNotes([]);
+                const was = p.cover[slot];
                 onChange((q) => {
                   const cover: Cover = { ...q.cover };
                   delete cover[slot];
                   return { ...q, cover };
                 });
+                removed(`Đã gỡ ${g.title.toLowerCase()} cover`, () =>
+                  onChange((q) => ({
+                    ...q,
+                    cover: { ...q.cover, [slot]: was },
+                  })),
+                );
               }}
             >
               Gỡ

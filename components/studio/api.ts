@@ -2,7 +2,12 @@ import type { About } from "@/lib/about";
 import { sizesOf } from "@/lib/clips";
 import type { Settings } from "@/lib/settings";
 import type { ShotEntry } from "@/lib/shots";
-import { ONLY_WEBP, UPLOAD_MAX, type ImageSlot } from "@/lib/studio/guide";
+import {
+  isStill,
+  ONLY_WEBP,
+  UPLOAD_MAX,
+  type ImageSlot,
+} from "@/lib/studio/guide";
 import type { Entry, Img } from "@/lib/work";
 
 export type Files = Record<string, string>;
@@ -101,7 +106,7 @@ export async function uploadImage(
   slug: string,
   focus = { x: 0.5, y: 0.5 },
 ) {
-  const { width, height } = await (slot === "poster" ? measure : sizeOf)(file);
+  const { width, height } = await (isStill(slot) ? measure : sizeOf)(file);
   if (file.size > UPLOAD_MAX)
     throw new Error("Ảnh quá nặng. Hãy xuất lại dưới 4 MB.");
   const q = new URLSearchParams({

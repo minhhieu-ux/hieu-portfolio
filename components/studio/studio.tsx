@@ -45,6 +45,7 @@ import {
   plainButton,
   primary,
   quiet,
+  settled,
 } from "./ui";
 import "./m3.css";
 
@@ -67,8 +68,9 @@ const FONT = `${roboto.style.fontFamily}, ${robotoVi.style.fontFamily}, Arial, s
 // changed is kept on this device until then.
 const KEEP = "studio-draft";
 const ASIDE = "studio-draft-old"; // of an earlier version, till it's decided on
-type Draft = Doc & { base: string; files: Files };
 type Tab = keyof Doc;
+/** `parts`: what was changed in it (none said, in an old one: all of it). */
+type Draft = Doc & { base: string; files: Files; parts?: Tab[] };
 const TABS: [Tab, string][] = [
   ["projects", "Work"],
   ["about", "About"],
@@ -145,10 +147,28 @@ const forget = (key = KEEP) => {
     localStorage.removeItem(key);
   } catch {}
 };
-const putAside = (d: Draft) => {
+// Over the site as it is now, only what the draft had changed.
+const over = (d: Draft, there: Doc): Doc =>
+  d.parts
+    ? { ...there, ...Object.fromEntries(d.parts.map((k) => [k, d[k]])) }
+    : d;
+const partsOf = (edited: Record<Tab, boolean>) =>
+  (Object.keys(edited) as Tab[]).filter((k) => edited[k]);
+/** One already waiting to be decided on keeps what this one hasn't changed. */
+const putAside = (mine: Draft, before: Draft | null): Draft => {
+  const d: Draft =
+    before && mine.parts
+      ? {
+          ...before,
+          ...over(mine, before),
+          files: { ...before.files, ...mine.files },
+          parts: before.parts && [...new Set([...before.parts, ...mine.parts])],
+        }
+      : mine;
   try {
     localStorage.setItem(ASIDE, text(d));
   } catch {}
+  return d;
 };
 
 export function Studio() {
@@ -255,7 +275,7 @@ export function Studio() {
         setResumed(true);
       } else {
         follow(show(there));
-        if (edited) putAside(mine);
+        if (edited) putAside(mine, kept(there, ASIDE));
         forget();
       }
       setOld(kept(there, ASIDE));
@@ -307,12 +327,13 @@ export function Studio() {
           base: info.base,
           ...doc,
           files,
+          parts: partsOf(edited),
         };
         localStorage.setItem(KEEP, text(draft));
       } catch {}
     }, 400);
     return () => clearTimeout(t);
-  }, [phase, info, dirty, doc, files]);
+  }, [phase, info, dirty, doc, files, edited]);
   useEffect(() => {
     if (!dirty) return;
     const stay = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -444,6 +465,7 @@ export function Studio() {
   const publish = async () => {
     if (!doc) return;
     sure.current?.close();
+    settled(); // (a removed picture's file goes with this)
     setSaving(true);
     setError("");
     setSite("");
@@ -500,7 +522,7 @@ export function Studio() {
     } catch (e) {
       if ((e as ApiError).status === 409) {
         // Changed from elsewhere meanwhile: what's here is offered back
-        const mine = { base: "", ...doc, files };
+        const mine = { base: "", ...doc, files, parts: partsOf(edited) };
         const fresh = await api<Loaded>().catch(() => null);
         if (fresh) {
           const { projects, about, gallery, settings, ...rest } = fresh;
@@ -510,8 +532,7 @@ export function Studio() {
           // (or it's this very change, and only the answer got lost)
           if (print(there) === print(doc)) setSite("wait");
           else {
-            putAside(mine);
-            setOld(mine);
+            setOld(putAside(mine, old));
             follow(show(there));
           }
         } else setError("Không có mạng. Thử lại sau.");
@@ -850,7 +871,7 @@ export function Studio() {
                       }))
                     )
                       return;
-                    follow(show(old));
+                    follow(show(over(old, site0)));
                     setFiles(old.files);
                     setOld(null);
                     forget(ASIDE);

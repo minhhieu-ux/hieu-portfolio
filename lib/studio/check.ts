@@ -159,6 +159,7 @@ export function check(input: unknown): { projects: Entry[]; errors: string[] } {
               img: pic,
               video: file(g.video, "/videos/"),
               half: g.half === true,
+              parallax: g.parallax === true,
             }),
           ];
         if (typeof g.site === "string" && Object.hasOwn(SITES, g.site))

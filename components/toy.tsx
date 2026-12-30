@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { isPlaying, onMusicChange } from "@/lib/music";
+import { isDesktop } from "@/lib/screen";
 import {
   type FromWorker,
   HERO,
@@ -13,6 +21,7 @@ import {
 // on from what he was doing. It's drawn in a worker, off the page's thread.
 
 type Toy = {
+  phone: boolean; // a phone's or tablet's, else the sidebar's
   canvas: HTMLCanvasElement;
   send: (m: ToWorker, transfer?: Transferable[]) => void;
   state: "waiting" | "ready" | "fail";
@@ -21,14 +30,19 @@ type Toy = {
   fail: () => void;
   begun: boolean;
   size: string; // the last one sent
+  onWay: ((m: { walk: number } | "sat" | "ready" | "fail") => void) | null;
+  end: () => void;
 };
 let toy: Toy | null = null;
 
-function theToy(): Toy {
+function theToy(phone: boolean): Toy {
+  // (the screen turned from the one into the other: each has its own)
+  if (toy && toy.phone !== phone) toy.end();
   if (toy) return toy;
   const canvas = document.createElement("canvas");
   canvas.className = "absolute inset-0 size-full";
   const t: Toy = {
+    phone,
     canvas,
     send: () => {},
     state: "waiting",
@@ -37,7 +51,15 @@ function theToy(): Toy {
     fail: () => now("fail"),
     begun: false,
     size: "",
+    onWay: null,
+    end: () => {
+      worker?.terminate();
+      clearTimeout(patience);
+      canvas.remove();
+      if (toy === t) toy = null;
+    },
   };
+  let patience = 0;
   toy = t;
   let worker: Worker | undefined;
   const now = (s: "ready" | "fail") => {
@@ -64,6 +86,8 @@ function theToy(): Toy {
   }
   worker.onmessage = (e: MessageEvent<FromWorker>) => {
     const m = e.data;
+    if (m === "sat" || (typeof m === "object" && "walk" in m))
+      return t.onWay?.(m);
     if (typeof m === "string") return now(m);
     t.hero?.forEach((b) => b.close());
     t.hero = m.hero;
@@ -77,11 +101,12 @@ function theToy(): Toy {
     }
   };
   // Never heard back: no empty card.
-  const wait = () =>
-    setTimeout(() => {
+  const wait = () => {
+    patience = window.setTimeout(() => {
       if (document.hidden) wait();
       else if (t.state === "waiting") now("fail");
     }, 10000);
+  };
   wait();
   return t;
 }
@@ -105,11 +130,21 @@ export function Toy({
   scene,
   className,
   fallback,
+  onWay,
+  walk = true,
+  idle = false,
 }: {
   scene: SceneName;
   className?: string;
   /** Shown instead where there's no WebGL. */
   fallback: React.ReactNode;
+  /** On a phone or tablet (mobile-buddy.tsx): told how he's doing. Taken off
+   *  the page he's gone, worker and all. */
+  onWay?: Toy["onWay"];
+  /** Whether he starts by walking in to his desk (on Work). */
+  walk?: boolean;
+  /** Out of sight: he isn't drawn. */
+  idle?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<Toy["state"]>(
@@ -117,18 +152,41 @@ export function Toy({
     () => toy?.state ?? "waiting",
   );
   const sceneRef = useRef(scene);
+  const wayRef = useRef(onWay);
+  const walkRef = useRef(walk);
+  const idleRef = useRef(idle);
+  // His headphones: on his ears while the record player plays, else round his
+  // neck.
+  const quiet = !useSyncExternalStore(onMusicChange, isPlaying, () => false);
+  const quietRef = useRef(quiet);
 
   useEffect(() => {
     sceneRef.current = scene;
     if (toy?.begun) toy.send({ do: "scene", scene });
   }, [scene]);
+  useEffect(() => {
+    quietRef.current = quiet;
+    if (toy?.begun) toy.send({ do: "quiet", quiet });
+  }, [quiet]);
+  useEffect(() => {
+    idleRef.current = idle;
+    if (toy?.begun) toy.send({ do: "run", on: !document.hidden && !idle });
+  }, [idle]);
 
   useLayoutEffect(() => {
     const el = box.current;
-    if (!el) return;
-    const t = theToy();
+    // (known already that there's no 3D here)
+    if (!el) return wayRef.current?.("fail");
+    const phone = !!wayRef.current;
+    // (the sidebar's, for a moment there on a phone too: the server sends it)
+    if (!phone && !isDesktop()) return;
+    const t = theToy(phone);
     el.append(t.canvas);
-    t.onState = () => setState(t.state);
+    t.onWay = (m) => wayRef.current?.(m);
+    t.onState = () => {
+      setState(t.state);
+      if (t.state !== "waiting") t.onWay?.(t.state);
+    };
     t.onState();
     if (t.state === "fail") return;
     const size = () => ({
@@ -136,6 +194,9 @@ export function Toy({
       h: el.clientHeight,
       dpr: sharp(),
     });
+    // (Safari goes on drawing in a tab nobody sees)
+    const onSeen = () =>
+      t.send({ do: "run", on: !document.hidden && !idleRef.current });
     const calm = matchMedia("(prefers-reduced-motion: reduce)");
     const fit = () => {
       const s = size();
@@ -157,9 +218,13 @@ export function Toy({
           ...s,
           scene: sceneRef.current,
           still: calm.matches,
+          walk: walkRef.current,
+          quiet: quietRef.current,
+          phone,
         },
         [canvas],
       );
+      if (idleRef.current) onSeen();
     };
     const ro = new ResizeObserver(fit);
     ro.observe(el);
@@ -175,8 +240,6 @@ export function Toy({
     window.addEventListener("resize", fit);
     const onCalm = () => t.send({ do: "still", still: calm.matches });
     calm.addEventListener("change", onCalm);
-    // (Safari goes on drawing in a tab nobody sees)
-    const onSeen = () => t.send({ do: "run", on: !document.hidden });
     document.addEventListener("visibilitychange", onSeen);
     if (t.begun) onSeen();
 
@@ -206,7 +269,8 @@ export function Toy({
       window.removeEventListener("resize", fit);
       cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", onMove);
-      t.onState = null;
+      t.onState = t.onWay = null;
+      if (phone) return t.end();
       // Off the page (a game is on): nothing to draw.
       if (t.begun) t.send({ do: "run", on: false });
     };

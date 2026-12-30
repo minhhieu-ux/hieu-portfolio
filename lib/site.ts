@@ -12,13 +12,16 @@ export const navItems = [
 export const siteTitle = settings.title;
 /** All projects', About's and Gallery's own title and description, for their
  *  `metadata` (the site's fill in for what's left out: app/layout.tsx). */
-export const metaOf = (page: PageKey) => ({ ...settings.pages?.[page] });
+export const metaOf = (page: PageKey) => ({
+  ...settings.pages?.[page],
+  alternates: { canonical: `/${page}` },
+});
 /** On a project: "InfiLogis - Hiếu". */
 export const titleOf = (name: string) => `${name} - ${settings.name}`;
 export const siteUrl = "https://www.minhhieu.design";
 export const { email, phone } = settings;
 
-// "All project" on Work (bottom right): every project (Figma 69:3939).
+// "All projects" on Work (bottom right): every project (Figma 69:3939).
 export const allProjects = "/all";
 
 /** Whether a menu item is lit on this page. Work ("/") stays lit on its own

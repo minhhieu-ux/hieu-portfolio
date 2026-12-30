@@ -21,7 +21,10 @@ export type Hero = {
   shape: number;
   /** Him standing (`side` 0) or running left / right (-1 / 1), `step` steps
    *  into it. Null while there's none yet. */
-  picture: (side: number, step: number) => ImageBitmap | HTMLCanvasElement | null;
+  picture: (
+    side: number,
+    step: number,
+  ) => ImageBitmap | HTMLCanvasElement | null;
 };
 
 export type GameApi = {
@@ -267,13 +270,19 @@ export function GameShell({
         held[side] = down;
         sendSteer();
       };
+      // The keys the game has taken and that are still down: it always hears
+      // of their release, paused or not.
+      const down = new Set<string>();
       const onKeyUp = (e: KeyboardEvent) => {
-        if (pausedNow) return;
-        if (state === "running" && game.key?.(e.code, false))
+        if (down.delete(e.code) && state === "running") {
+          game.key?.(e.code, false);
           e.preventDefault();
+        }
         onSteer(e, false);
       };
       const onBlur = () => {
+        if (state === "running") down.forEach((c) => game.key?.(c, false));
+        down.clear();
         held.left = held.right = false;
         sendSteer();
       };
@@ -320,6 +329,8 @@ export function GameShell({
       };
 
       const onKey = (e: KeyboardEvent) => {
+        // The browser's own shortcuts
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
         const t0 = e.target;
         const typing =
           t0 instanceof Element &&
@@ -332,7 +343,16 @@ export function GameShell({
           }
           return;
         }
+        // The focused Quit button, or one elsewhere on the page, keeps its
+        // own Space.
+        const own =
+          e.code === "Space" &&
+          t0 instanceof Element &&
+          (t0.closest("[data-quit]") ||
+            (t0.closest("button, a[href]") && !wrap.contains(t0)));
+        if (own) return;
         if (!typing && state === "running" && game.key?.(e.code, true)) {
+          down.add(e.code);
           e.preventDefault();
           return;
         }

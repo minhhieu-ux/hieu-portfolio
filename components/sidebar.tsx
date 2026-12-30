@@ -69,7 +69,7 @@ export function Sidebar() {
       >
         <Link
           href="/"
-          aria-label="Hiêu — work"
+          aria-label="Hiếu — work"
           onClick={toStart}
           className="absolute top-4 left-1/2 z-10 -translate-x-1/2"
         >

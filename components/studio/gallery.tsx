@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { rowsOf } from "@/lib/rows";
 import { GUIDES } from "@/lib/studio/guide";
 import type { Entry } from "@/lib/work";
@@ -20,6 +20,7 @@ import {
   bare,
   chip,
   Icon,
+  Parallax,
   plainButton,
   primary,
   remove,
@@ -33,7 +34,8 @@ import {
 type Part = Entry["gallery"][number];
 type Shown = Extract<Part, { img: unknown }>;
 const isVideo = (f: File) => /^video\//.test(f.type) || /\.mov$/i.test(f.name);
-const keyOf = (g: Part) => ("img" in g ? g.img.src : JSON.stringify(g));
+const keyOf = (g: Part) =>
+  "img" in g ? (g.video ?? g.img.src) : JSON.stringify(g);
 const small = (g: Shown) =>
   g.img.width < (g.half ? 1100 : g.video ? 1600 : 1800);
 const labelOf = (g: Block) =>
@@ -43,6 +45,11 @@ const labelOf = (g: Block) =>
       ? `App bấm được: ${g.app}`
       : `Phần tương tác: ${g.play}`;
 
+export const insert = <T,>(list: readonly T[], at: number, one: T) => [
+  ...list.slice(0, at),
+  one,
+  ...list.slice(at),
+];
 export function move<T>(list: T[], from: number, to: number) {
   const next = [...list];
   next.splice(to, 0, ...next.splice(from, 1));
@@ -64,6 +71,8 @@ export function Gallery({
 }) {
   const pick = useRef<HTMLInputElement>(null);
   const swap = useRef<string | null>(null); // the one whose file is replaced
+  const now = useRef(p.gallery); // (as it is once an upload is done)
+  useEffect(() => void (now.current = p.gallery), [p.gallery]);
   const [busy, setBusy] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
   const [held, setHeld] = useState<number | null>(null);
@@ -86,7 +95,7 @@ export function Gallery({
     setBusy(`Đang tải ${file.name}…`);
     const still = await uploadImage(
       await firstFrame(out[0].data),
-      "gallery",
+      "still",
       slug,
     );
     const { src, files } = await uploadVideo(out, "clip", slug);
@@ -119,12 +128,20 @@ export function Gallery({
         const { part, files } = await (isVideo(file)
           ? film(file)
           : picture(file));
+        if (now.current.some((g) => keyOf(g) === keyOf(part))) {
+          setErrors((was) => [...was, `${file.name}: đã có trong dự án.`]);
+          continue;
+        }
         onChange((q) => {
           if (q.gallery.some((g) => keyOf(g) === keyOf(part))) return q;
           const gallery = target
             ? q.gallery.map((g) =>
                 keyOf(g) === target && "img" in g
-                  ? { ...part, ...(g.half && { half: true }) }
+                  ? {
+                      ...part,
+                      ...(g.half && { half: true }),
+                      ...(g.parallax && { parallax: true }),
+                    }
                   : g,
               )
             : [...q.gallery, part];
@@ -205,7 +222,7 @@ export function Gallery({
                       onClick={() => {
                         set((l) => l.filter((_, k) => k !== i));
                         removed(`Đã gỡ mục ${i + 1}`, () =>
-                          set((l) => [...l.slice(0, i), g, ...l.slice(i)]),
+                          set((l) => insert(l, i, g)),
                         );
                       }}
                     >
@@ -241,6 +258,17 @@ export function Gallery({
                           {g.half && <Icon name="check" size={18} />}
                           Nửa hàng
                         </button>
+                        <Parallax
+                          on={!!g.parallax}
+                          of={i + 1}
+                          onChange={(parallax) =>
+                            set((l) =>
+                              l.map((x, k) =>
+                                k === i && "img" in x ? { ...x, parallax } : x,
+                              ),
+                            )
+                          }
+                        />
                         <button
                           type="button"
                           disabled={!!busy}

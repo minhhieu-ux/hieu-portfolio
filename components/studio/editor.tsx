@@ -5,7 +5,7 @@ import { slugify } from "@/lib/slug";
 import type { Entry } from "@/lib/work";
 import type { Block, Files } from "./api";
 import { Covers } from "./covers";
-import { Gallery, move } from "./gallery";
+import { Gallery, insert, move } from "./gallery";
 import { Tags } from "./tags";
 import {
   badLink,
@@ -202,7 +202,10 @@ export function Editor({
                       setCredits(credits.filter((_, k) => k !== i));
                       if (label || names)
                         removed(`Đã gỡ “${label || "nhãn"}”`, () =>
-                          setCredits(credits),
+                          onChange((q) => ({
+                            ...q,
+                            credits: insert(q.credits ?? [], i, [label, names]),
+                          })),
                         );
                     }}
                   >
@@ -259,7 +262,12 @@ export function Editor({
                 onClick={() => {
                   setDemo(demo.filter((_, k) => k !== i));
                   if (label || url)
-                    removed(`Đã gỡ “${label || url}”`, () => setDemo(demo));
+                    removed(`Đã gỡ “${label || url}”`, () =>
+                      onChange((q) => ({
+                        ...q,
+                        demo: insert(q.demo ?? [], i, [label, url]),
+                      })),
+                    );
                 }}
               >
                 <Icon name="x" />

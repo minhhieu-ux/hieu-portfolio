@@ -15,6 +15,8 @@ import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { play } from "@/lib/sound";
 import { coverFit, coverRatio, kindOf, projects, slugOf } from "@/lib/work";
 import { arriving, useLeave } from "@/lib/leave";
+import { buddy } from "@/lib/buddy";
+import { driftBy, driftOf, slidOf } from "@/lib/drift";
 import { grow, isWhole, ratioOf, type Box } from "@/lib/grow";
 import { isDesktop } from "@/lib/screen";
 import { useDesktop } from "@/lib/use-desktop";
@@ -90,6 +92,30 @@ const painted = (copy: HTMLElement) =>
     new Promise((r) => window.setTimeout(r, 400)),
   ]);
 
+// The next frame: once the page has moved, its parallax is worked out there
+// (where a script does it, in that frame: the one after).
+const frame = async () => {
+  const next = () => new Promise((r) => requestAnimationFrame(r));
+  await next();
+  if (!CSS.supports("animation-timeline: view()")) await next();
+};
+
+// A card's cover, as it stands over the panel: its corner, and how far its
+// picture has slid.
+type Card = Box & { r: number; zoom: number; drift: number };
+const cardOf = (cover: HTMLElement, host: HTMLElement): Card => {
+  const r = cover.getBoundingClientRect();
+  const h = host.getBoundingClientRect();
+  return {
+    x: r.left - h.left,
+    y: r.top - h.top,
+    w: r.width,
+    h: r.height,
+    r: parseFloat(getComputedStyle(cover).borderTopLeftRadius) || 0,
+    ...driftOf(cover),
+  };
+};
+
 // The open cover's size, as in the study: the whole panel on desktop, below
 // it across the panel, uncropped.
 const ratioAt = (i: number) => coverRatio(projects[i % projects.length]);
@@ -158,6 +184,14 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
   // While a cover is on its way out: turns it back.
   const turnBack = useRef<(() => void) | null>(null);
   const visit = useRef(0);
+  // The card it closed on: keys carry on from there, not from nowhere.
+  const landed = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (detail !== null) return;
+    if (document.activeElement === document.body)
+      landed.current?.focus({ preventScroll: true });
+    landed.current = null;
+  }, [detail]);
   const scroller = () => ref.current?.closest("section") ?? null;
   // Phones and tablets: what's in view lies straight, at once (a card lifts
   // into place as it comes up: below).
@@ -194,8 +228,13 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     // The card shows through until it paints (a logo keeps its colour, which
     // fills the frame round it)
     if (!isWhole(img)) copy.style.background = "none";
+    // (its picture as far along as the card's, no longer tied to the scroll)
+    const inner = copy.querySelector<HTMLElement>(".drift");
+    if (inner) {
+      inner.style.animation = "none";
+      inner.style.transform = `translate3d(0, ${driftOf(cover).drift}px, 0)`;
+    }
     if (img) {
-      img.style.transform = "none";
       img.loading = "eager";
       img.decoding = "sync";
     }
@@ -209,11 +248,14 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     copy: HTMLElement,
     host: HTMLElement,
     i: number,
-    card: Box & { r: number },
+    card: Card,
     out: boolean,
     way: { duration: number; ease: string },
     end: () => void,
-    top = 0, // where the open cover stands (the study may be scrolled)
+    // where the open cover stands, and its picture in it (the study may be
+    // scrolled)
+    top = 0,
+    slid = 0,
   ) => {
     const full = opened(host, i);
     const img = copy.querySelector("img");
@@ -226,8 +268,9 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       height: `${full.h}px`,
       willChange: "transform",
     });
+    const inner = copy.querySelector<HTMLElement>(".drift");
+    if (inner) inner.style.willChange = "transform";
     if (img) {
-      img.style.willChange = "transform";
       img.style.transition = "none"; // (the card's hover zoom eases its own)
     }
     const at = { p: out ? 0 : 1 };
@@ -235,7 +278,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       const { p } = at;
       const { sx, sy } = grow(
         copy,
-        img,
+        inner,
         full,
         {
           x: card.x * (1 - p),
@@ -244,8 +287,9 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
           h: card.h + (full.h - card.h) * p,
         },
         ratio,
-        1,
+        card.zoom + (1 - card.zoom) * p,
         isWhole(img),
+        card.drift * (1 - p) + slid * p,
       );
       const r = card.r + (r1 - card.r) * p;
       copy.style.borderRadius = `${(r / sx).toFixed(2)}px / ${(r / sy).toFixed(2)}px`;
@@ -264,7 +308,19 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
   // Lays a copy where the study's own cover is (`top`: the study may be
   // scrolled). Written straight to its style: GSAP would mix the ratio with
   // the card's own ("4 / 3") into another, as tall as the whole panel.
-  const lie = (copy: HTMLElement, host: HTMLElement, i: number, top = 0) =>
+  const lie = (
+    copy: HTMLElement,
+    host: HTMLElement,
+    i: number,
+    top = 0,
+    slid = 0,
+  ) => {
+    const inner = copy.querySelector<HTMLElement>(".drift");
+    // (whole, no larger than its frame, unless it has just grown to it)
+    if (inner) {
+      if (!inner.style.width) inner.style.inset = "0";
+      inner.style.transform = `translate3d(0, ${slid}px, 0)`;
+    }
     Object.assign(copy.style, {
       left: "0",
       top: "0",
@@ -274,6 +330,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       borderRadius: `${corner(host)}px`,
       transform: `translate3d(0, ${top}px, 0)`,
     });
+  };
 
   // "Next project": its cover goes under the study in place of this one's.
   const goOn = (i: number) => {
@@ -346,15 +403,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       ease: "none",
     });
     cover.style.visibility = "hidden";
-    const h = host.getBoundingClientRect();
-    const r = cover.getBoundingClientRect();
-    const card = {
-      x: r.left - h.left,
-      y: r.top - h.top,
-      w: r.width,
-      h: r.height,
-      r: parseFloat(getComputedStyle(cover).borderTopLeftRadius) || 0,
-    };
+    const card = cardOf(cover, host);
     const el = cloak(host);
     el.style.zIndex = "8"; // under the cover
     const dim = gsap.to(el, {
@@ -374,7 +423,8 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       busy.current = false;
     });
     // Back on the way: the same way home, from where it is.
-    if (out.progress() < 1)
+    // (with reduced motion it's there already)
+    if (busy.current)
       turnBack.current = () => {
         if (!out.time()) {
           out.kill();
@@ -435,6 +485,11 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
         y: 0,
         overwrite: true,
       });
+      const now = visit.current;
+      if (!still) {
+        await frame();
+        if (now !== visit.current) return; // left the page meanwhile
+      }
       // A mouse resting on it would open its line, and shrink its cover, under
       // the one flying home: not until that's landed.
       root.style.pointerEvents = "none";
@@ -446,6 +501,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
         veil.current = null;
         sc.style.overflowY = "";
         root.style.pointerEvents = "";
+        landed.current = cover.closest("a");
         setDetail(null);
         busy.current = false;
         studyClosed();
@@ -463,19 +519,19 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       // to fly: only the grey.
       if (study) study.style.overflowY = "hidden"; // no coasting on meanwhile
       const place = () => (isDesktop() ? 0 : -(study?.scrollTop ?? 0));
+      const own = study?.querySelector<HTMLElement>("[data-study-cover]");
       let top = place();
       const flies = top > -opened(host, at).h;
       const copy = flies ? fly(cover, host) : null;
       home.current = copy;
-      const now = visit.current;
-      const r = cover.getBoundingClientRect();
+      const card = cardOf(cover, host);
       if (copy) {
-        lie(copy, host, at, top);
+        lie(copy, host, at, top, isDesktop() ? 0 : slidOf(own));
         copy.style.zIndex = "11"; // over the study, which steps aside
         await painted(copy);
         if (now !== visit.current) return; // left the page meanwhile
         top = place(); // (it may have coasted on a little)
-        lie(copy, host, at, top);
+        lie(copy, host, at, top, isDesktop() ? 0 : slidOf(own));
       }
       const old = veil.current; // (still hides the cards until the new one has)
       const grey = cloak(host);
@@ -511,16 +567,9 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
         });
       if (!copy) return;
       // (the study's own, still there under the grey, would show twice)
-      const own = study?.querySelector<HTMLElement>("[data-study-cover]");
+      const slid = isDesktop() ? 0 : slidOf(own);
       if (own) own.style.visibility = "hidden";
       cover.style.visibility = "hidden";
-      const card = {
-        x: r.left - h.left,
-        y: r.top - h.top,
-        w: r.width,
-        h: r.height,
-        r: parseFloat(getComputedStyle(cover).borderTopLeftRadius) || 0,
-      };
       glide(
         copy,
         host,
@@ -534,6 +583,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
           if (now === visit.current) done();
         },
         top,
+        slid,
       );
     },
     [detail, panel, settle],
@@ -590,26 +640,32 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
 
   // A project's own address (/infilogis): its card in the middle, and it
   // opens. So does the browser's forward button.
-  const bring = (i: number) => {
+  const bring = async (i: number) => {
     const cover = ref.current?.querySelector<HTMLElement>(
       `[data-cover="${i}"]`,
     );
     if (!cover) return;
     cover.scrollIntoView({ block: "center", behavior: "instant" });
-    void openAt(i, cover);
+    const now = visit.current;
+    await frame();
+    if (now === visit.current) void openAt(i, cover);
   };
   const openAsked = useEffectEvent(bring);
   useStudyUrl(detail, base, {
-    open: (i) => (detail === null ? bring(i) : goOn(i)),
+    open: (i) => (detail === null ? void bring(i) : goOn(i)),
     close: (still) => void close(still),
   });
   useEffect(() => {
     const i = studyAt();
     // (on a desktop this list only stands in for Work until it's ready)
     if (i < 0 || (base === "/" && isDesktop())) return;
-    const wait = gsap.delayedCall(MOTION() ? 0.3 : 0, () => openAsked(i));
+    const wait = gsap.delayedCall(MOTION() ? 0.3 : 0, () => void openAsked(i));
     return () => void wait.kill();
   }, [base]);
+
+  // The covers' parallax on phones and tablets, where the browser can't do it
+  // alone.
+  useEffect(() => driftBy(ref.current?.closest("section")), [desktop, query]);
 
   // Phones and tablets: below the foot a card waits aslant, its left corner in
   // place, its right side a little low; as it comes up it lifts straight, by
@@ -634,6 +690,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
         for (const e of es)
           if (
             !e.isIntersecting &&
+            !("rise" in (e.target as HTMLElement).dataset) &&
             e.rootBounds &&
             e.boundingClientRect.height &&
             e.boundingClientRect.top >= e.rootBounds.bottom
@@ -677,22 +734,69 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
         const root = ref.current;
         const scroller = root?.closest("section");
         if (!root || !scroller) return;
-        let cards = gsap.utils.toArray<HTMLElement>("[data-card-in]", root);
+        const all = gsap.utils.toArray<HTMLElement>("[data-card-in]", root);
+        let cards = all;
         // Sliding in, on a phone: what's in view is there already, the slide
         // is its entrance.
         if (arriving()) return;
-        if (!isDesktop()) {
+        const inView = () => {
           const foot = scroller.getBoundingClientRect().bottom;
-          cards = cards.filter((c) => c.getBoundingClientRect().top < foot);
+          return all.filter((c) => c.getBoundingClientRect().top < foot);
+        };
+        if (!isDesktop()) cards = inView();
+        // The first load, on a phone or tablet (components/mobile-buddy.tsx): they
+        // wait, then come up from under the foot, the first one ahead, and
+        // push what's there out.
+        if (buddy.phase() === "wait") {
+          root.dataset.away = ""; // (the search too)
+          gsap.set(all, { autoAlpha: 0 });
+          const off = buddy.cards((top, end) => {
+            // (the phone may have been turned meanwhile)
+            cards = inView();
+            // (a row at a time: on tablets two side by side)
+            const tops = cards.map((c) => Math.round(c.offsetTop));
+            const rows = [...new Set(tops)].sort((a, b) => a - b);
+            const front = cards[tops.indexOf(rows[0])];
+            const h = scroller.clientHeight;
+            const above = scroller.getBoundingClientRect().top;
+            // (once the count at the foot is gone)
+            gsap.delayedCall(0.2, () => delete root.dataset.away);
+            for (const c of cards) c.dataset.rise = "";
+            gsap.set(all, { autoAlpha: 1 });
+            gsap.set(cards, { y: h });
+            const tl = gsap.timeline({
+              onUpdate: () => top(above + Number(gsap.getProperty(front, "y"))),
+              onComplete: () => {
+                for (const c of cards) delete c.dataset.rise;
+                gsap.set(cards, { clearProps: "transform" });
+                end();
+              },
+            });
+            cards.forEach((c, i) =>
+              tl.to(
+                c,
+                { y: 0, duration: 1.15, ease: "power2.inOut" },
+                rows.indexOf(tops[i]) * 0.07,
+              ),
+            );
+          });
+          return () => {
+            off();
+            delete root.dataset.away;
+            for (const c of cards) delete c.dataset.rise;
+            gsap.killTweensOf(all);
+            gsap.set(all, { clearProps: "opacity,visibility,transform" });
+          };
         }
-        gsap.set(cards, { autoAlpha: 0, y: 60 });
+        // (see-through, not hidden: the Tab key finds them all)
+        gsap.set(cards, { opacity: 0, y: 60 });
         ScrollTrigger.batch(cards, {
           scroller,
           start: "top 95%",
           once: true,
           onEnter: (batch) =>
             gsap.to(batch, {
-              autoAlpha: 1,
+              opacity: 1,
               y: 0,
               duration: 0.9,
               ease: "power3.out",
@@ -835,21 +939,25 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
                       className="relative block min-h-0 flex-1 max-lg:aspect-[4/3] max-lg:flex-none overflow-clip rounded-card bg-white [corner-shape:squircle]"
                       style={{ backgroundColor: p.flat }}
                     >
-                      <Image
-                        src={p.cover.desktop}
-                        alt=""
-                        fill
-                        decoding="sync" // no blank flash when it's drawn again (iOS)
-                        sizes="(min-width: 1024px) and (orientation: landscape) 25vw, (min-width: 640px) 50vw, 100vw"
-                        style={coverFit(p)}
-                        className="transition-transform duration-700 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
-                      />
-                      {p.cover.video && (
-                        <CardVideo
-                          src={p.cover.video}
-                          paused={detail !== null}
+                      <span
+                        className={`drift block ${p.flat ? "drift-whole" : ""}`}
+                      >
+                        <Image
+                          src={p.cover.desktop}
+                          alt=""
+                          fill
+                          decoding="sync" // no blank flash when it's drawn again (iOS)
+                          sizes="(min-width: 1024px) and (orientation: landscape) 25vw, (min-width: 640px) 50vw, 100vw"
+                          style={coverFit(p)}
+                          className="transition-transform duration-700 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
                         />
-                      )}
+                        {p.cover.video && (
+                          <CardVideo
+                            src={p.cover.video}
+                            paused={detail !== null}
+                          />
+                        )}
+                      </span>
                     </span>
                     {/* The line: folded away at rest, opens on hover */}
                     <span className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr] [@media(hover:none)]:grid-rows-[1fr]">

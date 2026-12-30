@@ -1,7 +1,14 @@
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { sizesOf } from "@/lib/clips";
-import { GUIDES, ONLY_WEBP, POSTER, TALL_KB, type ImageSlot } from "./guide";
+import {
+  GUIDES,
+  isStill,
+  ONLY_WEBP,
+  POSTER,
+  TALL_KB,
+  type ImageSlot,
+} from "./guide";
 import { FAVICON } from "./store";
 
 // An uploaded picture made ready for the site, by the rules in guide.ts: the
@@ -24,14 +31,12 @@ export async function makeImage(
   slug: string,
   focus: { x: number; y: number }, // which part to keep, 0–1
 ) {
-  const g = slot === "poster" ? POSTER : GUIDES[slot];
+  const g =
+    slot === "poster" ? POSTER : GUIDES[slot === "still" ? "gallery" : slot];
   const src = sharp(input, { limitInputPixels: 120e6 });
   const meta = await src.metadata().catch(() => null);
   // (a video's still is made by the studio itself, as jpeg)
-  if (
-    meta?.format !== "webp" &&
-    !(slot === "poster" && meta?.format === "jpeg")
-  )
+  if (meta?.format !== "webp" && !(isStill(slot) && meta?.format === "jpeg"))
     throw new Error(ONLY_WEBP);
   const turned = (meta.orientation ?? 1) > 4;
   const w0 = turned ? meta.height : meta.width;
@@ -89,7 +94,7 @@ export async function makeImage(
   const dir = `/images/work/${slug}`;
   const name = DIRS[slot]
     ? `${DIRS[slot]}/${slug}`
-    : `${dir}/${slot === "gallery" ? "shot" : `cover-${slot}`}`;
+    : `${dir}/${slot === "gallery" || slot === "still" ? "shot" : `cover-${slot}`}`;
   const img = {
     src: `${name}-${print(done)}.${jpeg ? "jpg" : "webp"}`,
     width,

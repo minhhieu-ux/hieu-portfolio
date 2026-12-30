@@ -2,7 +2,7 @@ import { sites } from "@/lib/work";
 
 // A link out, in running text: underlined at rest; on hover (or keyboard
 // focus) the line slides off to the right and draws in again from the left,
-// as "All project" does on Work (`underline-run`, globals.css).
+// as "All projects" does on Work (`underline-run`, globals.css).
 export function RunLink({
   href,
   plain = false,

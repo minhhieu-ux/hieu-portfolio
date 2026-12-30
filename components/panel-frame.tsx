@@ -66,6 +66,7 @@ export function PanelFrame({ children }: { children: React.ReactNode }) {
             <span
               key={at}
               aria-hidden
+              data-corner
               className={`pointer-events-none absolute z-20 size-[calc(var(--r-card)*1px)] overflow-clip lg:hidden ${at}`}
             >
               <span

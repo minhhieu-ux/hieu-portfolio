@@ -2,7 +2,8 @@
 
 import type { About } from "@/lib/about";
 import type { Files } from "./api";
-import { move } from "./gallery";
+import { useEffect, useRef } from "react";
+import { insert, move } from "./gallery";
 import { Picture } from "./picture";
 import {
   badLink,
@@ -119,6 +120,8 @@ export function Rows({
   onChange: (rows: string[][]) => void;
 }) {
   const all = rows.map((r) => labels.map((_, k) => r[k] ?? ""));
+  const now = useRef(all); // (for an undo, after more has been typed)
+  useEffect(() => void (now.current = all));
   return (
     <>
       <ul className="flex flex-col gap-4">
@@ -173,7 +176,7 @@ export function Rows({
                 onChange(all.filter((_, n) => n !== i));
                 if (row.some(Boolean))
                   removed(`Đã gỡ “${row[0] || `dòng ${i + 1}`}”`, () =>
-                    onChange(all),
+                    onChange(insert(now.current, i, row)),
                   );
               }}
             >

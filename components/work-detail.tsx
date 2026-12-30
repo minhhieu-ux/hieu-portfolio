@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
-import { coverFit, coverRatio, reel } from "@/lib/work";
+import { coverFit, coverRatio, reel, sites, type Shown } from "@/lib/work";
+import { driftBy, SPARE } from "@/lib/drift";
 import { tieEnd } from "@/lib/tie";
 import { workOpen } from "@/lib/work-open";
 import { isDesktop } from "@/lib/screen";
@@ -51,10 +52,29 @@ export const STUDY_SIZES =
 const HALF_SIZES =
   "(min-width: 1024px) and (orientation: landscape) 38vw, (min-width: 640px) 50vw, 100vw";
 
+// A picture's frame (width / height): its own proportions, or with parallax a
+// little lower, the picture sliding through it: as wide as ever, none of it
+// lost.
+const frameOf = ({ img, parallax }: Shown) =>
+  (img.width / img.height) * (parallax ? 1 + SPARE : 1);
+
 const FILL_PX = 2800; // px of wheel scrolling past the end to fill the ring (heavy: a deliberate push)
 const FILL_TOUCH_PX = 770; // px of swiping past the end, on touch screens
 const ARRIVE = 300; // ms at the end before the wheel starts filling the ring
 const RING = 120; // Figma px across (60:2729)
+
+// A person's name never breaks over two lines (one name to a line; a long one,
+// or one that's a link, may).
+const whole = (names: string) =>
+  names
+    .split("\n")
+    .map(
+      (n) =>
+        n.length > 26 || Object.keys(sites).some((s) => n.includes(s))
+          ? n
+          : n.replace(/(?<!:) /g, "\u00a0"), // ("Lecturer: …" may, after it)
+    )
+    .join("\n");
 
 // Pictures already seen, per project (by name: both slots of the strip
 // count as one): they don't fade in again.
@@ -81,6 +101,24 @@ export function WorkDetail({
   useEffect(() => {
     ref.current?.focus({ preventScroll: true });
   }, [index]);
+
+  // What it covers is out of reach of the Tab key and screen readers (in the
+  // panel only the page: the clock and the "Available" tag stay).
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const host = el?.parentElement;
+    const under = [...(host?.children ?? [])].filter(
+      (o) =>
+        o !== el &&
+        !o.hasAttribute("inert") &&
+        (!host?.matches("[data-site-panel]") || o.matches("section")),
+    );
+    under.forEach((o) => o.setAttribute("inert", ""));
+    return () => under.forEach((o) => o.removeAttribute("inert"));
+  }, []);
+
+  // The pictures' parallax, where the browser can't do it alone.
+  useEffect(() => driftBy(ref.current), [index]);
 
   useGSAP(
     () => {
@@ -190,11 +228,12 @@ export function WorkDetail({
           },
         });
         // The details card: the first time it comes into view, its lines
-        // flip up into place one after another.
+        // flip up into place one after another. (See-through till then, not
+        // hidden: the Tab key and screen readers find them.)
         const flips = gsap.utils.toArray<HTMLElement>("[data-flip]");
         if (flips.length) {
           gsap.set(flips, {
-            autoAlpha: 0,
+            opacity: 0,
             y: 18,
             rotationX: -75,
             transformOrigin: "50% 100%",
@@ -207,7 +246,7 @@ export function WorkDetail({
             once: true,
             onEnter: () =>
               gsap.to(flips, {
-                autoAlpha: 1,
+                opacity: 1,
                 y: 0,
                 rotationX: 0,
                 duration: 0.8,
@@ -237,9 +276,9 @@ export function WorkDetail({
       if (foot && footBody.length)
         gsap.fromTo(
           footBody,
-          { autoAlpha: 0 },
+          { opacity: 0 },
           {
-            autoAlpha: 1,
+            opacity: 1,
             // Stays faint while the last picture still covers it, and
             // lights up as it comes clear (scrubbed: scrolling back up
             // fades it again). The row sits mid-foot, so it starts once
@@ -278,7 +317,7 @@ export function WorkDetail({
         // The foot's content fades out first, then the next project.
         if (!MOTION_OK_NOW() || !footBody.length) return onNext(next);
         gsap.to(footBody, {
-          autoAlpha: 0,
+          opacity: 0,
           y: -12,
           duration: 0.35,
           ease: "power2.in",
@@ -452,7 +491,7 @@ export function WorkDetail({
     details.map(([k, v]) => [k, v, k === "Year" ? "max-lg:hidden" : ""]),
     [
       ...year.map(([k, v]) => [k, v, "lg:hidden"]),
-      ...credits.map(([k, v]) => [k, v, ""]),
+      ...credits.map(([k, v]) => [k, whole(v), ""]),
     ],
   ];
 
@@ -499,6 +538,7 @@ export function WorkDetail({
             decoding="sync"
             sizes={STUDY_SIZES}
             style={coverFit(p)}
+            className="drift-out" // slower than the page as it scrolls away
           />
         </div>
       </section>
@@ -575,7 +615,8 @@ export function WorkDetail({
                       <dd
                         key={url}
                         data-flip
-                        className="text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,1.9vw,19px)] font-medium text-black"
+                        // (padded out for a finger below lg)
+                        className="text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,1.9vw,19px)] font-medium text-black max-lg:[&>a]:relative max-lg:[&>a]:after:absolute max-lg:[&>a]:after:-inset-x-1.5 max-lg:[&>a]:after:-inset-y-3 max-lg:[&>a]:after:content-['']"
                       >
                         <RunLink href={url}>{label} ↗</RunLink>
                       </dd>
@@ -607,10 +648,10 @@ export function WorkDetail({
               style={
                 "img" in pic
                   ? {
-                      aspectRatio: `${pic.img.width} / ${pic.img.height}`,
+                      aspectRatio: frameOf(pic),
                       // Side by side: as wide as makes them equally tall
                       // (×100: a sum under 1 wouldn't fill the row)
-                      flexGrow: (100 * pic.img.width) / pic.img.height,
+                      flexGrow: 100 * frameOf(pic),
                     }
                   : undefined
               }
@@ -633,10 +674,12 @@ export function WorkDetail({
                     <OreePlay />
                   )
                 ) : (
-                  <>
+                  <div
+                    className={pic.parallax ? "drift-tall" : "absolute inset-0"}
+                  >
                     <Image
                       src={pic.img}
-                      alt=""
+                      alt={`${p.name}, picture ${k + 1}`}
                       fill
                       sizes={row.length > 1 ? HALF_SIZES : STUDY_SIZES}
                       decoding="sync" // no blank flash when it's drawn again (iOS)
@@ -644,7 +687,7 @@ export function WorkDetail({
                       className="object-cover"
                     />
                     {pic.video && <CardVideo src={pic.video} />}
-                  </>
+                  </div>
                 )}
               </div>
             </div>

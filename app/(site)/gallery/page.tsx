@@ -10,6 +10,7 @@ export const metadata: Metadata = metaOf("gallery");
 export default function GalleryPage() {
   return (
     <Panel label="Gallery — selected shots">
+      <h1 className="sr-only">Gallery</h1>
       <Showreel />
     </Panel>
   );

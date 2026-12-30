@@ -1,9 +1,10 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { type FocusEvent, useSyncExternalStore } from "react";
 
 // What the mouse is on in the sidebar, for the figure to act out before any
-// click: a menu item (its href: that page's scene) or "play" (Start game).
+// click: a menu item (its href: that page's scene), "play" (Start game) or
+// "music" (the record player).
 
 const IN = 120; // ms: not for a mouse only passing by
 const OUT = 500; // …nor back at once
@@ -39,7 +40,10 @@ export const peeking = (what: string) => {
   return {
     onPointerEnter: later(what, IN),
     onPointerLeave: later(null, OUT),
-    onFocus: later(what, IN),
+    // (by the keyboard: not for coming back to the window after a click)
+    onFocus: (e: FocusEvent) => {
+      if (e.target.matches(":focus-visible")) later(what, IN)();
+    },
     onBlur: later(null, OUT),
   };
 };

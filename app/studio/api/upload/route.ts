@@ -4,7 +4,15 @@ import { makeIcon, makeImage, takeVideo } from "@/lib/studio/media";
 import { store } from "@/lib/studio/store";
 
 // One file, as the request's body; what it's for, in the address.
-const IMAGES = ["desktop", "gallery", "shot", "poster", "portrait", "share"];
+const IMAGES = [
+  "desktop",
+  "gallery",
+  "shot",
+  "poster",
+  "still",
+  "portrait",
+  "share",
+];
 const FILMS = { video: "covers", reel: "gallery", clip: "work" } as const;
 
 export async function POST(request: Request) {

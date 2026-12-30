@@ -26,8 +26,15 @@ export const sites: Record<string, string> = {
 };
 
 /** A picture or, with it as its still, a silent loop (<video>-1920.mp4 and
- *  -960.mp4), whole. Two `half` ones in a row stand side by side. */
-export type Shown = { img: Img; video?: string; half?: boolean };
+ *  -960.mp4), whole. Two `half` ones in a row stand side by side.
+ *  `parallax`: it slides through a frame a little lower than itself as the
+ *  page scrolls (lib/drift.ts). */
+export type Shown = {
+  img: Img;
+  video?: string;
+  half?: boolean;
+  parallax?: boolean;
+};
 /** One card of the case study: a picture, shown whole in its own
  *  proportions, or something to play with: a website to click through
  *  (components/site-mockup.tsx), an app to tap through (app-mockup.tsx) or

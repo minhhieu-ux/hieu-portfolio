@@ -41,13 +41,22 @@ export function usePage() {
 }
 export const pageNow = () => pageOf(window.location.pathname, place);
 
+// Loaded again with a study open: the list behind it in the history is another
+// page load's by now, so closing it doesn't go back there (it'd come in anew).
+if (typeof window !== "undefined" && window.history.state?.study)
+  window.history.replaceState(
+    { ...window.history.state, study: undefined },
+    "",
+  );
+
 /** The address becomes the project's. */
 export function studyOpened(i: number) {
   const url = `/${slugOf(projects[i % projects.length])}`;
   const { pathname, search } = window.location;
   if (pathname === url) return;
   // `study`: there's a list right behind it in the history
-  if (known.has(pathname) || search)
+  // (from an old link, /?p=…; any other query, a share's, is still the list's)
+  if (known.has(pathname) || new URLSearchParams(search).has("p"))
     window.history.replaceState(
       { study: window.history.state?.study },
       "",

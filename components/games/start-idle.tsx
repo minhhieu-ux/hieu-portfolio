@@ -18,7 +18,8 @@ const SCENES: Record<string, SceneName> = {
 // page is about (Work: at his desk; a case study: over it with a magnifying
 // glass; About: waving; Gallery: juggling). With the mouse on a menu item
 // he's already at that page's, on "Start game" off to the beanbag with a
-// controller (lib/peek.ts). "Start game" is 20 from the bottom (Figma
+// controller, on the record player listening, coffee in hand (lib/peek.ts).
+// "Start game" is 20 from the bottom (Figma
 // 137:9999): a raised pill in the page's grey, 42 high, its label the menu's
 // (at least 36 and 12px). The
 // button is marked `data-start`, so GameShell starts the game when it's
@@ -33,8 +34,8 @@ export function StartIdle() {
   // The page it's about: pointed at, on the way to, or here.
   const about = peek ?? bound;
   const scene =
-    about === "play"
-      ? "play"
+    about === "play" || about === "music"
+      ? about
       : study && !about
         ? "study"
         : (SCENES[about ?? page] ?? "work");

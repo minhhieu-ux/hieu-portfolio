@@ -36,13 +36,17 @@ import { ball, carve, block, limb, melt, rope, sculpt } from "./sculpt";
 // What he's up to on each page. A scene is its props and, for any moment t
 // (s), the pose he's in; the stage moves him from one to the next.
 
-export type SceneName = "work" | "study" | "about" | "gallery" | "play";
+export type SceneName =
+  "work" | "study" | "about" | "gallery" | "play" | "music";
 export type ToyScene = {
   /** Popped in and out one after another. */
   props: Group;
   turn: number; // the whole set's turn, rad
   at: V3; // …and where it stands
-  phones: boolean;
+  /** Headphones, on or round his neck by the sound; "always": on his ears. */
+  phones: boolean | "always";
+  /** Both hands may go to the headphones (else his left one is busy). */
+  free?: boolean;
   look: number; // how far the head follows the mouse
   frame: (t: number) => Pose;
   /** At his place already: no walking in (any more). */
@@ -83,11 +87,16 @@ export const REST: Pose = {
   smile: 0,
   peer: 0,
   grip: 0,
+  tip: 0,
+  shut: 0,
 };
 
-/** `arrive`: he isn't at his desk yet, and walks in (arrive.ts). */
+/** `arrive`: he isn't at his desk yet, and walks in (arrive.ts), after so
+ *  many s; null: he's there. `sound.off`: 0 headphones on … 1 round his neck
+ *  (the stage moves it). */
 export function createScenes(
-  arrive: boolean,
+  arrive: number | null,
+  sound: { off: number },
 ): Record<SceneName, () => ToyScene> {
   // One clay of each colour, shared.
   const tones: Record<string, Material> = {};
@@ -167,7 +176,8 @@ export function createScenes(
   };
 
   // ── Work: at the desk, typing, headphones on ──
-  let arriving = arrive;
+  let arriving = arrive !== null;
+  const lead = arrive ?? 0;
   const work = (): ToyScene => {
     const props = new Group();
     const desk = group(
@@ -251,15 +261,16 @@ export function createScenes(
       turn: -0.58,
       at: [0.06, 0, -0.2],
       phones: true,
+      free: true,
       look: 0.55,
       frame(t) {
         puff.tick(t);
         if (!arriving) return typing(t);
-        if (t >= ARRIVED) {
+        if (t >= ARRIVED + lead) {
           settled();
           return typing(t);
         }
-        const a = arrival(t, REST, typing(t));
+        const a = arrival(t - lead, REST, typing(t));
         stool.position.z = a.stool;
         lid.rotation.x = SHUT + (OPEN - SHUT) * a.open;
         lid.position.y = LID + 0.032 * (1 - a.open); // (on the keys)
@@ -711,7 +722,7 @@ export function createScenes(
       props,
       turn: 0,
       at: [-0.2, 0, -0.1],
-      phones: true,
+      phones: "always",
       look: 0.3,
       frame(t) {
         draw(t);
@@ -739,5 +750,185 @@ export function createScenes(
     };
   };
 
-  return { work, study, about, gallery, play };
+  // ── The record player: a coffee in his hand; music on, he listens ──
+  const music = (): ToyScene => {
+    const props = new Group();
+    const pouf = mesh(
+      new LatheGeometry(
+        [
+          [0, 0],
+          [0.36, 0],
+          [0.42, 0.03],
+          [0.45, 0.1],
+          [0.46, 0.2],
+          [0.45, 0.3],
+          [0.41, 0.37],
+          [0.34, 0.4],
+          [0, 0.41],
+        ].map(([x, y]) => new Vector2(x, y)),
+        48,
+      ),
+      c(FOG),
+      [0, 0, -0.1],
+    );
+    const cup = mug(ORANGE);
+    const puff = steam();
+    cup.add(puff.g);
+    // What rises from it: steam, and with the music on notes, as steam does.
+    const ink = c(INK);
+    const head = (x: number, y = 0) => {
+      const o = mesh(
+        new SphereGeometry(1, 20, 14),
+        ink,
+        [x, y, 0],
+        [0, 0, 0.4],
+      );
+      o.scale.set(0.066, 0.049, 0.04);
+      return o;
+    };
+    const stem = (x: number, y = 0) =>
+      mesh(rod(0.0125, 0.21), ink, [x + 0.053, y + 0.115, 0]);
+    const quaver = () =>
+      group(
+        head(0),
+        stem(0),
+        mesh(
+          rope(
+            [
+              [0.053, 0.215, 0],
+              [0.085, 0.165, 0],
+              [0.125, 0.135, 0],
+              [0.112, 0.075, 0],
+            ],
+            0.016,
+            false,
+            16,
+          ),
+          ink,
+        ),
+      );
+    const pair = () =>
+      group(
+        head(-0.085, -0.012),
+        head(0.085, 0.012),
+        stem(-0.085, -0.012),
+        stem(0.085, 0.012),
+        mesh(
+          box(0.198, 0.042, 0.03, 0.012),
+          ink,
+          [0.053, 0.215, 0],
+          [0, 0, 0.14],
+        ),
+      );
+    const air = new Group();
+    const notes = [quaver(), pair(), quaver(), pair()].map((g) => {
+      air.add(g);
+      return { g, n: 0, from: new Vector3(), up: false };
+    });
+    props.add(pouf, cup, air);
+    shade(props);
+    air.traverse((o) => void (o.castShadow = false));
+    const RISE = 4; // s from the mug to nothing
+    const BEAT = 4.2; // rad/s: he nods to every other beat
+    let tip = 0;
+    const waft = (t: number) => {
+      // (left, they all draw back into the mug)
+      air.position.copy(cup.position);
+      notes.forEach((o, i) => {
+        const at = (t + 0.4) / RISE + i / notes.length;
+        const n = Math.floor(at);
+        const k = at - n;
+        if (n !== o.n) {
+          // One more sets out from where the mug is (not from his lips).
+          o.n = n;
+          o.up = k < 0.1 && tip > -0.05 && sound.off < 0.5;
+          o.from.copy(cup.position);
+        }
+        o.g.visible = o.up;
+        if (!o.up) return;
+        // Steam: quick at first, swaying wider as it thins out.
+        const far = 1 - (1 - k) ** 1.35;
+        o.g.position.set(
+          o.from.x +
+            0.05 +
+            0.5 * k ** 0.7 +
+            sin(k * 7 + i * 1.9) * (0.02 + k * 0.07),
+          o.from.y + 0.24 + far * 1.25,
+          o.from.z + 0.04 + k * 0.1,
+        );
+        o.g.position.sub(air.position);
+        o.g.rotation.set(0, 0.25, sin(k * 6 + i) * 0.22 - 0.08);
+        o.g.scale.setScalar(
+          max(0.001, smooth(0, 0.16, k) * (1 - smooth(0.72, 1, k))) *
+            (0.6 + k * 0.35),
+        );
+      });
+    };
+    return {
+      props,
+      turn: -0.12,
+      at: [-0.08, 0, -0.1],
+      phones: true,
+      look: 0.45,
+      frame(t) {
+        // Listens, a hand on the headphones; then lets go and has a sip.
+        const s = t % 13;
+        const sip = smooth(6.6, 7.7, s) * (1 - smooth(9.3, 10.4, s));
+        const ear = 1 - smooth(5.6, 6.6, s) + smooth(10.6, 11.7, s);
+        const { off } = sound;
+        const on = (1 - smooth(0, 0.3, off)) * (1 - sip);
+        const nod = sin(t * BEAT) * on;
+        const swing = sin((t * BEAT) / 2) * on;
+        const hand = ear * (1 - smooth(0, 0.2, off));
+        const to = (a: V3, b: V3, k: number): V3 => [
+          a[0] + (b[0] - a[0]) * k,
+          a[1] + (b[1] - a[1]) * k,
+          a[2] + (b[2] - a[2]) * k,
+        ];
+        tip = -0.62 * smooth(0.6, 1, sip);
+        waft(t);
+        puff.tick(t);
+        puff.g.scale.setScalar(max(0.001, smooth(0.6, 1, off) * (1 - sip)));
+        return {
+          ...REST,
+          hip: [0, 0.575 + abs(nod) * 0.006, -0.1],
+          lean: [0.02 + nod * 0.012 + 0.05 * sip, 0, swing * 0.035],
+          head: [
+            0.05 + nod * 0.06 - 0.12 * smooth(0.6, 1, sip),
+            0.06 + 0.2 * sip,
+            swing * 0.07 + 0.05 * hand,
+          ],
+          left: to(
+            [0.68, 1.0 + nod * 0.008, 0.3],
+            [0.24, 1.47, 0.47 + 0.3 * sin(sip * PI)],
+            sip,
+          ),
+          right: to(
+            [-0.27, 0.73, 0.4],
+            // (it goes with the head)
+            [-0.655 - swing * 0.074, 1.53 - swing * 0.063, 0.0],
+            hand,
+          ),
+          rightTurn: [0, (PI / 2) * hand, 0.25 * hand],
+          footL: [0.21, max(0, nod) * 0.045, 0.52],
+          footR: [-0.21, 0, 0.48],
+          elbow: 1,
+          grip: 1,
+          tip,
+          shut: max(
+            smooth(1.6, 1.8, s) * (1 - smooth(5, 5.2, s)) * (off ? 0 : 1),
+            sip,
+          ),
+          smile: 0,
+        };
+      },
+      hold(fist) {
+        cup.rotation.set(tip, GRIP_TURN, 0);
+        const bar = new Vector3(0.118 + HANDLE, 0.092, 0);
+        cup.position.copy(fist).sub(bar.applyEuler(cup.rotation));
+      },
+    };
+  };
+
+  return { work, study, about, gallery, play, music };
 }

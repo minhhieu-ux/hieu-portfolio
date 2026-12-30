@@ -204,7 +204,12 @@ export function MobileTop() {
     root.dataset.menu = "";
     const close = () => setOpen(false);
     const outside = (e: Event) => {
-      if (!(e.target as Element).closest?.("[data-top]")) close();
+      if ((e.target as Element).closest?.("[data-top]")) return;
+      close();
+      // Such a tap only closes it: the card under the finger isn't pressed.
+      if (!(e instanceof MouseEvent && e.type === "click" && e.detail)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -216,14 +221,14 @@ export function MobileTop() {
     const upright = window.matchMedia(
       "(width < 40rem), (width < 80rem) and (orientation: portrait)",
     );
-    document.addEventListener("click", outside, true);
+    window.addEventListener("click", outside, true);
     document.addEventListener("touchmove", outside, { passive: true });
     document.addEventListener("wheel", outside, { passive: true });
     window.addEventListener("keydown", onKey, true);
     upright.addEventListener("change", close);
     return () => {
       delete root.dataset.menu;
-      document.removeEventListener("click", outside, true);
+      window.removeEventListener("click", outside, true);
       document.removeEventListener("touchmove", outside);
       document.removeEventListener("wheel", outside);
       window.removeEventListener("keydown", onKey, true);

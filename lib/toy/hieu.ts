@@ -117,6 +117,8 @@ export type Pose = {
   smile: number; // 0 calm … 1 open
   peer: number; // his left eye large, behind a glass
   grip: number; // his left hand open, or (over a half) round a handle
+  tip: number; // the mug in that hand tipped towards him, rad
+  shut: number; // eyes: 0 open … 1 closed
 };
 
 export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -135,6 +137,13 @@ export function between(a: Pose, b: Pose, k: number): Pose {
 }
 
 const UP = new Vector3(0, 1, 0);
+// The headphones turn about the line between their cups; round his neck they
+// lie on his shoulders, the band behind, a little closer.
+const EARS = new Vector3(0, 0.465, -0.05); // on the head
+const NECK = new Vector3(0, 0.55, 0.2); // on the body
+const NECK_TURN = -1.32;
+const NECK_SIZE = 0.68;
+const CUP = 0.68; // from the middle to a hand on a cup
 const FIST = 0.1; // from the wrist to the middle of what it holds
 export const GRIP_TURN = -0.4; // the way the held mug is turned
 
@@ -216,6 +225,42 @@ export function createHieu() {
   body.add(head);
   head.position.set(0, 0.72, -0.02);
   head.scale.set(0.96, 1, 0.98); // (rather long than round)
+  const s = new Vector3();
+  const worn = new Group();
+  phones.position.copy(EARS).negate();
+  worn.add(phones);
+  body.add(worn);
+  let size = 1; // how far they've popped in
+  let neck = 0; // 0 on his ears … 1 round his neck
+  let hold = [0, 0]; // his right and left hand on them, 0 … 1
+  const flat = new Quaternion();
+  const swing = new Quaternion();
+  const X = new Vector3(1, 0, 0);
+  const wear = () => {
+    worn.visible = size > 0.02;
+    // Off the ears and back over the head first, then down.
+    const ease = (a: number, b: number) => {
+      const k = Math.max(0, Math.min(1, (neck - a) / (b - a)));
+      return k * k * (3 - 2 * k);
+    };
+    const back = ease(0, 0.7);
+    const down = ease(0.3, 1);
+    const wide = 1 + 0.14 * Math.sin(Math.PI * Math.min(1, neck * 1.25));
+    worn.position
+      .copy(EARS)
+      .multiply(head.scale)
+      .applyQuaternion(head.quaternion)
+      .add(head.position)
+      .lerp(NECK, down);
+    worn.quaternion
+      .copy(head.quaternion)
+      .slerp(flat, down)
+      .multiply(swing.setFromAxisAngle(X, NECK_TURN * back));
+    worn.scale
+      .copy(head.scale)
+      .multiplyScalar(size * mix(1, NECK_SIZE, down))
+      .multiply(s.set(wide, 1, 1));
+  };
 
   // ── arms and legs ──
   const arms = [new Tube(jacketM, 0.135, 0.105, 0.37), null!, null!, null!];
@@ -318,7 +363,6 @@ export function createHieu() {
   root.add(body, ...arms.map((a) => a.mesh), ...hands, ...feet, ...shoulders);
   shade(root);
 
-  const s = new Vector3();
   const e = new Vector3();
   const pole = new Vector3();
   const q = new Quaternion();
@@ -333,11 +377,22 @@ export function createHieu() {
     body.rotation.set(...p.lean);
     head.rotation.set(...p.head);
     body.updateMatrix();
-    express(blink, p.smile, p.peer);
+    wear();
+    express(Math.max(blink, p.shut), p.smile, p.peer, p.shut);
+    worn.updateMatrix();
     [p.right, p.left].forEach((to, i) => {
       const side = i ? 1 : -1;
-      s.set(side * 0.27, 0.46, 0).applyMatrix4(body.matrix);
       e.set(...to);
+      const on = hold[i];
+      if (on)
+        e.lerp(
+          s
+            .set(side * CUP, 0, 0)
+            .applyMatrix4(worn.matrix)
+            .applyMatrix4(body.matrix),
+          on,
+        );
+      s.set(side * 0.27, 0.46, 0).applyMatrix4(body.matrix);
       const reach = s.distanceTo(e);
       if (reach > 0.735)
         e.sub(s)
@@ -348,7 +403,12 @@ export function createHieu() {
       shoulders[i].position.copy(s);
       hands[i].position.copy(e).addScaledVector(arms[i].end, 0.005);
       q.setFromUnitVectors(UP, arms[i].end);
-      turn.rotation.set(...(i ? p.leftTurn : p.rightTurn));
+      const [rx, ry, rz] = i ? p.leftTurn : p.rightTurn;
+      turn.rotation.set(
+        mix(rx, 0, on),
+        mix(ry, (-side * Math.PI) / 2, on),
+        mix(rz, -side * 0.25, on),
+      );
       hands[i].quaternion.copy(q).multiply(q2.copy(turn.quaternion));
       if (i) {
         fist.visible = p.grip > 0.5;
@@ -357,8 +417,8 @@ export function createHieu() {
           .applyQuaternion(hands[i].quaternion)
           .add(hands[i].position);
         hands[i].children[0].visible = !fist.visible;
-        // (it stays level, however the arm comes to it)
-        turn.rotation.set(0, GRIP_TURN, 0);
+        // (it stays level, however the arm comes to it, unless he drinks)
+        turn.rotation.set(p.tip, GRIP_TURN, 0);
         fist.quaternion
           .copy(hands[i].quaternion)
           .invert()
@@ -376,5 +436,21 @@ export function createHieu() {
       arms[2 + i].set(s, e, pole);
     });
   };
-  return { root, head, body, phones, hands, held, gaze, apply };
+  return {
+    root,
+    head,
+    body,
+    /** The headphones: how far they've popped in, 0 on his ears … 1 round his
+     *  neck, and how far his right and left hand are on them. Shown by the
+     *  next `apply`. */
+    phones(popped: number, down: number, right = 0, left = 0) {
+      size = Math.max(popped, 0);
+      neck = down;
+      hold = [right, left];
+    },
+    hands,
+    held,
+    gaze,
+    apply,
+  };
 }

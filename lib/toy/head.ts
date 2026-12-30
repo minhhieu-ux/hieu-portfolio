@@ -337,11 +337,12 @@ export function createHead(skin: MeshStandardMaterial) {
     gaze(x: number, y: number) {
       for (const l of lids) l.children[0].position.set(x * 0.022, y * 0.01, 0);
     },
-    /** smile: 0 calm … 1 open; peer: his left eye large, behind a glass. */
-    express(blink: number, open: number, peer: number) {
+    /** smile: 0 calm … 1 open; peer: his left eye large, behind a glass;
+     *  shut: eyes kept closed, a heavier line than in a blink. */
+    express(blink: number, open: number, peer: number, shut = 0) {
       lids.forEach((l, i) => {
         l.scale.setScalar(i ? 1 + peer * 0.75 : 1);
-        l.scale.y *= Math.max(0.12, 1 - blink);
+        l.scale.y *= Math.max(0.12 + shut * 0.12, 1 - blink);
       });
       grin.scale.set(0.8 + 0.2 * open, 0.35 + open * 0.75, 1);
       grin.visible = open > 0.3;

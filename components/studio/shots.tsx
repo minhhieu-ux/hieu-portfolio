@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ShotEntry } from "@/lib/shots";
 import { slugify } from "@/lib/slug";
 import { FRAMED, GUIDES } from "@/lib/studio/guide";
@@ -72,12 +72,19 @@ export function Shots({
     done: (cut: Cut) => void;
   } | null>(null);
 
+  // Left with one still to be cut: it's not coming, and nothing waits for it.
+  const asked = useRef<((cut: Cut) => void) | null>(null);
+  useEffect(() => () => asked.current?.(null), []);
   const cutOf = (file: File, size: Size) =>
     Math.abs(size.width / size.height - 4 / 3) < 0.012
       ? Promise.resolve<Cut>({ x: 0.5, y: 0.5 })
-      : new Promise<Cut>((done) => setCrop({ file, size, done })).finally(() =>
-          setCrop(null),
-        );
+      : new Promise<Cut>((done) => {
+          asked.current = done;
+          setCrop({ file, size, done });
+        }).finally(() => {
+          asked.current = null;
+          setCrop(null);
+        });
 
   const make = async (
     file: File,

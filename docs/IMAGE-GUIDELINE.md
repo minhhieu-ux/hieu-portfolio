@@ -6,7 +6,7 @@
 
 | Loại | Dùng ở đâu | Kích thước xuất (px) | Tỉ lệ | Định dạng | Nặng tối đa |
 | --- | --- | --- | --- | --- | --- |
-| Cover | Work, All project, đầu trang dự án | 2400 × 1800 | 4:3 | webp, chất lượng 80 | 350 KB |
+| Cover | Work, All projects, đầu trang dự án | 2400 × 1800 | 4:3 | webp, chất lượng 80 | 350 KB |
 | Ảnh lớn trong dự án | Trang chi tiết | rộng 2400, cao tùy ảnh | ưu tiên 3:2, 4:3, 16:9 | webp, 80 | 350 KB |
 | Ảnh ghép rất cao (cao hơn rộng) | Trang chi tiết | rộng 2400 | tự do | webp, 80 | 500 KB |
 | Màn hình website | Đặt trong khung trình duyệt | rộng 1920 | theo trang | webp, 80 | 250 KB |
@@ -21,7 +21,7 @@
 2. **Không tự làm bản nhỏ cho điện thoại.** Next.js tự thu nhỏ và nén lại theo màn hình người xem. Riêng video thì phải tự xuất đủ hai cỡ.
 3. **Quá mức nặng thì giảm chất lượng trước** (80 → 75 → 70), vẫn quá mới giảm kích thước. Chữ trong giao diện bị nhòe thì dừng lại và chấp nhận nặng hơn một chút.
 4. **Không dùng GIF.** Ảnh động chuyển sang mp4.
-5. **Chủ thể của cover nằm giữa**, chừa khoảng 10% mỗi cạnh, vì Work và All project có thể cắt bớt mép.
+5. **Chủ thể của cover nằm giữa**, chừa khoảng 10% mỗi cạnh, vì Work và All projects có thể cắt bớt mép.
 6. **Điện thoại và cửa sổ trình duyệt trong ảnh phải thấy trọn**, không bị cắt.
 7. **Mỗi dự án 6–12 ảnh lớn**, tổng khoảng 2 MB trở xuống.
 

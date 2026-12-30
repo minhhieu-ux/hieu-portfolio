@@ -25,6 +25,12 @@ const BESIDE: P = [0.62, -0.3]; // by the stool, clear of the desk
 const BACK: P = [0.6, -0.62]; // …having pulled it out
 const FRONT: P = [0, -0.06]; // before it, his back to it
 
+/** s he walks before that, where the picture shows more than `half` to the
+ *  side of him: he always comes from outside it. */
+export const leadIn = (half: number) =>
+  max(0, half + 0.55 - 2.68) /
+  ((1.5 * hypot(IN[0] - BESIDE[0], IN[1] - BESIDE[1])) / WALK);
+
 const TUCKED = 0.3; // the stool, under the desk
 const OUT = -0.56; // …pulled out
 const HOME = -0.14; // …as he works
@@ -78,7 +84,7 @@ const hold = (at: P, stool: number, s: number, rest: Pose): Pose => {
 };
 
 /** t s in: how he is, where the stool is, how far the laptop's open. `work`
- *  is how he sits there afterwards. */
+ *  is how he sits there afterwards. (Before 0: still on his way to the edge.) */
 export function arrival(t: number, rest: Pose, work: Pose) {
   const stool =
     t < PULL
@@ -88,8 +94,8 @@ export function arrival(t: number, rest: Pose, work: Pose) {
 
   const walk = () => {
     // (at an even pace, slowing down as he gets there)
-    const u = clamp(t / WALK);
-    const k = 1 - (1 - u) ** 1.5;
+    const u = min(1, t / WALK);
+    const k = u < 0 ? 1.5 * u : 1 - (1 - u) ** 1.5;
     const slow = min(1, (1 - u) * 5);
     const at = line(IN, BESIDE, k);
     const s = k * hypot(IN[0] - BESIDE[0], IN[1] - BESIDE[1]);

@@ -5,6 +5,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
 import { onScreen } from "@/lib/on-screen";
 import { isPlaying, onMusicChange, toggleMusic } from "@/lib/music";
+import { peeking } from "@/lib/peek";
 import dial from "@/public/images/home/dial.svg";
 import disc from "@/public/images/home/disc.webp";
 import ring from "@/public/images/home/disc-ring.webp";
@@ -74,6 +75,7 @@ export function MusicDisc({ className = "" }: { className?: string }) {
       onClick={toggleMusic}
       aria-pressed={playing}
       aria-label="Sound and music"
+      {...peeking("music")}
       className={`cursor-pointer rounded-full ${className}`}
     >
       <Image

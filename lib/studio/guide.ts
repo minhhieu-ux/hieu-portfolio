@@ -13,9 +13,11 @@ export type Slot =
   | "portrait"
   | "share" // the link preview
   | "icon";
-/** A gallery video's still is made from the video itself. */
+/** A video's still is made from the video itself, as jpeg: `poster` for the
+ *  Gallery's, `still` for a case study's. */
 export type ImageSlot =
-  Exclude<Slot, "video" | "reel" | "clip" | "icon"> | "poster";
+  Exclude<Slot, "video" | "reel" | "clip" | "icon"> | "poster" | "still";
+export const isStill = (s: ImageSlot) => s === "poster" || s === "still";
 
 export type Guide = {
   title: string;

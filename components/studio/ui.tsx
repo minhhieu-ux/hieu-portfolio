@@ -176,6 +176,31 @@ export function Tick({
   );
 }
 
+/** A picture's own switch: its parallax on the site. */
+export function Parallax({
+  on,
+  of,
+  onChange,
+}: {
+  on: boolean;
+  of: number; // its place, for screen readers
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 px-2 text-[14px] leading-5 font-medium">
+      Parallax
+      <input
+        type="checkbox"
+        role="switch"
+        aria-label={`Parallax ảnh ${of}`}
+        checked={on}
+        onChange={(e) => onChange(e.target.checked)}
+        className="m3-switch"
+      />
+    </label>
+  );
+}
+
 export function Section({
   title,
   children,
@@ -261,10 +286,13 @@ export function ThemeButton() {
 
 // "Taken away": for a while, a way back.
 type Gone = { text: string; undo: () => void; n: number };
-let tell: ((g: Gone) => void) | null = null;
+let tell: ((g: Gone | null) => void) | null = null;
 let count = 0;
 export const removed = (text: string, undo: () => void) =>
   tell?.({ text, undo, n: ++count });
+
+/** The offer to undo goes: what was removed may be gone for good now. */
+export const settled = () => tell?.(null);
 
 export function Snack() {
   const [gone, setGone] = useState<Gone | null>(null);

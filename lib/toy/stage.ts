@@ -23,17 +23,25 @@ export type { SceneName };
 const WAIT = 0.08; // s before the first prop
 const MOVE = 0.75; // s from one scene's pose to the next
 const POP = 0.5; // s for a prop to pop in
+const OFF = 1.15; // s to take the headphones down round his neck, or put them on
 const STEP = 0.045; // …each this much after the one before
+
+/** How much the picture shows of the set, for its shape: units up. */
+const tallOf = (aspect: number) => Math.max(4.7, 3.7 / aspect);
+/** …and to either side of the middle. */
+export const halfOf = (aspect: number) => (tallOf(aspect) * aspect) / 2;
 
 const inOut = (k: number) =>
   k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
 const back = (k: number) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
+const ease = (x: number) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 
 export function createStage(
   canvas: OffscreenCanvas,
   first: SceneName,
-  arrive: boolean,
+  arrive: number | null,
+  bare: boolean,
   broken: () => void,
 ) {
   const renderer = new WebGLRenderer({
@@ -81,7 +89,10 @@ export function createStage(
   const hieu = createHieu();
   set.add(hieu.root);
 
-  const make = createScenes(arrive);
+  // The headphones off his ears: 0 … 1, the hand's way there and back included.
+  const music = { off: bare ? 1 : 0 };
+  let quiet = bare;
+  const make = createScenes(arrive, music);
   const made: Partial<Record<SceneName, ToyScene>> = {};
   const sceneOf = (n: SceneName) => {
     const s = (made[n] ??= make[n]());
@@ -95,7 +106,6 @@ export function createStage(
   let name = first;
   let now = sceneOf(first);
   now.props.visible = true;
-  hieu.phones.visible = now.phones;
   let was: ToyScene | null = null;
   let from: Pose | null = null;
   let left: number[] = []; // how far out the last scene's props were
@@ -109,6 +119,9 @@ export function createStage(
   let t = 0;
   const look = { x: 0, y: 0, tx: 0, ty: 0 };
   let blinkAt = 2.5;
+
+  /** Where the headphones belong: 1 round his neck, 0 on his ears. */
+  const bareNow = () => (quiet && now.phones !== "always" ? 1 : 0);
 
   const popped = (g: Group, k: (i: number) => number) => {
     g.children.forEach((c, i) => {
@@ -130,6 +143,9 @@ export function createStage(
     t += dt;
     since += dt;
     const k = from ? inOut(clamp(since / MOVE)) : 1;
+    // (none on him yet: they come on where they belong)
+    if (worn < 0.05) music.off = bareNow();
+    else music.off = clamp(music.off + ((bareNow() ? 1 : -1) * dt) / OFF);
     const target = now.frame(t - began);
     pose = from ? between(from, target, k) : target;
     if (from) {
@@ -148,8 +164,15 @@ export function createStage(
       }
     }
     worn += ((now.phones ? 1 : 0) - worn) * (1 - Math.exp(-dt * 11));
-    hieu.phones.visible = worn > 0.02;
-    hieu.phones.scale.setScalar(Math.max(worn, 0.02));
+    // Taking them off or putting them on, his hands go with them.
+    const grab =
+      ease(music.off / 0.18) * (1 - ease((music.off - 0.84) / 0.16)) * worn;
+    hieu.phones(
+      worn,
+      clamp((music.off - 0.2) / 0.62),
+      grab,
+      now.free ? grab * k : 0,
+    );
     set.rotation.y = mix(turn0, now.turn, k);
     set.position.set(
       mix(at0[0], now.at[0], k),
@@ -189,12 +212,14 @@ export function createStage(
       !from &&
       !now.arriving?.() &&
       (name === "work" || name === "study") &&
+      music.off === bareNow() &&
       Math.abs(look.tx - look.x) + Math.abs(look.ty - look.y) < 0.02,
     /** WebGL taken away by the browser, for now or for good. */
     lost: () => renderer.getContext().isContextLost(),
     /** Straight to where the scene comes to rest. */
     settle() {
       now.arrived?.();
+      music.off = bareNow();
       draw(0);
       for (let i = 0; from && i < 60; i++) draw(0.1);
     },
@@ -204,12 +229,16 @@ export function createStage(
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       // Small in the card, with air all round: 4.7 units up, 3.7 across.
-      const tall = Math.max(4.7, 3.7 / camera.aspect);
+      const tall = tallOf(camera.aspect);
       const d = tall / 2 / Math.tan((10 * Math.PI) / 180);
       const up = 0.17;
       camera.position.set(0, 1.27 + Math.sin(up) * d, Math.cos(up) * d);
       camera.lookAt(0, 1.27, 0);
       camera.updateProjectionMatrix();
+      // (a wide one: his shadow walks in with him)
+      const half = halfOf(camera.aspect);
+      key.shadow.camera.right = half > 2.4 ? half : 2;
+      key.shadow.camera.updateProjectionMatrix();
     },
     show(n: SceneName) {
       if (n === name) return;
@@ -227,6 +256,12 @@ export function createStage(
       popped(now.props, () => 0);
       now.props.visible = true;
       since = 0;
+    },
+    /** Sound off: the headphones come down round his neck. On: back on.
+     *  `atOnce`: nobody sees him. */
+    quiet(off: boolean, atOnce: boolean) {
+      quiet = off;
+      if (atOnce) music.off = bareNow();
     },
     /** Where the mouse is from him, -1 … 1. */
     look(x: number, y: number) {
@@ -247,7 +282,7 @@ export function createStage(
       lens.position.set(0, tall / 2 - 0.01, d);
       const hidden = [floor, now.props, was?.props].filter((o) => o?.visible);
       hidden.forEach((o) => o && (o.visible = false));
-      hieu.phones.visible = false;
+      hieu.phones(0, 0);
       set.position.set(0, 0, 0);
       renderer.shadowMap.needsUpdate = true;
       const shoot = (side: number, i: number) => {
@@ -287,8 +322,8 @@ export function createStage(
     },
     /** Makes one more scene and hands it to the GPU, too small to see, so
      *  that going there never waits. False when they're all there. */
-    async warm() {
-      const n = (Object.keys(make) as SceneName[]).find((k) => !made[k]);
+    async warm(of = Object.keys(make) as SceneName[]) {
+      const n = of.find((k) => !made[k]);
       if (!n) return false;
       const s = sceneOf(n);
       const { props } = s;

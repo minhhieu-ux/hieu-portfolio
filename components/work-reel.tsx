@@ -3,9 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { WorkDetail } from "@/components/work-detail";
+import { STUDY_SIZES, WorkDetail } from "@/components/work-detail";
 import { gsap, MOTION_OK, useGSAP } from "@/lib/gsap";
-import { arriving, useLeave } from "@/lib/leave";
+import { arriving, hasLeft, useLeave } from "@/lib/leave";
 import { coverFit, FEATURED, projects, reel } from "@/lib/work";
 import { tie } from "@/lib/tie";
 import { workOpen } from "@/lib/work-open";
@@ -156,7 +156,8 @@ const VEIL =
 // middle, how long after one another (s), and how long each takes to land.
 const PILE = 9;
 const PILE_WAIT = 1500; // ms: the longest it waits for their pictures
-let piled = false; // played already: once a load, not on coming back to Work
+const SPREAD_WAIT = 300; // ms: the same, coming from another page
+let piled = false; // landed already: once a load, not on coming back to Work
 const PILE_STEP = 0.12;
 const PILE_TIME = 0.5;
 const PILE_ALL = (PILE - 1) * PILE_STEP + PILE_TIME;
@@ -271,8 +272,24 @@ export function WorkReel() {
       // Marked here, blurred by CSS (a filter transition on each cover's
       // picture): no per-frame script, no re-render of the strip.
       let focused = -1;
+      // The covers load at the strip's size. Pointed at or opened, one fetches
+      // the panel's, and takes it on once it's there (not while it opens out).
+      const fetchLarge = (i: number) => {
+        const img = frames[i].querySelector("img");
+        if (!img?.srcset || img.sizes === STUDY_SIZES) return;
+        const large = new window.Image();
+        large.sizes = STUDY_SIZES;
+        large.srcset = img.srcset;
+        void large
+          .decode()
+          .then(() => {
+            if (open.i !== i || open.p === 1) img.sizes = STUDY_SIZES;
+          })
+          .catch(() => {});
+      };
       const focus = (i: number) => {
         if (i === focused) return;
+        if (i >= 0) fetchLarge(i);
         if (focused >= 0) delete frames[focused].dataset.hot;
         focused = i;
         if (i >= 0) {
@@ -856,6 +873,7 @@ export function WorkReel() {
             if (leaving) setDetail(null);
           }
           leaving = false;
+          fetchLarge(i);
           openedAt = performance.now();
           workOpen.aside(true);
           play("open");
@@ -874,6 +892,7 @@ export function WorkReel() {
               // closes back into the middle.
               go(i);
               setDetail(i); // the case study takes over
+              fetchLarge(i);
             },
           });
         } else if (was >= 0) {
@@ -928,6 +947,7 @@ export function WorkReel() {
           frames[open.i].style.zIndex = "";
           unround(open.i);
           open.i = i;
+          fetchLarge(i);
           play("open");
           go(i);
           drawn = NaN;
@@ -1037,6 +1057,8 @@ export function WorkReel() {
         if (!Number.isFinite(i)) return;
         if (open.i >= 0) setOpen(-1);
         go(i);
+        // By keyboard (Enter, Space) its cover can't be clicked: it opens.
+        if (!e.detail && row.closest("button")) setOpen(i);
       };
       // Tabbing through the names follows along.
       const onFocus = (e: FocusEvent) => {
@@ -1095,8 +1117,9 @@ export function WorkReel() {
       // the strip (counter, intro, minimap, the corners) rises.
       mm.add(MOTION_OK, () => {
         // (sliding in, on a phone: the slide is the entrance)
-        // (nor when Work is come back to: it's simply there, fading in)
-        if (arriving() || piled) return;
+        if (arriving()) return;
+        // From another page: the pile is there already, and spreads at once.
+        const short = piled || hasLeft();
         const redraw = () => void (drawn = NaN);
         const done = () => {
           enter.on = false;
@@ -1108,7 +1131,7 @@ export function WorkReel() {
           redraw();
         };
         enter.on = true;
-        enter.pile = 0;
+        enter.pile = short ? PILE_ALL : 0;
         touchedAt = -Infinity; // no 3 s wait: it glides as soon as it's spread
         enter.out = 0;
         redraw();
@@ -1169,11 +1192,13 @@ export function WorkReel() {
                 .catch(() => {}),
             ),
           ),
-          new Promise((r) => window.setTimeout(r, PILE_WAIT)),
+          new Promise((r) =>
+            window.setTimeout(r, short ? SPREAD_WAIT : PILE_WAIT),
+          ),
         ]).then(() => {
           if (gone) return;
           piled = true;
-          tl.play(start >= 0 ? "spread" : 0);
+          tl.play(short || start >= 0 ? "spread" : 0);
         });
         return () => {
           gone = true;
@@ -1185,6 +1210,7 @@ export function WorkReel() {
         mm.revert();
         opening?.kill();
         introSwap?.kill();
+        if (intro) intro.style.filter = ""; // (cut short, it'd stay blurred)
         gsap.ticker.remove(tick);
         ro.disconnect();
         stage.removeEventListener("click", onClick);
@@ -1285,7 +1311,8 @@ export function WorkReel() {
                         src={p.cover.desktop}
                         alt=""
                         fill
-                        sizes="(min-width: 1024px) and (orientation: landscape) 75vw, 100vw"
+                        // (zoomed and swayed; the panel's size: fetchLarge)
+                        sizes="(min-width: 1024px) and (orientation: landscape) 30vw, 100vw"
                         loading="eager" // ready before the glide brings them in (5 pictures, each twice)
                         decoding="sync" // never drawn blank first
                         fetchPriority={
@@ -1481,7 +1508,7 @@ export function WorkReel() {
             />
           </svg>
           <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:100%_1px] bg-[position:0_100%] bg-no-repeat pb-[0.08em] group-hover:animate-[underline-run_0.7s_ease-in-out] group-focus-visible:animate-[underline-run_0.7s_ease-in-out]">
-            All project
+            All projects
           </span>
         </Link>
 

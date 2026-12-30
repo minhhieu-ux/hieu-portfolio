@@ -10,6 +10,7 @@ export const metadata: Metadata = metaOf("all");
 export default function AllWorkPage() {
   return (
     <Panel label="All projects" className="[scrollbar-width:none]">
+      <h1 className="sr-only">All projects</h1>
       <AllWork base="/all" />
     </Panel>
   );

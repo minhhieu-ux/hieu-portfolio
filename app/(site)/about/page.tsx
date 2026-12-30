@@ -13,7 +13,7 @@ export const metadata: Metadata = metaOf("about");
 // corners 8, #ccc behind). The headline (Instrument Sans Medium 72, leading 1,
 // tracking 2%) starts 264 down, its first line indented 260 so it sits
 // beside the portrait's foot. At the bottom, 24 in from the sides and the
-// foot: on the left, rows of label (40% black; the column as wide as the
+// foot: on the left, rows of label (60% black; the column as wide as the
 // longest) and, 16 on, its value, 40 apart, 538 wide; on the right (500 wide), the statement (32, leading 1.1)
 // on top and Capabilities at the bottom. Every text Medium; labels 12, values 14
 // (16 between the lines of a list); headline, statement and labels tracked 2%.
@@ -27,7 +27,7 @@ export const metadata: Metadata = metaOf("about");
 const TEXT =
   "font-ui text-[max(13px,calc(var(--u)*14))] sm:max-lg:text-[clamp(15px,2vw,20px)] leading-[1.3] font-medium";
 const LABEL =
-  "font-ui text-[max(11px,calc(var(--u)*12))] sm:max-lg:text-[clamp(13px,1.7vw,17px)] leading-[1.2] max-lg:leading-[1.3] font-medium tracking-[0.02em] max-lg:tracking-normal grid shrink-0 text-black/40";
+  "font-ui text-[max(11px,calc(var(--u)*12))] sm:max-lg:text-[clamp(13px,1.7vw,17px)] leading-[1.2] max-lg:leading-[1.3] font-medium tracking-[0.02em] max-lg:tracking-normal grid shrink-0 text-black/60";
 // Labels on the left: on desktop their values start under the "H" of "Hey"
 // (LEAD in, and its side bearing); a label too long for that breaks before
 // its "&". Below lg label and value share the width 170 : 212, 8 apart (COLS;
@@ -115,7 +115,7 @@ function Item({ href, children }: { href?: string; children: string }) {
 const clients = about.clients.map((line, i) =>
   about.clientsMore && i === about.clients.length - 1 ? (
     <span key="more">
-      {glue(line)} <span className="text-black/40">{about.clientsMore}</span>
+      {glue(line)} <span className="text-black/60">{about.clientsMore}</span>
     </span>
   ) : (
     glue(line)
@@ -201,7 +201,7 @@ export default function AboutPage() {
                         </span>
                       )}
                       <span
-                        className={`text-black/40 max-lg:font-normal ${TRIM}`}
+                        className={`text-black/60 max-lg:font-normal ${TRIM}`}
                       >
                         {years}
                       </span>
@@ -242,9 +242,15 @@ export default function AboutPage() {
                 className="max-lg:order-6 lg:flex-col"
                 lead=""
               >
-                <ul className={`m-0 list-none p-0 ${TRIM}`}>
+                {/* (trimmed line by line: from the list, Safari trims every
+                    one of its lines) */}
+                <ul className="m-0 list-none p-0">
                   {about.capabilities.map((c) => (
-                    <li data-flip key={c}>
+                    <li
+                      data-flip
+                      key={c}
+                      className="first:[text-box:trim-start_cap_alphabetic] last:[text-box:trim-end_cap_alphabetic]"
+                    >
                       {c}
                     </li>
                   ))}

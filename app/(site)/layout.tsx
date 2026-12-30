@@ -4,6 +4,7 @@ import { LocalTime } from "@/components/local-time";
 import { MobileTop } from "@/components/mobile-chrome";
 import { MobilePress } from "@/components/mobile-press";
 import { PanelFrame } from "@/components/panel-frame";
+import { MobileBuddy } from "@/components/mobile-buddy";
 import { Sidebar } from "@/components/sidebar";
 import { UiSounds } from "@/components/ui-sounds";
 
@@ -31,6 +32,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
           <Available />
         </PanelFrame>
       </BentoIntro>
+      <MobileBuddy />
       <UiSounds />
       <MobilePress />
     </>
