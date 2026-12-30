@@ -22,7 +22,7 @@ const LENGTH = STEP * STEPS_PER_BAR * BARS; // s
 const TAIL = 4; // s left to ring at the end, folded back onto the start
 const RATE = 44100;
 const SWING = 0.18; // delay of every off-beat 16th, as a share of a step
-const VOLUME = 0.098; // kept low: background under the sound effects
+const VOLUME = 0.147; // kept low: background under the sound effects
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
