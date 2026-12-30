@@ -52,8 +52,9 @@ export type ToyScene = {
   /** At his place already: no walking in (any more). */
   arrived?: () => void;
   arriving?: () => boolean;
-  /** Puts what his left hand holds where that hand is now. */
-  hold?: (fist: Vector3) => void;
+  /** Once he's posed: puts what his left hand holds where that hand is now.
+   *  `cups`: his headphones' two, the right one first. */
+  hold?: (fist: Vector3, cups: Vector3[]) => void;
 };
 
 const { sin, cos, PI, abs, max, min } = Math;
@@ -774,7 +775,7 @@ export function createScenes(
     const cup = mug(ORANGE);
     const puff = steam();
     cup.add(puff.g);
-    // What rises from it: steam, and with the music on notes, as steam does.
+    // With the music on, notes come out of his headphones, left and right.
     const ink = c(INK);
     const head = (x: number, y = 0) => {
       const o = mesh(
@@ -821,39 +822,40 @@ export function createScenes(
         ),
       );
     const air = new Group();
-    const notes = [quaver(), pair(), quaver(), pair()].map((g) => {
+    const notes = [quaver(), pair(), pair(), quaver()].map((g) => {
       air.add(g);
       return { g, n: 0, from: new Vector3(), up: false };
     });
     props.add(pouf, cup, air);
     shade(props);
     air.traverse((o) => void (o.castShadow = false));
-    const RISE = 4; // s from the mug to nothing
+    const RISE = 4; // s from his ear to nothing
     const BEAT = 4.2; // rad/s: he nods to every other beat
     let tip = 0;
-    const waft = (t: number) => {
-      // (left, they all draw back into the mug)
-      air.position.copy(cup.position);
+    let time = 0;
+    const waft = (t: number, cups: Vector3[]) => {
+      // (left, they all draw back to him)
+      air.position.copy(cups[0]).lerp(cups[1], 0.5);
       notes.forEach((o, i) => {
+        const side = i % 2 ? 1 : -1;
         const at = (t + 0.4) / RISE + i / notes.length;
         const n = Math.floor(at);
         const k = at - n;
         if (n !== o.n) {
-          // One more sets out from where the mug is (not from his lips).
+          // One more sets out from where that ear is.
           o.n = n;
-          o.up = k < 0.1 && tip > -0.05 && sound.off < 0.5;
-          o.from.copy(cup.position);
+          o.up = k < 0.1 && sound.off < 0.2;
+          o.from.copy(cups[i % 2]);
         }
         o.g.visible = o.up;
         if (!o.up) return;
-        // Steam: quick at first, swaying wider as it thins out.
+        // Quick at first, out and up, swaying wider as it goes.
         const far = 1 - (1 - k) ** 1.35;
         o.g.position.set(
           o.from.x +
-            0.05 +
-            0.5 * k ** 0.7 +
-            sin(k * 7 + i * 1.9) * (0.02 + k * 0.07),
-          o.from.y + 0.24 + far * 1.25,
+            side * (0.06 + 0.42 * k ** 0.6) +
+            sin(k * 7 + i * 1.9) * (0.02 + k * 0.06),
+          o.from.y + 0.06 + far * 1.05,
           o.from.z + 0.04 + k * 0.1,
         );
         o.g.position.sub(air.position);
@@ -886,9 +888,8 @@ export function createScenes(
           a[2] + (b[2] - a[2]) * k,
         ];
         tip = -0.62 * smooth(0.6, 1, sip);
-        waft(t);
+        time = t;
         puff.tick(t);
-        puff.g.scale.setScalar(max(0.001, smooth(0.6, 1, off) * (1 - sip)));
         return {
           ...REST,
           hip: [0, 0.575 + abs(nod) * 0.006, -0.1],
@@ -922,10 +923,20 @@ export function createScenes(
           smile: 0,
         };
       },
-      hold(fist) {
+      hold(fist, cups) {
         cup.rotation.set(tip, GRIP_TURN, 0);
         const bar = new Vector3(0.118 + HANDLE, 0.092, 0);
         cup.position.copy(fist).sub(bar.applyEuler(cup.rotation));
+        // Steam rises straight up from the rim, however the mug is tipped (low
+        // at his lips: clear of his eyes).
+        const low = 1 + tip * 0.8;
+        puff.g.scale.setScalar(low);
+        puff.g.quaternion.copy(cup.quaternion).invert();
+        const rim = new Vector3(0, 0.17, 0);
+        puff.g.position
+          .copy(rim)
+          .sub(rim.multiplyScalar(low).applyQuaternion(puff.g.quaternion));
+        waft(time, cups);
       },
     };
   };

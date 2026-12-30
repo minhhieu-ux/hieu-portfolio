@@ -145,7 +145,9 @@ export function createStage(
     const k = from ? inOut(clamp(since / MOVE)) : 1;
     // (none on him yet: they come on where they belong)
     if (worn < 0.05) music.off = bareNow();
-    else music.off = clamp(music.off + ((bareNow() ? 1 : -1) * dt) / OFF);
+    // (walking in, he leaves them as they are: his hands are busy)
+    else if (!now.arriving?.())
+      music.off = clamp(music.off + ((bareNow() ? 1 : -1) * dt) / OFF);
     const target = now.frame(t - began);
     pose = from ? between(from, target, k) : target;
     if (from) {
@@ -196,7 +198,7 @@ export function createStage(
     const b = t - blinkAt;
     hieu.gaze(look.x, -look.y);
     hieu.apply(p, b > 0 ? Math.sin((b / 0.16) * Math.PI) : 0);
-    now.hold?.(hieu.held);
+    now.hold?.(hieu.held, hieu.cups);
     odd = !odd;
     renderer.shadowMap.needsUpdate =
       odd || dt === 0 || dt > 0.025 || !!from || !!now.arriving?.();

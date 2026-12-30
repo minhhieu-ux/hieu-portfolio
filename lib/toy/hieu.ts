@@ -370,6 +370,7 @@ export function createHieu() {
   const turn = new Group(); // for its Euler → quaternion
 
   const held = new Vector3(); // where his left fist is
+  const cups = [new Vector3(), new Vector3()]; // …and his headphones' cups
   const apply = (p: Pose, blink: number) => {
     root.position.set(p.stand[0], 0, p.stand[1]);
     root.rotation.y = p.stand[2];
@@ -384,14 +385,11 @@ export function createHieu() {
       const side = i ? 1 : -1;
       e.set(...to);
       const on = hold[i];
-      if (on)
-        e.lerp(
-          s
-            .set(side * CUP, 0, 0)
-            .applyMatrix4(worn.matrix)
-            .applyMatrix4(body.matrix),
-          on,
-        );
+      cups[i]
+        .set(side * CUP, 0, 0)
+        .applyMatrix4(worn.matrix)
+        .applyMatrix4(body.matrix);
+      if (on) e.lerp(cups[i], on);
       s.set(side * 0.27, 0.46, 0).applyMatrix4(body.matrix);
       const reach = s.distanceTo(e);
       if (reach > 0.735)
@@ -450,6 +448,7 @@ export function createHieu() {
     },
     hands,
     held,
+    cups,
     gaze,
     apply,
   };
