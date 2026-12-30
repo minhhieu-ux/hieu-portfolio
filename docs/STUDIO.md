@@ -17,7 +17,7 @@ Không để khoá hay mật khẩu trong code: repo đang công khai. Đổi m�
 
 ## Bốn phần
 
-- **Work**: thêm, sửa, xoá, đổi thứ tự. Cover gồm ảnh (bắt buộc) và video. Trong trang dự án có ảnh và video, mỗi thứ rộng cả hàng hoặc nửa hàng (hai mục "Nửa hàng" liền nhau thành một hàng, cao bằng nhau, không bị cắt; điện thoại xếp trên dưới). Công tắc **Parallax** ở từng ảnh, video: ảnh trượt chậm trong khung khi cuộn (khung thấp hơn ảnh khoảng 13%, không cắt hai bên). Người tham gia: tự đặt nhãn cho từng dự án. Tag tìm kiếm: các nút lọc trong ô tìm kiếm của web, chọn sẵn hoặc tự thêm (quản lý chung ở Settings).
+- **Work**: thêm, sửa, xoá, đổi thứ tự. Cover gồm ảnh (bắt buộc) và video. Trong trang dự án có ảnh và video, mỗi thứ rộng cả hàng hoặc nửa hàng (hai mục "Nửa hàng" liền nhau thành một hàng, cao bằng nhau, không bị cắt; điện thoại xếp trên dưới). Công tắc **Parallax** ở từng ảnh, video: ảnh trượt chậm trong khung khi cuộn, chỉ trên desktop (khung thấp hơn ảnh khoảng 13%, không cắt hai bên). Người tham gia: tự đặt nhãn cho từng dự án. Tag tìm kiếm: các nút lọc trong ô tìm kiếm của web, chọn sẵn hoặc tự thêm (quản lý chung ở Settings).
 - **Gallery**: thêm ảnh, video, sửa alt text, đổi chỗ, thay, gỡ. Ba cột trong studio là ba cột trên desktop: sửa cột nào chỉ đổi cột đó. Màn hình động (số liệu tự đếm, Light/Dark) là code: đổi chỗ, gỡ và đưa lại được.
 - **About**: ảnh chân dung, câu mở đầu, khách hàng, kinh nghiệm, năng lực.
 - **Settings**: title và mô tả chung, title và mô tả riêng của All projects, About, Gallery (để trống thì dùng bản chung), favicon (svg hoặc png), ảnh khi gửi link, email, điện thoại, mạng xã hội, và tag tìm kiếm (đổi tên, xoá, xếp thứ tự, thêm; đổi ở đây là mọi dự án đổi theo).

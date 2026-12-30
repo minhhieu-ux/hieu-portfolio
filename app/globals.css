@@ -179,64 +179,43 @@
   }
 }
 
-/* Parallax (lib/drift.ts): a picture slides through its frame as the page
-   scrolls, tied to the scroll by the browser itself. Only its transform moves.
-   Browsers without view() are moved along by script (the animation is there,
-   stopped). With reduced motion it's a plain picture.
-   .drift       a project's card: on phones and tablets only, larger than its
-                frame by --drift all round
-   .drift-whole a logo on a flat colour: no larger, never cut
+/* Parallax (lib/drift.ts), on desktop only: a picture slides through its frame
+   as the page scrolls, tied to the scroll by the browser itself. Only its
+   transform moves. Browsers without view() are moved along by script (the
+   animation is there, stopped). On phones and tablets, and with reduced motion,
+   it's a plain picture.
    .drift-tall  as wide as the frame, the rest of it below: it's all seen
    .drift-out   an open project's cover: whole until it scrolls away, slower */
-:root {
-  --drift: 7.5%;
-}
-.drift,
 .drift-tall {
   position: absolute;
   inset: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .drift-tall {
-    height: calc(100% + var(--drift) * 2);
-  }
-  .drift-tall,
-  .drift-out {
-    animation: drift-tall 1s linear both paused;
-  }
-  .drift-out {
-    animation-name: drift-out;
-  }
-  @media (width < 64rem), (width < 80rem) and (orientation: portrait) {
-    .drift {
-      animation: drift 1s linear both paused;
+  @media (width >= 64rem) and (orientation: landscape), (width >= 80rem) {
+    .drift-tall {
+      height: 115%; /* (SPARE in lib/drift.ts) */
     }
-    .drift:not(.drift-whole) {
-      inset: calc(var(--drift) * -1);
-    }
-  }
-  @supports (animation-timeline: view()) {
-    .drift,
     .drift-tall,
     .drift-out {
-      animation-duration: auto;
-      animation-play-state: running;
-      animation-timeline: view();
+      animation: drift-tall 1s linear both paused;
     }
     .drift-out {
-      animation-range: exit-crossing 0% exit-crossing 100%;
+      animation-name: drift-out;
+    }
+    @supports (animation-timeline: view()) {
+      .drift-tall,
+      .drift-out {
+        animation-duration: auto;
+        animation-play-state: running;
+        animation-timeline: view();
+      }
+      .drift-out {
+        animation-range: exit-crossing 0% exit-crossing 100%;
+      }
     }
   }
 }
 /* (a hair less than there is to spare, so no edge ever shows) */
-@keyframes drift {
-  from {
-    transform: translate3d(0, -6.4%, 0);
-  }
-  to {
-    transform: translate3d(0, 6.4%, 0);
-  }
-}
 @keyframes drift-tall {
   from {
     transform: translate3d(0, -13%, 0);
@@ -468,12 +447,11 @@ body {
   }
 }
 
-/* The glass of the search, over the pictures. Light enough for black on any
-   picture. Phones and tablets: a lighter blur under more white, as the GPU
-   works it out again for every frame of a scroll. */
+/* The glass of the search, over the pictures. On desktop only: a blur is worked
+   out again for every frame of a scroll, too much for a phone, where it's
+   plain white. */
 @utility glass {
-  background-color: rgb(255 255 255 / 0.65);
-  backdrop-filter: blur(8px);
+  background-color: #fff;
 
   @media (width >= 64rem) and (orientation: landscape), (width >= 80rem) {
     background-color: rgb(255 255 255 / 0.5);

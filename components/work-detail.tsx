@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { gsap, MOTION_OK, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { coverFit, coverRatio, reel, sites, type Shown } from "@/lib/work";
 import { driftBy, SPARE } from "@/lib/drift";
+import { ahead, enter } from "@/lib/enter";
 import { tieEnd } from "@/lib/tie";
 import { workOpen } from "@/lib/work-open";
 import { isDesktop } from "@/lib/screen";
@@ -46,17 +47,26 @@ const PLAY_SHAPE: Record<string, string> = {
 };
 
 // The panel's width, for the pictures' files.
-export const STUDY_SIZES =
-  "(min-width: 1024px) and (orientation: landscape) 75vw, 100vw";
+// (Phones: a little under their whole width. The largest ones, 1290 px and up
+// across, would else fetch and unpack the 1920 file, 2.5 times the 1200.)
+export const PHONE_SIZE = "90vw";
+export const STUDY_SIZES = `(min-width: 1024px) and (orientation: landscape) 75vw, (min-width: 640px) 100vw, ${PHONE_SIZE}`;
 
-const HALF_SIZES =
-  "(min-width: 1024px) and (orientation: landscape) 38vw, (min-width: 640px) 50vw, 100vw";
+const HALF_SIZES = `(min-width: 1024px) and (orientation: landscape) 38vw, (min-width: 640px) 50vw, ${PHONE_SIZE}`;
 
-// A picture's frame (width / height): its own proportions, or with parallax a
-// little lower, the picture sliding through it: as wide as ever, none of it
-// lost.
-const frameOf = ({ img, parallax }: Shown) =>
-  (img.width / img.height) * (parallax ? 1 + SPARE : 1);
+// A picture's frame (width / height): its own proportions, or on desktop, with
+// parallax, a little lower, the picture sliding through it: as wide as ever,
+// none of it lost. Side by side: as wide as makes them equally tall (×100: a
+// sum under 1 wouldn't fill the row).
+const FRAME =
+  "aspect-(--ratio) grow-[calc(var(--ratio)*100)] lg:aspect-(--ratio-lg) lg:grow-[calc(var(--ratio-lg)*100)]";
+const frameOf = ({ img, parallax }: Shown) => {
+  const ratio = img.width / img.height;
+  return {
+    "--ratio": ratio,
+    "--ratio-lg": ratio * (parallax ? 1 + SPARE : 1),
+  } as React.CSSProperties;
+};
 
 const FILL_PX = 2800; // px of wheel scrolling past the end to fill the ring (heavy: a deliberate push)
 const FILL_TOUCH_PX = 770; // px of swiping past the end, on touch screens
@@ -119,6 +129,11 @@ export function WorkDetail({
 
   // The pictures' parallax, where the browser can't do it alone.
   useEffect(() => driftBy(ref.current), [index]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || isDesktop()) return;
+    return ahead(el, [...el.querySelectorAll<HTMLElement>("[data-pic]")]);
+  }, [index]);
 
   useGSAP(
     () => {
@@ -190,6 +205,31 @@ export function WorkDetail({
         const pics = gsap.utils
           .toArray<HTMLElement>("[data-pic]")
           .filter((el) => !done.has(Number(el.dataset.pic)));
+        const flips = gsap.utils.toArray<HTMLElement>("[data-flip]");
+        if (!isDesktop()) {
+          // Phones and tablets: the same, run by the browser alone.
+          const offs = [
+            enter(scroller, pics, {
+              from: { transform: "translate3d(0, 56px, 0)" },
+              duration: 800,
+              easing: "cubic-bezier(0.215, 0.61, 0.355, 1)",
+              apart: 80,
+              onEnter: (el) => done.add(Number(el.dataset.pic)),
+            }),
+            enter(scroller, flips, {
+              from: {
+                transform:
+                  "perspective(500px) translateY(18px) rotateX(-75deg)",
+                transformOrigin: "50% 100%",
+              },
+              duration: 800,
+              easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+              apart: 40,
+              with: scroller.querySelector("[data-info]"),
+            }),
+          ];
+          return () => offs.forEach((off) => off());
+        }
         const rise = () => 80 * (scroller.clientHeight / 1064); // ~80 at 1080
         if (pics.length) {
           // (a trace, not none: drawn, its picture decoded, before it fades in)
@@ -230,7 +270,6 @@ export function WorkDetail({
         // The details card: the first time it comes into view, its lines
         // flip up into place one after another. (See-through till then, not
         // hidden: the Tab key and screen readers find them.)
-        const flips = gsap.utils.toArray<HTMLElement>("[data-flip]");
         if (flips.length) {
           gsap.set(flips, {
             opacity: 0,
@@ -538,7 +577,7 @@ export function WorkDetail({
             decoding="sync"
             sizes={STUDY_SIZES}
             style={coverFit(p)}
-            className="drift-out" // slower than the page as it scrolls away
+            className="drift-out" // (desktop) slower than the page as it scrolls away
           />
         </div>
       </section>
@@ -644,17 +683,8 @@ export function WorkDetail({
             <div
               key={k}
               data-pic={k}
-              className={`${CARD_CORNER} relative w-full ${row.length > 1 ? "sm:w-0" : ""} overflow-clip bg-[#e4e4e4] ${"img" in pic ? "" : "play" in pic && pic.play in PLAY_SHAPE ? PLAY_SHAPE[pic.play] : "site" in pic && pic.site.desktopOnly ? "aspect-[16/10] max-lg:aspect-[4/3]" : "aspect-[16/10] max-lg:aspect-[3/4.6] sm:max-lg:aspect-[4/3]"}`}
-              style={
-                "img" in pic
-                  ? {
-                      aspectRatio: frameOf(pic),
-                      // Side by side: as wide as makes them equally tall
-                      // (×100: a sum under 1 wouldn't fill the row)
-                      flexGrow: 100 * frameOf(pic),
-                    }
-                  : undefined
-              }
+              className={`${CARD_CORNER} relative w-full ${row.length > 1 ? "sm:w-0" : ""} overflow-clip bg-[#e4e4e4] ${"img" in pic ? FRAME : "play" in pic && pic.play in PLAY_SHAPE ? PLAY_SHAPE[pic.play] : "site" in pic && pic.site.desktopOnly ? "aspect-[16/10] max-lg:aspect-[4/3]" : "aspect-[16/10] max-lg:aspect-[3/4.6] sm:max-lg:aspect-[4/3]"}`}
+              style={"img" in pic ? frameOf(pic) : undefined}
             >
               <div className="absolute inset-0">
                 {"site" in pic ? (

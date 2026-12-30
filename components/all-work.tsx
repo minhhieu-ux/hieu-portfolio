@@ -16,7 +16,7 @@ import { play } from "@/lib/sound";
 import { coverFit, coverRatio, kindOf, projects, slugOf } from "@/lib/work";
 import { arriving, useLeave } from "@/lib/leave";
 import { buddy } from "@/lib/buddy";
-import { driftBy, driftOf, slidOf } from "@/lib/drift";
+import { ahead } from "@/lib/enter";
 import { grow, isWhole, ratioOf, type Box } from "@/lib/grow";
 import { isDesktop } from "@/lib/screen";
 import { useDesktop } from "@/lib/use-desktop";
@@ -29,7 +29,7 @@ import {
 import { workOpen } from "@/lib/work-open";
 import { CardVideo, stillVideo } from "./card-video";
 import { CornerCard, cornerCard, CornerIcon } from "./corner-card";
-import { STUDY_SIZES, WorkDetail } from "./work-detail";
+import { PHONE_SIZE, STUDY_SIZES, WorkDetail } from "./work-detail";
 import { matches, WorkSearch } from "./work-search";
 
 // All projects (Figma 69:3939). Every project once, in three columns,
@@ -92,27 +92,22 @@ const painted = (copy: HTMLElement) =>
     new Promise((r) => window.setTimeout(r, 400)),
   ]);
 
-// The next frame: once the page has moved, its parallax is worked out there
-// (where a script does it, in that frame: the one after).
-const frame = async () => {
-  const next = () => new Promise((r) => requestAnimationFrame(r));
-  await next();
-  if (!CSS.supports("animation-timeline: view()")) await next();
-};
+const frame = () => new Promise((r) => requestAnimationFrame(r));
 
-// A card's cover, as it stands over the panel: its corner, and how far its
-// picture has slid.
-type Card = Box & { r: number; zoom: number; drift: number };
+// A card's cover, as it stands over the panel: its corner, and how much larger
+// than it its picture is (hovered).
+type Card = Box & { r: number; zoom: number };
 const cardOf = (cover: HTMLElement, host: HTMLElement): Card => {
   const r = cover.getBoundingClientRect();
   const h = host.getBoundingClientRect();
+  const img = cover.querySelector("img");
   return {
     x: r.left - h.left,
     y: r.top - h.top,
     w: r.width,
     h: r.height,
     r: parseFloat(getComputedStyle(cover).borderTopLeftRadius) || 0,
-    ...driftOf(cover),
+    zoom: (img && parseFloat(getComputedStyle(img).scale)) || 1,
   };
 };
 
@@ -228,12 +223,6 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     // The card shows through until it paints (a logo keeps its colour, which
     // fills the frame round it)
     if (!isWhole(img)) copy.style.background = "none";
-    // (its picture as far along as the card's, no longer tied to the scroll)
-    const inner = copy.querySelector<HTMLElement>(".drift");
-    if (inner) {
-      inner.style.animation = "none";
-      inner.style.transform = `translate3d(0, ${driftOf(cover).drift}px, 0)`;
-    }
     if (img) {
       img.loading = "eager";
       img.decoding = "sync";
@@ -252,10 +241,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     out: boolean,
     way: { duration: number; ease: string },
     end: () => void,
-    // where the open cover stands, and its picture in it (the study may be
-    // scrolled)
-    top = 0,
-    slid = 0,
+    top = 0, // where the open cover stands (the study may be scrolled)
   ) => {
     const full = opened(host, i);
     const img = copy.querySelector("img");
@@ -268,7 +254,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       height: `${full.h}px`,
       willChange: "transform",
     });
-    const inner = copy.querySelector<HTMLElement>(".drift");
+    const inner = copy.querySelector<HTMLElement>("[data-picture]");
     if (inner) inner.style.willChange = "transform";
     if (img) {
       img.style.transition = "none"; // (the card's hover zoom eases its own)
@@ -289,7 +275,6 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
         ratio,
         card.zoom + (1 - card.zoom) * p,
         isWhole(img),
-        card.drift * (1 - p) + slid * p,
       );
       const r = card.r + (r1 - card.r) * p;
       copy.style.borderRadius = `${(r / sx).toFixed(2)}px / ${(r / sy).toFixed(2)}px`;
@@ -308,19 +293,9 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
   // Lays a copy where the study's own cover is (`top`: the study may be
   // scrolled). Written straight to its style: GSAP would mix the ratio with
   // the card's own ("4 / 3") into another, as tall as the whole panel.
-  const lie = (
-    copy: HTMLElement,
-    host: HTMLElement,
-    i: number,
-    top = 0,
-    slid = 0,
-  ) => {
-    const inner = copy.querySelector<HTMLElement>(".drift");
-    // (whole, no larger than its frame, unless it has just grown to it)
-    if (inner) {
-      if (!inner.style.width) inner.style.inset = "0";
-      inner.style.transform = `translate3d(0, ${slid}px, 0)`;
-    }
+  const lie = (copy: HTMLElement, host: HTMLElement, i: number, top = 0) => {
+    const inner = copy.querySelector<HTMLElement>("[data-picture]");
+    if (inner) inner.style.transform = "none";
     Object.assign(copy.style, {
       left: "0",
       top: "0",
@@ -419,6 +394,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       lie(copy, host, i);
       setPanel(host);
       setDetail(i);
+      if (ref.current) ref.current.dataset.rest = "";
       cover.style.visibility = "";
       busy.current = false;
     });
@@ -472,6 +448,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
         covers.find((c) => inView(c.getBoundingClientRect())) ?? covers[0];
       if (!cover) return;
       busy.current = true;
+      delete root.dataset.rest;
       const r0 = cover.getBoundingClientRect();
       if (!inView(r0))
         sc.scrollTo({
@@ -526,12 +503,12 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       home.current = copy;
       const card = cardOf(cover, host);
       if (copy) {
-        lie(copy, host, at, top, isDesktop() ? 0 : slidOf(own));
+        lie(copy, host, at, top);
         copy.style.zIndex = "11"; // over the study, which steps aside
         await painted(copy);
         if (now !== visit.current) return; // left the page meanwhile
         top = place(); // (it may have coasted on a little)
-        lie(copy, host, at, top, isDesktop() ? 0 : slidOf(own));
+        lie(copy, host, at, top);
       }
       const old = veil.current; // (still hides the cards until the new one has)
       const grey = cloak(host);
@@ -567,7 +544,6 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
         });
       if (!copy) return;
       // (the study's own, still there under the grey, would show twice)
-      const slid = isDesktop() ? 0 : slidOf(own);
       if (own) own.style.visibility = "hidden";
       cover.style.visibility = "hidden";
       glide(
@@ -583,7 +559,6 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
           if (now === visit.current) done();
         },
         top,
-        slid,
       );
     },
     [detail, panel, settle],
@@ -632,6 +607,7 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     sc.style.overflowY = "";
     root.style.pointerEvents = "";
     delete root.dataset.away;
+    delete root.dataset.rest;
     sc.scrollTop = 0;
     root
       .querySelectorAll<HTMLElement>("[data-cover]")
@@ -662,10 +638,6 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
     const wait = gsap.delayedCall(MOTION() ? 0.3 : 0, () => void openAsked(i));
     return () => void wait.kill();
   }, [base]);
-
-  // The covers' parallax on phones and tablets, where the browser can't do it
-  // alone.
-  useEffect(() => driftBy(ref.current?.closest("section")), [desktop, query]);
 
   // Phones and tablets: below the foot a card waits aslant, its left corner in
   // place, its right side a little low; as it comes up it lifts straight, by
@@ -699,24 +671,11 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       },
       { root },
     );
-    // Its picture fetched and unpacked a screen or two ahead: done as it
-    // comes in, that holds the scroll up.
-    const nears = new IntersectionObserver(
-      (es) => {
-        for (const e of es) {
-          if (!e.isIntersecting) continue;
-          nears.unobserve(e.target);
-          const img = e.target.querySelector("img");
-          if (!img) continue;
-          img.loading = "eager";
-          img.decode().catch(() => {});
-        }
-      },
-      { root, rootMargin: "0px 0px 200% 0px" },
-    );
-    for (const li of cards) for (const o of [comes, goes, nears]) o.observe(li);
+    const off = ahead(root, cards);
+    for (const li of cards) for (const o of [comes, goes]) o.observe(li);
     return () => {
-      for (const o of [comes, goes, nears]) o.disconnect();
+      off();
+      for (const o of [comes, goes]) o.disconnect();
       for (const li of cards) delete li.dataset.tilt;
     };
   }, [desktop]);
@@ -891,8 +850,9 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
       </CornerCard>
 
       {/* Below lg the cards run to the panel's sides and top, as wide as
-          the header, and, at every width, end clear of the search */}
-      <div className="flex flex-1 items-start gap-1 pb-[calc(max(44px,var(--u)*50)+var(--u)*32)] max-lg:content-start max-lg:pb-18 max-lg:grid max-lg:grid-cols-1 max-lg:gap-1.5 sm:max-lg:grid-cols-2">
+          the header, and, at every width, end clear of the search. Behind an
+          open case study a phone draws none of them ([data-rest]) */}
+      <div className="max-lg:[[data-rest]_&]:invisible flex flex-1 items-start gap-1 pb-[calc(max(44px,var(--u)*50)+var(--u)*32)] max-lg:content-start max-lg:pb-18 max-lg:grid max-lg:grid-cols-1 max-lg:gap-1.5 sm:max-lg:grid-cols-2">
         {columns.map((col, c) => (
           <ul
             key={c}
@@ -939,15 +899,13 @@ export function AllWork({ base }: { base: "/" | "/all" }) {
                       className="relative block min-h-0 flex-1 max-lg:aspect-[4/3] max-lg:flex-none overflow-clip rounded-card bg-white [corner-shape:squircle]"
                       style={{ backgroundColor: p.flat }}
                     >
-                      <span
-                        className={`drift block ${p.flat ? "drift-whole" : ""}`}
-                      >
+                      <span data-picture className="absolute inset-0 block">
                         <Image
                           src={p.cover.desktop}
                           alt=""
                           fill
                           decoding="sync" // no blank flash when it's drawn again (iOS)
-                          sizes="(min-width: 1024px) and (orientation: landscape) 25vw, (min-width: 640px) 50vw, 100vw"
+                          sizes={`(min-width: 1024px) and (orientation: landscape) 25vw, (min-width: 640px) 50vw, ${PHONE_SIZE}`}
                           style={coverFit(p)}
                           className="transition-transform duration-700 ease-out group-hover:scale-[1.03] group-focus-visible:scale-[1.03]"
                         />

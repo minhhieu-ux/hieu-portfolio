@@ -27,8 +27,8 @@ export const sites: Record<string, string> = {
 
 /** A picture or, with it as its still, a silent loop (<video>-1920.mp4 and
  *  -960.mp4), whole. Two `half` ones in a row stand side by side.
- *  `parallax`: it slides through a frame a little lower than itself as the
- *  page scrolls (lib/drift.ts). */
+ *  `parallax`: on desktop it slides through a frame a little lower than
+ *  itself as the page scrolls (lib/drift.ts). */
 export type Shown = {
   img: Img;
   video?: string;

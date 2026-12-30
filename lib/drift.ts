@@ -1,38 +1,22 @@
 import { MOTION_OK } from "@/lib/gsap";
+import { isDesktop } from "@/lib/screen";
 
-// Parallax: a picture slides through its frame as the page scrolls. Three
-// places only: the cover at the top of a case study, the cards of the projects
-// on phones and tablets, and the case study's pictures it's switched on for in
-// the studio (`parallax`). CSS alone (.drift, globals.css): the browser ties it
-// to the scroll itself, off the page's own thread.
+// Parallax: a picture slides through its frame as the page scrolls. On desktop
+// only, and in two places: the cover at the top of a case study, and the case
+// study's pictures it's switched on for in the studio (`parallax`). CSS alone
+// (.drift-tall, .drift-out, globals.css): the browser ties it to the scroll
+// itself, off the page's own thread.
 
 /** How much of a case study's picture is out of its frame, as a share of the
- *  frame's height (twice --drift in globals.css). */
+ *  frame's height (the height of .drift-tall in globals.css). */
 export const SPARE = 0.15;
-
-/** How a cover sits in its card just now: how much larger than the card its
- *  picture is, and how far down it has slid, px. */
-export function driftOf(cover: HTMLElement) {
-  const el = cover.querySelector<HTMLElement>(".drift");
-  if (!el || !cover.offsetWidth) return { zoom: 1, drift: 0 };
-  // (hovered, the picture is a little larger still)
-  const img = el.querySelector("img");
-  const more = img ? parseFloat(getComputedStyle(img).scale) || 1 : 1;
-  return {
-    zoom: (el.offsetWidth / cover.offsetWidth) * more,
-    drift: slidOf(el),
-  };
-}
-
-/** How far down an element has slid, px. */
-export const slidOf = (el: Element | null | undefined) =>
-  el ? new DOMMatrix(getComputedStyle(el).transform).m42 : 0;
 
 /** For browsers that can't tie an animation to the scroll: the same
  *  animations, stopped, are moved along by hand. Returns how to undo it. */
 export function driftBy(scroller: HTMLElement | null | undefined) {
   if (
     !scroller ||
+    !isDesktop() ||
     CSS.supports("animation-timeline: view()") ||
     !matchMedia(MOTION_OK).matches
   )

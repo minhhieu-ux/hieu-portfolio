@@ -10,7 +10,6 @@ export type Box = { x: number; y: number; w: number; h: number };
  *  it: less of it on the way than at the end), and keeps its shape.
  *  `whole`: a logo on a flat colour fits inside instead, never cropped (the
  *  frame behind it is that colour).
- *  `shift`: the picture this much lower in it, px on screen (its parallax).
  *  `ungrow` puts `inner` back. Returns the frame's two scales. */
 export function grow(
   frame: HTMLElement,
@@ -20,7 +19,6 @@ export function grow(
   ratio: number,
   zoom = 1,
   whole = false,
-  shift = 0,
 ) {
   const sx = Math.max(at.w / full.w, 0.001);
   const sy = Math.max(at.h / full.h, 0.001);
@@ -31,7 +29,7 @@ export function grow(
   const s = (wide(at.w, at.h) / wide(full.w, full.h)) * zoom;
   const transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${sx.toFixed(5)}, ${sy.toFixed(5)})`;
   frame.style.transform = transform;
-  const pic = `${shift ? `translate3d(0, ${(shift / sy).toFixed(2)}px, 0) ` : ""}scale(${(s / sx).toFixed(5)}, ${(s / sy).toFixed(5)})`;
+  const pic = `scale(${(s / sx).toFixed(5)}, ${(s / sy).toFixed(5)})`;
   if (inner) {
     const w = wide(full.w, full.h);
     const h = w / ratio;

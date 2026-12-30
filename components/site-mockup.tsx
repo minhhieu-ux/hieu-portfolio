@@ -221,8 +221,15 @@ export function SiteMockup({ site }: { site: Site }) {
       top += (Math.min(delta, 50) / 1000) * el.clientWidth * DRIFT;
       el.scrollTop = top;
     };
+    // Still while the case study scrolls: the two at once make a phone stutter.
+    const study = el.closest("[role=dialog]");
+    const hold = () => (from = Math.max(from, performance.now() + 400));
+    study?.addEventListener("scroll", hold, { passive: true });
     gsap.ticker.add(drift);
-    return () => gsap.ticker.remove(drift);
+    return () => {
+      study?.removeEventListener("scroll", hold);
+      gsap.ticker.remove(drift);
+    };
   }, [at, view, near, seen, live, menu]);
 
   // Letting go: Esc (which doesn't close the case study then), or a press
