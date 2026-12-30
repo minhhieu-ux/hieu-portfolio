@@ -34,6 +34,23 @@
     "href": "https://dribbble.com/shots/25702781-My-Portfolio"
   },
   {
+    "live": "modernAdmin",
+    "title": "Dashboard — Modern Admin UI"
+  },
+  {
+    "title": "Cinematic Streaming App",
+    "image": {
+      "src": "/images/shots/cinematic-streaming.webp",
+      "width": 1200,
+      "height": 900
+    },
+    "href": "https://dribbble.com/shots/26606842-Cinematic-Streaming-App-UI-Dark-Mode"
+  },
+  {
+    "live": "crypto",
+    "title": "Crypto Wallet"
+  },
+  {
     "title": "Hiếu — Menu",
     "image": {
       "src": "/images/shots/portfolio-menu.webp",
@@ -46,13 +63,13 @@
     }
   },
   {
-    "title": "Cinematic Streaming App",
+    "title": "Cinematic Streaming — Mockup",
     "image": {
-      "src": "/images/shots/cinematic-streaming.webp",
+      "src": "/images/shots/cinematic-streaming-mockup.webp",
       "width": 1200,
       "height": 900
     },
-    "href": "https://dribbble.com/shots/26606842-Cinematic-Streaming-App-UI-Dark-Mode"
+    "href": "https://dribbble.com/shots/26638287-Mockup-Cinematic-Streaming-App"
   },
   {
     "title": "Vietson Logistics — Footer",
@@ -65,23 +82,6 @@
       "src": "/videos/playground/vietson-logistics-footer",
       "bg": "#0a63b0"
     }
-  },
-  {
-    "live": "modernAdmin",
-    "title": "Dashboard — Modern Admin UI"
-  },
-  {
-    "title": "Cinematic Streaming — Mockup",
-    "image": {
-      "src": "/images/shots/cinematic-streaming-mockup.webp",
-      "width": 1200,
-      "height": 900
-    },
-    "href": "https://dribbble.com/shots/26638287-Mockup-Cinematic-Streaming-App"
-  },
-  {
-    "live": "crypto",
-    "title": "Crypto Wallet"
   },
   {
     "live": "vetClinic",
@@ -144,16 +144,13 @@
     }
   },
   {
-    "title": "Hiếu — Loader",
+    "title": "Checkout — E-commerce",
     "image": {
-      "src": "/images/shots/portfolio-loader.webp",
-      "width": 1280,
-      "height": 746
+      "src": "/images/shots/checkout-ecommerce.webp",
+      "width": 1200,
+      "height": 900
     },
-    "video": {
-      "src": "/videos/playground/portfolio-loader",
-      "bg": "#14161a"
-    }
+    "href": "https://dribbble.com/shots/22698912-Checkout-Ecommerce"
   },
   {
     "title": "Generate post with AI",
@@ -174,13 +171,16 @@
     "href": "https://dribbble.com/shots/24235634-Login-Screen"
   },
   {
-    "title": "Checkout — E-commerce",
+    "title": "Hiếu — Loader",
     "image": {
-      "src": "/images/shots/checkout-ecommerce.webp",
-      "width": 1200,
-      "height": 900
+      "src": "/images/shots/portfolio-loader.webp",
+      "width": 1280,
+      "height": 746
     },
-    "href": "https://dribbble.com/shots/22698912-Checkout-Ecommerce"
+    "video": {
+      "src": "/videos/playground/portfolio-loader",
+      "bg": "#14161a"
+    }
   },
   {
     "title": "Vietson — Menu",
