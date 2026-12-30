@@ -24,7 +24,7 @@ const every = <T>(of: (n: Name) => Promise<T>) =>
 /** Files the studio made (their names end in a fingerprint): the only ones it
  *  may write, or take away once nothing uses them. */
 export const OWN =
-  /^public\/(images\/work\/[a-z0-9-]+|images\/og|images\/shots|images\/about|images\/site|videos\/covers|videos\/gallery|videos\/work)\/[a-z0-9-]+-[0-9a-f]{10}(-(1920|1280|960|800))?\.(webp|jpg|mp4|svg|png)$/;
+  /^public\/(images\/work\/[a-z0-9-]+|images\/og|images\/shots|images\/about|images\/site|audio|videos\/covers|videos\/gallery|videos\/work)\/[a-z0-9-]+-[0-9a-f]{10}(-(1920|1280|960|800))?\.(webp|jpg|mp4|svg|png|mp3|m4a)$/;
 /** The one file that keeps its name: made with every new icon. */
 export const FAVICON = "public/favicon.ico";
 const ID = /^[0-9a-f]{40}$/;

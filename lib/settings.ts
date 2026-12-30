@@ -12,6 +12,23 @@ export type Tag = {
  *  previews. */
 export type PageMeta = { title?: string; description?: string };
 export type PageKey = "all" | "about" | "gallery";
+/** Every effect the site has a sound for: the interface's five, then the
+ *  games'. (Here and not in lib/sound.ts, which is the browser's: the studio's
+ *  server checks against it too.) */
+export const EFFECTS = [
+  ...(["hover", "click", "scroll", "open", "close"] as const),
+  ...(["launch", "paddle", "wall", "brick", "flap"] as const),
+  ...(["point", "milestone", "over"] as const),
+];
+export type Effect = (typeof EFFECTS)[number];
+/** Volumes in percent, 0–200: 100 is the level the site was tuned at. A file
+ *  is brought to the loudness of the sound it stands in for; none: the site's
+ *  own, made in code. */
+export type SoundSettings = {
+  music: { src?: string; volume: number };
+  effects: { volume: number; files?: Partial<Record<Effect, string>> };
+};
+export const VOLUME_MAX = 200;
 export type Settings = {
   /** The browser tab's title on Work, and on a page without its own. */
   title: string;
@@ -31,6 +48,7 @@ export type Settings = {
   socials: [name: string, url: string][];
   /** The buttons of the search, in this order. */
   tags: Tag[];
+  sound: SoundSettings;
 };
 
 export const settings = data as unknown as Settings;

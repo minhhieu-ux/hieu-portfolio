@@ -125,8 +125,12 @@ const kept = (now: Doc, key = KEEP): Draft | null => {
       ...d,
       about,
       settings: d.settings
-        ? // (one from before the pages had their own title)
-          { pages: now.settings.pages, ...d.settings }
+        ? // (one from before the pages had their own title, or the sounds)
+          {
+            pages: now.settings.pages,
+            sound: now.settings.sound,
+            ...d.settings,
+          }
         : { ...now.settings, ...(email && { email, phone, socials }) },
       gallery: d.gallery ?? now.gallery,
       projects: d.projects.map((p: Entry) => ({
@@ -945,7 +949,13 @@ export function Studio() {
               projects={items.map((i) => i.p)}
               files={files}
               onChange={(part, added) => {
-                setSettings((s) => s && { ...s, ...part });
+                setSettings(
+                  (s) =>
+                    s && {
+                      ...s,
+                      ...(typeof part === "function" ? part(s) : part),
+                    },
+                );
                 if (added) setFiles((f) => ({ ...f, ...added }));
               }}
               onTag={retag}

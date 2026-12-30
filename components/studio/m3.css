@@ -88,7 +88,7 @@
     opacity: 0;
   }
   .m3 :is(button, summary, a):focus-visible,
-  .m3 .m3-switch:focus-visible {
+  .m3 :is(.m3-switch, .m3-slider):focus-visible {
     outline: 3px solid var(--md-secondary);
     outline-offset: 2px;
   }
@@ -275,6 +275,48 @@
     width: 24px;
     height: 24px;
     background: var(--md-on-primary);
+  }
+
+  /* Slider (--at: how far along, 0–1) */
+  .m3-slider {
+    --stop: calc(2px + var(--at) * (100% - 4px));
+    --track: linear-gradient(
+      90deg,
+      var(--md-primary) calc(var(--stop) - 8px),
+      transparent 0 calc(var(--stop) + 8px),
+      var(--md-secondary-container) 0
+    );
+    appearance: none;
+    cursor: pointer;
+    width: 100%;
+    height: 44px;
+    border-radius: 8px;
+    background: none;
+  }
+  .m3-slider::-webkit-slider-runnable-track {
+    height: 16px;
+    border-radius: 8px;
+    background: var(--track);
+  }
+  .m3-slider::-moz-range-track {
+    height: 16px;
+    border-radius: 8px;
+    background: var(--track);
+  }
+  .m3-slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 4px;
+    height: 44px;
+    margin-top: -14px;
+    border-radius: 2px;
+    background: var(--md-primary);
+  }
+  .m3-slider::-moz-range-thumb {
+    width: 4px;
+    height: 44px;
+    border: 0;
+    border-radius: 2px;
+    background: var(--md-primary);
   }
 
   .m3-snack {

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import sharp from "sharp";
 import { sizesOf } from "@/lib/clips";
+import { EFFECTS } from "@/lib/settings";
 import {
   GUIDES,
   isStill,
@@ -198,6 +199,18 @@ export async function makeIcon(input: Buffer) {
     [FAVICON, Buffer.concat([head, ...pics])],
   ];
   return { icon, files };
+}
+
+/** The music, or one of the effects: mp3 or m4a, by its first bytes. */
+export function takeAudio(input: Buffer, name: string) {
+  if (name !== "music" && !(EFFECTS as string[]).includes(name))
+    throw new Error("Sai loại âm thanh.");
+  const mp3 =
+    input.subarray(0, 3).toString("latin1") === "ID3" ||
+    (input[0] === 0xff && (input[1] & 0xe6) === 0xe2); // (MPEG, layer III)
+  const m4a = input.subarray(4, 8).toString("latin1") === "ftyp";
+  if (!mp3 && !m4a) throw new Error("Âm thanh chỉ nhận mp3 hoặc m4a.");
+  return `/audio/${name}-${print(input)}.${mp3 ? "mp3" : "m4a"}`;
 }
 
 /** One of a video's two sizes, made in the browser. */

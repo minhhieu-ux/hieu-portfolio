@@ -1,6 +1,8 @@
 "use client";
 
-import { audioContext } from "@/lib/sound";
+import { isDesktop } from "@/lib/screen";
+import { settings } from "@/lib/settings";
+import { audioContext, decode, loadEffects, measure } from "@/lib/sound";
 
 // Background music for the record player in the sidebar: a short lo-fi loop
 // composed in code — no audio files. 76 BPM, four bars over
@@ -13,6 +15,8 @@ import { audioContext } from "@/lib/sound";
 // The loop is rendered once, off the page's thread, the first time it's
 // switched on; then it's one buffer going round. So a busy page can't make
 // it stutter or click, and playing it costs next to nothing.
+//
+// The studio's Settings can put a file in its place, and set the volume.
 
 const BPM = 76;
 const STEP = 60 / BPM / 4; // one 16th note, s
@@ -22,7 +26,11 @@ const LENGTH = STEP * STEPS_PER_BAR * BARS; // s
 const TAIL = 4; // s left to ring at the end, folded back onto the start
 const RATE = 44100;
 const SWING = 0.18; // delay of every off-beat 16th, as a share of a step
-const VOLUME = 0.147; // kept low: background under the sound effects
+const FILE_RATE = 32000; // a file's: enough for a background, a third less memory
+// Kept low: background under the sound effects.
+const loud = (volume: number) => (0.147 * volume) / 100;
+// How loud the loop is on average (lib/sound.ts `measure`): a file is brought to it.
+const LOOP_LEVEL = 0.075;
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 
@@ -201,10 +209,47 @@ async function render(live: AudioContext): Promise<AudioBuffer> {
   return loop;
 }
 
+type Piece = {
+  buffer: AudioBuffer;
+  from: number; // s, the part that goes round
+  to: number;
+  gain: number; // brings it to the loop's loudness
+};
+async function load(ctx: AudioContext, src?: string): Promise<Piece> {
+  if (src)
+    try {
+      let buffer = await decode(src, FILE_RATE);
+      if (buffer.numberOfChannels > 1 && !isDesktop()) {
+        // One channel on a phone: minutes of music are tens of MB. (Mixed off
+        // the page's thread, like the loop)
+        const mix = new OfflineAudioContext(1, buffer.length, FILE_RATE);
+        const from = mix.createBufferSource();
+        from.buffer = buffer;
+        from.connect(mix.destination);
+        from.start();
+        buffer = await mix.startRendering();
+      }
+      const { from, to, mean } = measure(buffer);
+      if (mean)
+        return { buffer, from, to, gain: Math.min(3, LOOP_LEVEL / mean) };
+    } catch {} // (not to be had: the loop, then)
+  const buffer = await render(ctx);
+  return { buffer, from: 0, to: buffer.duration, gain: 1 };
+}
+function playerOf(ctx: AudioContext, { buffer, from, to }: Piece) {
+  const player = ctx.createBufferSource();
+  player.buffer = buffer;
+  player.loop = true;
+  player.loopStart = from;
+  player.loopEnd = to;
+  player.start(0, from);
+  return player;
+}
+
 type Graph = {
   ctx: AudioContext;
   out: GainNode; // music volume / fades
-  piece: AudioBuffer | null; // once rendered
+  piece: Piece | null; // once it's ready
   player: AudioBufferSourceNode | null; // while it sounds
 };
 
@@ -252,7 +297,9 @@ function build(): Graph {
   out.gain.value = 0;
   out.connect(ctx.destination);
   const g: Graph = { ctx, out, piece: null, player: null };
-  render(ctx).then(
+  const { src, volume } = settings.sound.music;
+  if (!volume) return g;
+  load(ctx, src).then(
     (piece) => {
       g.piece = piece;
       if (audible()) startSound();
@@ -282,18 +329,15 @@ function fadeTo(target: number, dur: number) {
 
 function startSound() {
   const g = S.graph;
-  if (!g?.piece) return; // it starts once it's rendered (build)
+  if (!g?.piece) return; // it starts once it's ready (build)
   // Coming back during a fade-out: it's still going, just turn it up.
   if (S.stopTimer !== null) window.clearTimeout(S.stopTimer);
   S.stopTimer = null;
   if (!g.player) {
-    g.player = g.ctx.createBufferSource();
-    g.player.buffer = g.piece;
-    g.player.loop = true;
+    g.player = playerOf(g.ctx, g.piece);
     g.player.connect(g.out);
-    g.player.start();
   }
-  fadeTo(VOLUME, FADE_IN);
+  fadeTo(loud(settings.sound.music.volume) * g.piece.gain, FADE_IN);
 }
 
 function stopSound() {
@@ -340,6 +384,7 @@ function sync() {
 export function playMusic() {
   if (S.playing) return;
   S.graph ??= build();
+  loadEffects();
   watchAttention();
   S.playing = true;
   S.away = isAway();
@@ -428,4 +473,24 @@ export function autoMusic() {
     ctx.removeEventListener("statechange", start);
   };
   start();
+}
+
+/** The studio's: the music as the site would play it, with this file and at
+ *  this volume, until it's stopped. */
+export async function tryMusic(src: string | undefined, volume: number) {
+  const ctx = audioContext();
+  const piece = await load(ctx, src);
+  const out = ctx.createGain();
+  const at = (v: number) => loud(v) * piece.gain;
+  out.gain.value = at(volume);
+  const player = playerOf(ctx, piece);
+  player.connect(out).connect(ctx.destination);
+  return {
+    volume: (v: number) =>
+      out.gain.setTargetAtTime(at(v), ctx.currentTime, 0.03),
+    stop: () => {
+      player.stop();
+      out.disconnect();
+    },
+  };
 }

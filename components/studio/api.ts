@@ -1,6 +1,6 @@
 import type { About } from "@/lib/about";
 import { sizesOf } from "@/lib/clips";
-import type { Settings } from "@/lib/settings";
+import type { Effect, Settings } from "@/lib/settings";
 import type { ShotEntry } from "@/lib/shots";
 import {
   isStill,
@@ -133,6 +133,13 @@ export async function uploadIcon(file: File) {
   );
 }
 
+/** The music, or an effect: made ready by audio.ts. */
+export const uploadSound = (name: "music" | Effect, data: Blob) =>
+  api<{ src: string; files: Files }>(`/upload?slot=sound&slug=${name}`, {
+    method: "POST",
+    body: data,
+  });
+
 /** A video's size, read by the browser. */
 export const videoSize = (file: File) =>
   new Promise<{ width: number; height: number }>((done, no) => {
@@ -174,17 +181,19 @@ export async function uploadVideo(
   return { src: `/videos/${dir}/${slug}-${mark}`, files };
 }
 
+/** A file as it is: the site's, or, until it's there, the upload itself. */
+export const fileAt = (src: string, files: Files) => {
+  const id = files[`public${src}`];
+  return id ? `/studio/api/file?id=${id}&as=${src.split(".").pop()}` : src;
+};
+
 /** Where the studio shows a picture from: the site, or, until it's there, the
  *  upload itself. */
 export const showing = (src: string, files: Files, width = 640) => {
-  const id = files[`public${src}`];
-  if (id) return `/studio/api/file?id=${id}&as=${src.split(".").pop()}`;
+  if (files[`public${src}`]) return fileAt(src, files);
   return `/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=75`;
 };
 
 /** The same for a video (the small one is enough here). */
-export const playing = (src: string, files: Files) => {
-  const small = `${src}-${sizesOf(src)[1]}.mp4`;
-  const id = files[`public${small}`];
-  return id ? `/studio/api/file?id=${id}&as=mp4` : small;
-};
+export const playing = (src: string, files: Files) =>
+  fileAt(`${src}-${sizesOf(src)[1]}.mp4`, files);

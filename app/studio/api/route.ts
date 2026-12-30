@@ -65,7 +65,7 @@ const used = (texts: Texts) =>
     [
       ...Object.values(texts)
         .join("\n")
-        .matchAll(/"(\/(?:images|videos)\/[^"]+)"/g),
+        .matchAll(/"(\/(?:images|videos|audio)\/[^"]+)"/g),
     ].flatMap(([, src]) =>
       src.startsWith("/videos/")
         ? sizesOf(src).map((w) => `public${src}-${w}.mp4`)

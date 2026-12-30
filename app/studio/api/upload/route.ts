@@ -1,6 +1,6 @@
 import { foreign, gate } from "@/lib/studio/auth";
 import { UPLOAD_MAX, type ImageSlot } from "@/lib/studio/guide";
-import { makeIcon, makeImage, takeVideo } from "@/lib/studio/media";
+import { makeIcon, makeImage, takeAudio, takeVideo } from "@/lib/studio/media";
 import { store } from "@/lib/studio/store";
 
 // One file, as the request's body; what it's for, in the address.
@@ -36,6 +36,11 @@ export async function POST(request: Request) {
         q.get("size") ?? "",
       );
       return Response.json({ files: { [path]: await store().put(data) } });
+    }
+    if (slot === "sound") {
+      const src = takeAudio(data, slug);
+      const id = await store().put(data);
+      return Response.json({ src, files: { [`public${src}`]: id } });
     }
     if (slot === "icon") {
       const { icon, files } = await makeIcon(data);

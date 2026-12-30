@@ -1,7 +1,7 @@
 import { APPS, PLAYS, SITES } from "@/lib/blocks";
 import { slugify } from "@/lib/slug";
 import type { About } from "@/lib/about";
-import type { Settings, Tag } from "@/lib/settings";
+import { EFFECTS, VOLUME_MAX, type Settings, type Tag } from "@/lib/settings";
 import { LIVE, type ShotEntry } from "@/lib/shots";
 import { plain } from "@/lib/tags";
 import { missing, SHOTS_MIN } from "./guide";
@@ -20,6 +20,7 @@ const TAKEN = [
   "studio",
   "images",
   "videos",
+  "audio",
   "api",
   "robots",
   "sitemap",
@@ -50,7 +51,7 @@ const reader = (errors: string[], who: string) => ({
     return undefined;
   },
 });
-const file = (v: unknown, start: "/images/" | "/videos/") =>
+const file = (v: unknown, start: "/images/" | "/videos/" | "/audio/") =>
   typeof v === "string" &&
   v.startsWith(start) &&
   /^[\w\-./]+$/.test(v) &&
@@ -296,6 +297,13 @@ export function checkSettings(
     });
     if (Object.keys(own).length) pages[key] = own;
   }
+  const { music, effects } = obj(s.sound);
+  const volume = (v: unknown) =>
+    typeof v === "number" && v >= 0 && v <= VOLUME_MAX ? Math.round(v) : 100;
+  const own = EFFECTS.flatMap((name) => {
+    const src = file(obj(obj(effects).files)[name], "/audio/");
+    return src ? [[name, src]] : [];
+  });
   const settings: Settings = {
     title: need(text(s.title, 100), "title"),
     name: need(text(s.name, 40), "tên sau tên dự án"),
@@ -318,6 +326,16 @@ export function checkSettings(
       return [[name ?? "", url ?? ""]];
     }),
     tags,
+    sound: {
+      music: tidy({
+        src: file(obj(music).src, "/audio/"),
+        volume: volume(obj(music).volume),
+      }),
+      effects: tidy({
+        volume: volume(obj(effects).volume),
+        files: own.length ? Object.fromEntries(own) : undefined,
+      }),
+    },
   };
   if (
     settings.email &&

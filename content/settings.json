@@ -62,5 +62,13 @@
       "name": "E-commerce",
       "said": "online shops"
     }
-  ]
+  ],
+  "sound": {
+    "music": {
+      "volume": 100
+    },
+    "effects": {
+      "volume": 100
+    }
+  }
 }

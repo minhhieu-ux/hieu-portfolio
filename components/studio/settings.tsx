@@ -6,10 +6,11 @@ import { GUIDES } from "@/lib/studio/guide";
 import { countTags, plain } from "@/lib/tags";
 import type { Entry } from "@/lib/work";
 import { Rows } from "./about";
-import { track, uploadIcon, type Files } from "./api";
+import { fileAt, track, uploadIcon, type Files } from "./api";
 import { move } from "./gallery";
 import { GuideText } from "./guide-text";
 import { Picture } from "./picture";
+import { Effects, Music } from "./sounds";
 import {
   ask,
   bare,
@@ -62,7 +63,10 @@ export function SettingsEditor({
   settings: Settings;
   projects: Entry[];
   files: Files;
-  onChange: (part: Partial<Settings>, files?: Files) => void;
+  onChange: (
+    part: Partial<Settings> | ((now: Settings) => Partial<Settings>),
+    files?: Files,
+  ) => void;
   /** Renames a tag everywhere, or (to nothing) takes it away. */
   onTag: (from: string, to?: string) => void;
 }) {
@@ -174,6 +178,12 @@ export function SettingsEditor({
           many={4}
           onChange={(r) => onChange({ socials: r as Settings["socials"] })}
         />
+      </Section>
+      <Section title="Nhạc nền">
+        <Music sound={s.sound} files={files} onChange={onChange} />
+      </Section>
+      <Section title="Hiệu ứng âm thanh">
+        <Effects sound={s.sound} files={files} onChange={onChange} />
       </Section>
       <Section title={`Tag tìm kiếm (${s.tags.length})`}>
         <TagList
@@ -358,10 +368,7 @@ function Favicon({
   const pick = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const id = files[`public${icon.main}`];
-  const src = id
-    ? `/studio/api/file?id=${id}&as=${icon.main.split(".").pop()}`
-    : icon.main;
+  const src = fileAt(icon.main, files);
   const take = async (file?: File) => {
     if (!file) return;
     setError("");

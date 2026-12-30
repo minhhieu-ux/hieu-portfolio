@@ -1,31 +1,22 @@
 "use client";
 
-// Tiny sound kit, synthesised with Web Audio — no audio files to load.
-// A soft tick for clicks, and 8-bit blips for the pixel games.
+// Tiny sound kit, synthesised with Web Audio: a soft tick for clicks, and
+// 8-bit blips for the pixel games. Any of them can be a file instead, chosen
+// in the studio's Settings along with the volume; those are only loaded once
+// the sound is on.
 //
 // The record player (lib/music.ts) is the site's one sound switch: with it
 // off — as it is until the browser lets the page start sound (usually the
 // visitor's first tap or key) — nothing here plays either. Music shares this audio context.
 
-export type Sound =
-  | "hover"
-  | "scroll"
-  | "click"
-  | "open"
-  | "close"
-  | "over"
-  | "jump"
-  | "flap"
-  | "point"
-  | "milestone"
-  | "launch"
-  | "paddle"
-  | "brick"
-  | "wall";
+import { type Effect, settings } from "@/lib/settings";
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let unlocked = false;
+
+// (1.5: effects sit clearly above the background music)
+const loud = (volume: number) => (1.5 * volume) / 100;
 
 // Create / resume the audio context on the first real interaction.
 function unlock() {
@@ -33,7 +24,7 @@ function unlock() {
   unlocked = true;
   ctx = new AudioContext();
   master = ctx.createGain();
-  master.gain.value = 1.5; // effects sit clearly above the background music
+  master.gain.value = loud(settings.sound.effects.volume);
   // A soft limiter so stacked effects (e.g. brick + milestone) never clip.
   const limiter = ctx.createDynamicsCompressor();
   limiter.threshold.value = -6;
@@ -135,7 +126,7 @@ function whoosh(dur: number, gain: number, from: number, to: number) {
   src.start(t);
 }
 
-const SOUNDS: Record<Sound, () => void> = {
+const SOUNDS: Record<Effect, () => void> = {
   // UI: barely-there, glassy.
   hover: () => tone({ from: 1760, dur: 0.05, gain: 0.025 }),
   click: () => {
@@ -172,8 +163,6 @@ const SOUNDS: Record<Sound, () => void> = {
       at: 0.05,
     });
   },
-  jump: () =>
-    tone({ type: "square", from: 330, to: 700, dur: 0.12, gain: 0.03 }),
   flap: () =>
     tone({ type: "square", from: 520, to: 820, dur: 0.06, gain: 0.025 }),
   point: () => {
@@ -200,13 +189,125 @@ const SOUNDS: Record<Sound, () => void> = {
   wall: () => tone({ type: "triangle", from: 220, dur: 0.04, gain: 0.04 }),
 };
 
+// --- Files -----------------------------------------------------------------
+
+export async function decode(src: string, rate: number) {
+  const res = await fetch(src);
+  if (!res.ok) throw new Error(`${src}: ${res.status}`);
+  return new OfflineAudioContext(1, 1, rate).decodeAudioData(
+    await res.arrayBuffer(),
+  );
+}
+
+/** Where a recording really starts and ends (files come with silence round
+ *  them: a late click, a gap in a loop), and how loud it is: at its loudest
+ *  moment, and on average. */
+export function measure(b: AudioBuffer) {
+  const all = Array.from({ length: b.numberOfChannels }, (_, c) =>
+    b.getChannelData(c),
+  );
+  const heard = (i: number) => all.some((d) => Math.abs(d[i]) > 0.002);
+  let from = 0;
+  let to = b.length;
+  while (from < to && !heard(from)) from++;
+  while (to > from && !heard(to - 1)) to--;
+  const block = Math.round(b.sampleRate * 0.05);
+  const step = b.duration > 10 ? 8 : 1; // (a long one: a sample is enough)
+  let peak = 0;
+  let sum = 0;
+  let blocks = 0;
+  for (let i = from; i < to; i += block) {
+    let power = 0;
+    for (const d of all)
+      for (let k = i; k < Math.min(i + block, to); k += step)
+        power += d[k] * d[k];
+    power *= step / block / all.length;
+    peak = Math.max(peak, power);
+    sum += power;
+    blocks++;
+  }
+  return {
+    from: from / b.sampleRate,
+    to: to / b.sampleRate,
+    peak: Math.sqrt(peak),
+    mean: Math.sqrt(sum / (blocks || 1)),
+  };
+}
+
+// How loud each of the sounds above is at its loudest (as `measure` has it):
+// what a file in its place is brought to.
+const LEVELS: Record<Effect, number> = {
+  hover: 0.0053,
+  click: 0.0181,
+  scroll: 0.0131,
+  open: 0.0155,
+  close: 0.0145,
+  launch: 0.009,
+  paddle: 0.0082,
+  wall: 0.006,
+  brick: 0.0067,
+  flap: 0.0069,
+  point: 0.0088,
+  milestone: 0.0057,
+  over: 0.033,
+};
+
+type Recording = { buffer: AudioBuffer; from: number; gain: number };
+const recording = async (name: Effect, src: string): Promise<Recording> => {
+  const buffer = await decode(src, 44100);
+  const { from, peak } = measure(buffer);
+  if (!peak) throw new Error(`${src}: silent`);
+  return { buffer, from, gain: LEVELS[name] / peak };
+};
+function start({ buffer, from, gain }: Recording) {
+  if (!ctx || !master) return;
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  const level = ctx.createGain();
+  level.gain.value = gain;
+  src.connect(level).connect(master);
+  src.start(0, from);
+}
+
+const FILES = settings.sound.effects.files ?? {};
+// (null: on its way, and quiet till then)
+const own: Partial<Record<Effect, Recording | null>> = {};
+/** Fetches the files, the first time the sound goes on (lib/music.ts). One
+ *  that can't be had leaves its place to the sound made in code. */
+export function loadEffects() {
+  for (const [name, src] of Object.entries(FILES) as [Effect, string][]) {
+    if (name in own) continue;
+    own[name] = null;
+    recording(name, src).then(
+      (r) => (own[name] = r),
+      () => (own[name] = undefined),
+    );
+  }
+}
+
 // Read straight from the music's shared state (lib/music.ts imports this
 // file, so it can't be imported back).
 const switchedOn = () =>
   (globalThis as typeof globalThis & { __tune?: { playing: boolean } }).__tune
     ?.playing === true;
 
-export function play(name: Sound) {
+export function play(name: Effect) {
   if (!unlocked || !switchedOn()) return;
-  SOUNDS[name]();
+  const r = own[name];
+  if (r) start(r);
+  else if (r === undefined) SOUNDS[name]();
+}
+
+/** The studio's: an effect as the site would play it, with this file and at
+ *  this volume. */
+export async function tryEffect(
+  name: Effect,
+  src: string | undefined,
+  volume: number,
+) {
+  audioContext();
+  const r = src && (await recording(name, src));
+  if (master) master.gain.value = loud(volume);
+  if (r) start(r);
+  else SOUNDS[name]();
 }

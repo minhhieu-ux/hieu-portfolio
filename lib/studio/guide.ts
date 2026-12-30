@@ -107,6 +107,18 @@ export const GUIDES: Record<Slot, Guide> = {
   },
 };
 
+/** The sounds: what's lighter goes up as it is, the rest is made into m4a in
+ *  the browser. */
+export type Audio = "music" | "effect";
+export const AUDIO: Record<
+  Audio,
+  { kb: number; seconds: number; bitrate: number }
+> = {
+  music: { kb: 3000, seconds: 240, bitrate: 96000 },
+  effect: { kb: 100, seconds: 5, bitrate: 128000 },
+};
+export const AUDIO_FORMATS = "mp3, m4a hoặc wav";
+
 export const ONLY_WEBP = "Chỉ nhận ảnh webp. Hãy xuất lại ảnh sang webp.";
 
 /** Shape of a recording on a coloured card in the Gallery. */
